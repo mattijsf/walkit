@@ -7,7 +7,7 @@ The engine is the `walkit` crate. It has no dependencies unless the host asks fo
 
 ```toml
 [dependencies]
-walkit = "0.10"
+walkit = "1"
 ```
 
 ## A host
@@ -127,7 +127,7 @@ engine's own letters instead, with the `truetype` feature (it adds the `skrifa` 
 
 ```toml
 [dependencies]
-walkit = { version = "0.10", features = ["truetype"] }
+walkit = { version = "1", features = ["truetype"] }
 ```
 
 [`walkit::truetype`](/walkit/api/walkit/truetype/index.html) draws TrueType text as Winamp
