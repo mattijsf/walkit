@@ -6,6 +6,8 @@ their MAKI scripts, lays out their windows, and returns a draw list for each fra
 The engine draws nothing, reads no files, and plays no audio. The host supplies images, fonts,
 input, and player state, and draws the commands on whatever renderer it has.
 
+![Winamp's base skin and Winamp Modern drawn by walkit](https://mattijsf.github.io/walkit/winamp-skins.png)
+
 ## Quick start
 
 ```rust
