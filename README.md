@@ -1,46 +1,78 @@
 # walkit
 
-A Winamp skin engine, as a library. It reads a modern skin (a `.wal` file: a zip of XML, images
-and compiled MAKI scripts) or a classic skin (a `.wsz` file: the bitmaps of Winamp 2), runs the
-skin's scripts, lays its windows out and hands the host a draw list for each frame.
+A Winamp skin engine, as a library. It loads classic (`.wsz`) and modern (`.wal`) skins, runs
+their MAKI scripts, lays out their windows, and returns a draw list for each frame.
 
-The host draws that list on whatever it has, and supplies the images, fonts, touch input and
-player. The engine draws nothing, reads no file and plays no sound.
+The engine draws nothing, reads no files, and plays no audio. The host supplies images, fonts,
+input, and player state, and draws the commands on whatever renderer it has. Written in Rust,
+with bindings for the web (wasm) and Android. Skin engine of [Andamp](https://andamp.nl).
 
-walkit is written in Rust and builds for Android, the web (wasm) and the desktop. It is the skin
-engine of the [Andamp](https://andamp.nl) music player.
+![Winamp's base skin and Winamp Modern drawn by walkit](docs/public/winamp-skins.png)
 
-A classic skin loads the same way as a modern one: the engine wraps its bitmaps in a generated
-layout. It draws the main window, the equalizer, the playlist editor, their shade bars, the
-analyzer and the oscilloscope as Winamp 5.666 or Winamp 2.91 draws them.
+## Quick start
 
-## Status
+Add the crate from [crates.io](https://crates.io/crates/walkit):
 
-Early. The engine crate is on [crates.io](https://crates.io/crates/walkit); no AAR is released yet.
+```bash
+cargo add walkit
+```
 
-A scripted run writes a trace of everything the engine does. Traces of a change are compared
-line by line with those of the last release (see [ENGINEERING.md](ENGINEERING.md)).
+```rust
+let mut rt = SkinRuntime::new(
+    Box::new(LayeredFiles::new(Box::new(skin_files), Box::new(base_files))),
+    Box::new(host), // implements SkinHost
+    Box::new(FakePlayer::new(clock.clone())),
+    SkinSetup::default(),
+    clock,
+);
+rt.set_viewport(1080, 1920);
+rt.load();
 
-## Building
+if rt.tick() {
+    for (rect, commands) in rt.draw_windows() {
+        // draw DrawCmd::Image, Fill, Text, Clip, Pixels, ...
+    }
+}
+```
+
+See the [Rust guide](https://mattijsf.github.io/walkit/rust/) for a complete host implementation
+and [docs.rs](https://docs.rs/walkit) for the API reference.
+
+## Targets and examples
+
+[`examples/`](examples/) has a small runnable app for each target:
+
+| Target | Package / build | Example |
+| --- | --- | --- |
+| Rust | [`crates/walkit`](crates/walkit) ([crates.io](https://crates.io/crates/walkit)) | [macOS SwiftUI app](examples/macos) |
+| Web (wasm) | [`web/`](web/README.md) (`tools/web-build.sh`) | [Web page](examples/web) |
+| Android | [`android/`](android/README.md) (`nl.mattix.walkit:walkit` AAR) | [Android app](examples/android) |
+
+To try the web example locally (needs `rustup target add wasm32-unknown-unknown`):
+
+```bash
+tools/web-pack.sh examples/web/walkit-web
+python3 -m http.server -d examples 8000
+# open http://127.0.0.1:8000/web/
+```
+
+For rendering skin screenshots from the command line without writing a host, see
+[walkit-cli](https://github.com/mattijsf/walkit-cli).
+
+## Building and testing
 
 ```bash
 cargo build --release
-tools/gate.sh            # formatting, clippy, the tests
-tools/web-build.sh       # the wasm modules (needs the wasm32-unknown-unknown target from rustup)
+tools/gate.sh            # formatting, clippy, tests
+tools/web-build.sh       # wasm modules into web/dist/
 ```
 
-[android/README.md](android/README.md) covers the Android library and
-[web/README.md](web/README.md) the web build.
-
-## Examples
-
-[`examples/`](examples/) has a small app for each host: a web page on the `walkit-web` package,
-an Android app on the AAR, and a SwiftUI app for macOS on the crate.
+Changes to the engine are checked against recorded execution traces; see
+[ENGINEERING.md](ENGINEERING.md).
 
 ## Documentation
 
-The guide and the API reference are at <https://mattijsf.github.io/walkit/>. Their sources are
-in `docs/` (a Starlight site) and the engine's doc comments.
+Guide and API reference: <https://mattijsf.github.io/walkit/> (sources in `docs/`).
 
 ## License
 
