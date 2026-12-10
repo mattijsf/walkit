@@ -18,7 +18,7 @@ export interface ActionFrom {
 export interface Handlers {
   /** Something changed: draw a frame soon. */
   invalidate?(): void;
-  /** Whether one of the page's windows or switches is on: "doublesize", "ontop", "pl", "eq"; null leaves it to the skin. */
+  /** Whether one of the page's windows or switches is on: "doublesize", "ontop", "pl", "ml", "eq", "avs", "video"; returning a boolean also keeps the skin's own container shut on TOGGLE, while null leaves it to the skin. */
   windowOpen?(kind: string): boolean | null;
   /**
    * A button for the page's player: play, pause, stop, next, previous, eject, play_track

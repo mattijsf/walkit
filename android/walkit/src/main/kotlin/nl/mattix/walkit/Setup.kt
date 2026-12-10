@@ -6,8 +6,8 @@ package nl.mattix.walkit
  * getSkinName() answers: the skin's folder name, which scripts key what they remember by.
  * [haveLibrary] says whether Winamp's Media Library lives inside the skin (`@HAVE_LIBRARY@`).
  * With [hostActions] the host answers the button actions Winamp answered outside the skin
- * ([SkinHost.hostAction]) and shows the library, the visualizer and video itself, so the skin's
- * frames for them stay shut.
+ * ([SkinHost.hostAction]); any window whose open state the host reports via [SkinHost.windowOpen]
+ * stays shut in the skin when toggled, while `null` leaves it to the skin's container.
  */
 public data class SkinSetup(
     val skinName: String = "",

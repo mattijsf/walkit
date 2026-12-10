@@ -113,7 +113,10 @@ pub trait SkinHost {
     fn invalidate(&mut self);
 
     /// Whether one of the app's windows is open: "pl" (playlist), "ml" (library), "eq",
-    /// "video" or "vis". `None` leaves it to the skin's container. Buttons that toggle these light up.
+    /// "video" or "avs". Returning `Some(_)` also tells the engine the host owns that window
+    /// (with [`SkinSetup::host_actions`], `TOGGLE` sends [`SkinHost::host_action`] and leaves
+    /// the skin's container shut); `None` leaves it to the skin's container. Buttons that toggle
+    /// these light up.
     /// A classic skin's clutter bar also asks for two of the app's switches: "ontop" (always on
     /// top, its A) and "doublesize" (its D); `None` reads as off. "visrandom" is whether the
     /// visualizer picks its presets at random (Winamp Modern's Random), which a skin's button
@@ -426,8 +429,9 @@ pub struct OptionKey {
 /// What the host tells a skin before it loads. `skin_name` is what `getSkinName()` answers: the
 /// skin's folder name, which scripts key what they remember by. `have_library` says whether
 /// Winamp's Media Library lives inside the skin (`@HAVE_LIBRARY@`). With `host_actions` the host
-/// answers the button actions Winamp answered outside the skin ([`SkinHost::host_action`]) and
-/// shows the library, the visualizer and video itself, so the skin's frames for them stay shut.
+/// answers the button actions Winamp answered outside the skin ([`SkinHost::host_action`]); any
+/// window whose open state the host reports via [`SkinHost::window_open`] stays shut in the skin
+/// when toggled, while `None` lets the skin open its own container.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SkinSetup {
     /// The skin's folder name.

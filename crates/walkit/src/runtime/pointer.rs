@@ -1377,12 +1377,15 @@ impl SkinRuntime {
                 let id = param.to_lowercase();
                 let id = id.strip_prefix("guid:").unwrap_or(&id).to_string();
                 let kind = Self::window_kind(&id);
+                let host_owned = self.host.window_open(&kind).is_some();
                 let answers = self.host_actions
-                    && (HOST_WINDOWS.contains(&kind.as_str()) || self.toggle_target(&id).is_none());
+                    && (host_owned
+                        || HOST_WINDOWS.contains(&kind.as_str())
+                        || self.toggle_target(&id).is_none());
                 if answers {
                     self.host.host_action(&a, Some(&kind), from);
-                    // the app shows it: the skin's frame for it (an empty library) stays shut
-                    if HOST_WINDOWS.contains(&kind.as_str()) {
+                    // the host owns this window (reports its open state): the skin's frame stays shut
+                    if host_owned {
                         self.invalidate();
                         return;
                     }

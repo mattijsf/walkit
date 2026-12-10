@@ -408,3 +408,87 @@ fn a_press_a_magnifier_steers_onto_another_button_clicks_that_one() {
     rt.pointer_up(40, 8);
     assert_eq!(actions.borrow().len(), 2, "{:?}", actions.borrow());
 }
+
+struct LibraryHost(Rc<RefCell<Vec<String>>>);
+
+impl crate::host::SkinHost for LibraryHost {
+    fn image_size(&mut self, _file: &str) -> Option<(i32, i32)> {
+        None
+    }
+
+    fn text_width(
+        &mut self,
+        text: &str,
+        _font: Option<&crate::draw::FontDef>,
+        size: i32,
+        _bold: bool,
+    ) -> i32 {
+        text.chars().count() as i32 * size / 2
+    }
+
+    fn log(&mut self, _message: &str) {}
+
+    fn invalidate(&mut self) {}
+
+    fn window_open(&mut self, kind: &str) -> Option<bool> {
+        (kind == "ml").then_some(false)
+    }
+
+    fn host_action(
+        &mut self,
+        action: &str,
+        param: Option<&str>,
+        _from: Option<crate::host::ActionFrom>,
+    ) {
+        self.0.borrow_mut().push(match param {
+            Some(p) => format!("{action} {p}"),
+            None => action.to_string(),
+        });
+    }
+}
+
+#[test]
+fn toggling_a_library_container_opens_it_unless_the_host_owns_that_window() {
+    const ML_XML: &str = concat!(
+        r#"<container id="main" name="t" default_visible="1"><layout id="normal" w="200" h="40">"#,
+        r#"<button id="ml" action="TOGGLE" param="guid:ml" x="0" y="0" w="30" h="20"/>"#,
+        r#"</layout></container>"#,
+        r#"<container id="MLibrary" name="Media Library" dynamic="1" "#,
+        r#"component="guid:{6B0EDF80-C9A5-11D3-9F26-00C04F39FFC6}" default_visible="0">"#,
+        r#"<layout id="normal" w="200" h="100"/></container>"#,
+    );
+
+    // default window_open -> None: host hears TOGGLE ml, and the skin opens its own container
+    let (mut rt, actions, _) = recording_with(ML_XML, true);
+    assert_eq!(rt.windows().len(), 1);
+    rt.pointer_down(10, 10, 1);
+    rt.pointer_up(10, 10);
+    assert_eq!(*actions.borrow(), vec!["TOGGLE ml"]);
+    assert_eq!(rt.windows().len(), 2, "the skin's library container opens");
+    rt.pointer_down(10, 10, 2);
+    rt.pointer_up(10, 10);
+    assert_eq!(rt.windows().len(), 1, "and closes again");
+
+    // window_open("ml") -> Some(false): host owns the library, so the skin's container stays shut
+    let owned_actions = Rc::new(RefCell::new(Vec::new()));
+    let mut files = MemoryFiles::new();
+    files.insert("skin.xml", SKIN_XML.as_bytes());
+    files.insert("player.xml", ML_XML.as_bytes());
+    let clock: Clock = Rc::new(|| 0);
+    let mut owned = SkinRuntime::new(
+        Box::new(files),
+        Box::new(LibraryHost(owned_actions.clone())),
+        Box::new(FakePlayer::new(clock.clone())),
+        SkinSetup {
+            host_actions: true,
+            ..SkinSetup::default()
+        },
+        clock,
+    );
+    owned.load();
+    owned.ensure_layout();
+    owned.pointer_down(10, 10, 1);
+    owned.pointer_up(10, 10);
+    assert_eq!(*owned_actions.borrow(), vec!["TOGGLE ml"]);
+    assert_eq!(owned.windows().len(), 1, "the skin's library stays shut");
+}
