@@ -7,6 +7,8 @@ The engine draws nothing, reads no files, and plays no audio. The host supplies 
 input, and player state, and draws the commands on whatever renderer it has. Written in Rust,
 with bindings for the web (wasm) and Android. Skin engine of [Andamp](https://andamp.nl).
 
+Read the **[Guide & API reference](https://mattijsf.github.io/walkit/)** · Try the **[Live Web Demo](https://mattijsf.github.io/walkit/demo/)** (Winamp Modern, classic, or drop any `.wal` / `.wsz`)
+
 ![Winamp's base skin and Winamp Modern drawn by walkit](docs/public/winamp-skins.png)
 
 ## Quick start
@@ -45,7 +47,7 @@ and [docs.rs](https://docs.rs/walkit) for the API reference.
 | Target | Package / build | Example |
 | --- | --- | --- |
 | Rust | [`crates/walkit`](crates/walkit) ([crates.io](https://crates.io/crates/walkit)) | [macOS SwiftUI app](examples/macos) |
-| Web (wasm) | [`web/`](web/README.md) (`tools/web-build.sh`) | [Web page](examples/web) |
+| Web (wasm) | [`web/`](web/README.md) (`tools/web-build.sh`) | [Web page](examples/web) ([live demo](https://mattijsf.github.io/walkit/demo/)) |
 | Android | [`android/`](android/README.md) (`nl.mattix.walkit:walkit` AAR) | [Android app](examples/android) |
 
 To try the web example locally (needs `rustup target add wasm32-unknown-unknown`):

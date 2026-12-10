@@ -14,8 +14,16 @@ export default defineConfig({
       sidebar: [
         { label: "Start", items: ["introduction", "how-it-works", "wasabi-base", "base-skin", "examples"] },
         { label: "Hosts", items: ["rust", "web", "android"] },
-        { label: "Reference", items: ["draw-list", "api-reference", { label: "Rust API (rustdoc)", link: "/api/walkit/" }] },
+        { label: "Reference", items: ["draw-list", "api-reference"] },
         { label: "Engine", items: ["traces", "contributing"] },
+        {
+          label: "Links",
+          items: [
+            { label: "Live demo (Web)", link: "/demo/" },
+            { label: "Rust API (rustdoc)", link: "/api/walkit/" },
+            { label: "crates.io/crates/walkit", link: "https://crates.io/crates/walkit" },
+          ],
+        },
       ],
     }),
   ],

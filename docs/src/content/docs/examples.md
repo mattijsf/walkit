@@ -29,7 +29,8 @@ needs it, as a zip: each example takes one with its "Wasabi base" button.
 
 [`examples/web`](https://github.com/mattijsf/walkit/tree/main/examples/web) is a page on the
 `walkit-web` package, as the [Web](/walkit/web/) guide describes: one canvas per window, laid out
-apart as on a desktop.
+apart as on a desktop. You can try it directly in the browser in the [live demo](/walkit/demo/),
+or run it locally:
 
 ```bash
 tools/web-pack.sh examples/web/walkit-web

@@ -72,7 +72,10 @@ function command(name, value, now = performance.now()) {
 
 let skin = null;
 let wasabi = null;
+let opening = 0;
+let down = false;
 const canvases = new Map(); // window id -> canvas
+const MODERN_CURSORS = ["", "ew-resize", "ns-resize", "nwse-resize", "nesw-resize"];
 
 const walkit = await loadWalkit({
   invalidate: () => skin?.invalidate(),
@@ -102,6 +105,13 @@ async function fetchSkin(kind) {
   }
 }
 
+async function fetchUrl(url) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  if (!response.ok) throw new Error(`${response.status}`);
+  const name = decodeURIComponent(new URL(url).pathname.split("/").pop() || "skin.wal");
+  return new File([await response.blob()], name);
+}
+
 // Winamp's base skin (or the built-in classic skin when the download fails), fetched once: the
 // same bytes each time, so the engine opens it once
 let classicBase = null;
@@ -110,20 +120,41 @@ function baseSkin() {
   return classicBase;
 }
 
-async function open(file) {
-  skin?.free();
-  for (const canvas of canvases.values()) canvas.remove();
-  canvases.clear();
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  // a classic skin lies over Winamp's base skin, a modern one over the wasabi base
-  const base = (await baseSkin()).bytes;
-  skin = await walkit.openSkin(bytes, { name: file.name.replace(/\.\w+$/, ""), base, wasabi });
-  skin.rt.setFree(true, stage.clientWidth, stage.clientHeight);
-  skin.rt.setPlaylist(tracks);
-  // a classic skin opens with its main window alone; show the equalizer and the playlist too
-  skin.rt.openWindow("equalizer");
-  skin.rt.openWindow("pledit");
-  hint.style.display = "none";
+async function open(load, label = "skin") {
+  const seq = ++opening;
+  hint.textContent = `Loading ${label}…`;
+  hint.style.display = "grid";
+  try {
+    const file = typeof load === "function" ? await load() : load;
+    if (seq !== opening) return;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    // a classic skin lies over Winamp's base skin, a modern one over the wasabi base
+    const base = /\.wal$/i.test(file.name) ? null : (await baseSkin()).bytes;
+    if (seq !== opening) return;
+    const next = await walkit.openSkin(bytes, { name: file.name.replace(/\.\w+$/, ""), base, wasabi });
+    if (seq !== opening) {
+      next.free();
+      return;
+    }
+    skin?.free();
+    for (const canvas of canvases.values()) canvas.remove();
+    canvases.clear();
+    stage.style.cursor = "";
+    skin = next;
+    skin.rt.setFree(true, stage.clientWidth, stage.clientHeight);
+    skin.rt.setPlaylist(tracks);
+    // a classic skin opens with its main window alone; show the equalizer and the playlist too
+    if (skin.classic) {
+      skin.rt.openWindow("equalizer");
+      skin.rt.openWindow("pledit");
+    }
+    hint.style.display = "none";
+  } catch (e) {
+    if (seq !== opening) return;
+    console.error(e);
+    hint.textContent = `Could not open ${label}: ${e.message || e}`;
+    hint.style.display = "grid";
+  }
 }
 
 // One canvas per window, at the window's rect, so the page between windows stays clickable.
@@ -192,30 +223,66 @@ function at(event) {
   return [Math.round(event.clientX - r.left), Math.round(event.clientY - r.top)];
 }
 stage.addEventListener("pointerdown", (e) => {
-  if (!skin) return;
+  if (!skin || e.button !== 0) return;
+  down = true;
   stage.setPointerCapture(e.pointerId);
+  skin.rt.setTouch(e.pointerType !== "mouse");
   skin.rt.pointerDown(...at(e), e.pointerId);
 });
-stage.addEventListener("pointermove", (e) => skin?.rt.pointerMove(...at(e)));
-stage.addEventListener("pointerup", (e) => skin?.rt.pointerUp(...at(e)));
+stage.addEventListener("pointermove", (e) => {
+  if (!skin) return;
+  const [x, y] = at(e);
+  if (down) {
+    skin.rt.pointerMove(x, y);
+  } else if (e.pointerType === "mouse") {
+    skin.rt.pointerHover(x, y);
+    if (skin.classic) skin.cursors.show(stage, x, y);
+    else stage.style.cursor = MODERN_CURSORS[skin.rt.pointerShapeAt(x, y)] ?? "";
+  }
+});
+function pointerEnd(e) {
+  if (!skin || !down) return;
+  down = false;
+  skin.rt.pointerUp(...at(e));
+}
+stage.addEventListener("pointerup", pointerEnd);
+stage.addEventListener("pointercancel", pointerEnd);
+stage.addEventListener("pointerleave", () => {
+  if (!skin || down) return;
+  skin.rt.pointerLeave();
+  skin.cursors.hide(stage);
+  stage.style.cursor = "";
+});
+stage.addEventListener(
+  "wheel",
+  (e) => {
+    if (skin?.rt.scrollAt(...at(e), Math.sign(e.deltaY) * 3)) e.preventDefault();
+  },
+  { passive: false },
+);
 stage.addEventListener("dblclick", (e) => skin?.rt.doubleTap(...at(e)));
 stage.addEventListener("contextmenu", (e) => e.preventDefault());
 
 new ResizeObserver(() => skin?.rt.setFree(true, stage.clientWidth, stage.clientHeight)).observe(stage);
 
-document.getElementById("skin").addEventListener("change", (e) => e.target.files[0] && open(e.target.files[0]));
+function openFallback(kind) {
+  const path = SKINS[kind].fallback;
+  return open(async () => new File([await (await fetch(path)).blob()], path.split("/").pop()), `walkit ${kind}`);
+}
+
+document.getElementById("skin").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (file) open(file, file.name);
+});
 document.getElementById("wasabi").addEventListener("change", async (e) => {
   const file = e.target.files[0];
   if (file) wasabi = new Uint8Array(await file.arrayBuffer());
 });
-document.getElementById("classic").addEventListener("click", async () => open((await baseSkin()).file));
-document.getElementById("modern").addEventListener("click", async () => open(await fetchSkin("modern")));
+document.getElementById("classic").addEventListener("click", () => open(async () => (await baseSkin()).file, "Winamp classic"));
+document.getElementById("modern").addEventListener("click", () => open(() => fetchSkin("modern"), "Winamp Modern"));
 for (const kind of Object.keys(SKINS)) {
   // the original skin of the same kind, without trying the download
-  document.getElementById(`walkit-${kind}`).addEventListener("click", async () => {
-    const path = SKINS[kind].fallback;
-    open(new File([await (await fetch(path)).blob()], path.split("/").pop()));
-  });
+  document.getElementById(`walkit-${kind}`).addEventListener("click", () => openFallback(kind));
 }
 for (const name of ["play", "pause", "stop"]) {
   document.getElementById(name).addEventListener("click", () => {
@@ -227,7 +294,12 @@ document.body.addEventListener("dragover", (e) => e.preventDefault());
 document.body.addEventListener("drop", (e) => {
   e.preventDefault();
   const file = e.dataTransfer.files[0];
-  if (file) open(file);
+  if (file) open(file, file.name);
 });
 
-open((await baseSkin()).file);
+const requested = new URLSearchParams(location.search).get("skin");
+if (requested === "classic") open(async () => (await baseSkin()).file, "Winamp classic");
+else if (requested === "walkit-classic") openFallback("classic");
+else if (requested === "walkit-modern") openFallback("modern");
+else if (requested && /^https?:\/\//i.test(requested)) open(() => fetchUrl(requested), requested);
+else open(() => fetchSkin("modern"), "Winamp Modern");

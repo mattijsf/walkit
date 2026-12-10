@@ -36,6 +36,7 @@ if rt.tick() {
 ## Documentation
 
 - Guide: <https://mattijsf.github.io/walkit/>
+- Live web demo: <https://mattijsf.github.io/walkit/demo/>
 - API reference: <https://docs.rs/walkit>
 
 Source, Android library, web build, and example apps: <https://github.com/mattijsf/walkit>.
