@@ -1,15 +1,30 @@
 # walkit
 
-A Winamp skin engine, as a library. It reads a modern skin (a `.wal` file: a zip of XML, images
-and compiled MAKI scripts) or a classic skin (a `.wsz` file: the bitmaps of Winamp 2), runs the
-skin's scripts, lays its windows out and hands the host a draw list for each frame.
+A Winamp skin engine, as a library. It loads classic (`.wsz`) and modern (`.wal`) skins, runs
+their MAKI scripts, lays out their windows, and returns a draw list for each frame.
 
-The host draws that list on whatever it has, and supplies the images, fonts, touch input and
-player. The engine draws nothing, reads no file and plays no sound.
+The engine draws nothing, reads no files, and plays no audio. The host supplies images, fonts,
+input, and player state, and draws the commands on whatever renderer it has.
 
-A classic skin loads the same way as a modern one: the engine wraps its bitmaps in a generated
-layout. It draws the main window, the equalizer, the playlist editor, their shade bars, the
-analyzer and the oscilloscope as Winamp 5.666 or Winamp 2.91 draws them.
+## Quick start
+
+```rust
+let mut rt = SkinRuntime::new(
+    Box::new(LayeredFiles::new(Box::new(skin_files), Box::new(base_files))),
+    Box::new(host), // implements SkinHost
+    Box::new(FakePlayer::new(clock.clone())),
+    SkinSetup::default(),
+    clock,
+);
+rt.set_viewport(1080, 1920);
+rt.load();
+
+if rt.tick() {
+    for (rect, commands) in rt.draw_windows() {
+        // draw DrawCmd::Image, Fill, Text, Clip, Pixels, ...
+    }
+}
+```
 
 ## Features
 
@@ -18,11 +33,10 @@ analyzer and the oscilloscope as Winamp 5.666 or Winamp 2.91 draws them.
 
 ## Documentation
 
-- The guide: <https://mattijsf.github.io/walkit/>
-- The API reference of each release: <https://docs.rs/walkit>
+- Guide: <https://mattijsf.github.io/walkit/>
+- API reference: <https://docs.rs/walkit>
 
-The source, the Android library, the web build and an example app for each host are at
-<https://github.com/mattijsf/walkit>.
+Source, Android library, web build, and example apps: <https://github.com/mattijsf/walkit>.
 
 ## License
 
