@@ -24,6 +24,67 @@ const FONTS = ["LiberationSans.ttf", "LiberationSans-Bold.ttf", "DejaVuSansConde
 
 const stage = document.getElementById("stage");
 const hint = document.getElementById("hint");
+const drawer = document.getElementById("drawer");
+const debugButton = document.getElementById("debug");
+const logEl = document.getElementById("log");
+const windowsInfo = document.getElementById("windows-info");
+
+// Debug event stream: keeps the last 500 entries and filters them by kind.
+const MAX_ENTRIES = 500;
+const VALUELESS = new Set(["play", "pause", "stop", "next", "previous", "eject"]);
+const entries = [];
+const enabledKinds = new Set(["click", "player", "action", "window", "maki"]);
+let lastWindowsSummary = "";
+
+function rowFor(entry) {
+  const row = document.createElement("div");
+  row.className = `entry ${entry.kind}`;
+  const ts = document.createElement("span");
+  ts.className = "ts";
+  ts.textContent = entry.ts;
+  const tag = document.createElement("span");
+  tag.className = "tag";
+  tag.textContent = entry.kind;
+  const msg = document.createElement("span");
+  msg.textContent = entry.text;
+  row.append(ts, tag, msg);
+  return row;
+}
+
+function emit(kind, text) {
+  const entry = { ts: new Date().toISOString().slice(11, 23), kind, text };
+  entries.push(entry);
+  if (entries.length > MAX_ENTRIES) entries.shift();
+  if (!enabledKinds.has(kind)) return;
+  const atBottom = logEl.scrollHeight - logEl.clientHeight - logEl.scrollTop < 24;
+  logEl.append(rowFor(entry));
+  while (logEl.childElementCount > MAX_ENTRIES) logEl.firstElementChild.remove();
+  if (atBottom) logEl.scrollTop = logEl.scrollHeight;
+}
+
+function renderLog() {
+  logEl.replaceChildren(...entries.filter((e) => enabledKinds.has(e.kind)).map(rowFor));
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function setDebugOpen(open) {
+  drawer.hidden = !open;
+  debugButton.setAttribute("aria-expanded", String(open));
+  if (open) logEl.scrollTop = logEl.scrollHeight;
+}
+
+debugButton.addEventListener("click", () => setDebugOpen(drawer.hidden));
+document.getElementById("clear-log").addEventListener("click", () => {
+  entries.length = 0;
+  logEl.replaceChildren();
+});
+for (const box of drawer.querySelectorAll("input[data-kind]")) {
+  box.addEventListener("change", () => {
+    if (box.checked) enabledKinds.add(box.dataset.kind);
+    else enabledKinds.delete(box.dataset.kind);
+    renderLog();
+  });
+}
 
 // The page's player: a fixed playlist and a clock. The engine only shows what it is told.
 const tracks = [
@@ -79,9 +140,21 @@ const MODERN_CURSORS = ["", "ew-resize", "ns-resize", "nwse-resize", "nesw-resiz
 
 const walkit = await loadWalkit({
   invalidate: () => skin?.invalidate(),
-  player: (name, value) => command(name, value),
-  action: (action, param) => console.log("action", action, param),
-  log: (line) => console.log(line),
+  player: (name, value) => {
+    emit("player", VALUELESS.has(name) ? name : `${name} ${value}`);
+    command(name, value);
+  },
+  action: (action, param, from) => {
+    const parts = [action];
+    if (param) parts.push(JSON.stringify(param));
+    if (from?.rect) {
+      const [x, y, w, h] = from.rect;
+      parts.push(`@${x},${y} ${w}x${h}`);
+    }
+    emit("action", parts.join(" "));
+  },
+  windowsChanged: (ids) => emit("window", `windowsChanged [${ids.join(", ")}]`),
+  log: (line) => emit("maki", line),
 });
 await walkit.addFonts(
   new Map(
@@ -148,6 +221,7 @@ async function open(load, label = "skin") {
       skin.rt.openWindow("equalizer");
       skin.rt.openWindow("pledit");
     }
+    emit("window", `opened ${file.name} (${skin.classic ? "classic" : "modern"})`);
     hint.style.display = "none";
   } catch (e) {
     if (seq !== opening) return;
@@ -192,7 +266,8 @@ function frame(now) {
     if (player.status === "playing") skin.rt.setVis(fakeVis(now));
     if (skin.tick(now)) {
       const shown = new Set();
-      for (const w of skin.windows()) {
+      const wins = skin.windows();
+      for (const w of wins) {
         skin.paint(canvasFor(w), w, devicePixelRatio);
         shown.add(w.id);
       }
@@ -201,6 +276,11 @@ function frame(now) {
           canvas.remove();
           canvases.delete(id);
         }
+      }
+      const summary = wins.map((w) => `${w.container}:${w.layout} (${w.rect.width}x${w.rect.height})`).join(" · ");
+      if (summary !== lastWindowsSummary) {
+        lastWindowsSummary = summary;
+        windowsInfo.textContent = summary;
       }
     }
   }
@@ -217,6 +297,16 @@ function fakeVis(now) {
   return { spectrum, waveform, vu: [level, 1 - level] };
 }
 
+function windowAt(x, y) {
+  if (!skin) return null;
+  const wins = skin.windows();
+  for (let i = wins.length - 1; i >= 0; i--) {
+    const { left, top, width, height } = wins[i].rect;
+    if (x >= left && y >= top && x < left + width && y < top + height) return wins[i];
+  }
+  return null;
+}
+
 // The pointer, in stage pixels: the engine's viewport.
 function at(event) {
   const r = stage.getBoundingClientRect();
@@ -226,8 +316,11 @@ stage.addEventListener("pointerdown", (e) => {
   if (!skin || e.button !== 0) return;
   down = true;
   stage.setPointerCapture(e.pointerId);
+  const [x, y] = at(e);
+  const hit = windowAt(x, y);
+  emit("click", hit ? `down (${x}, ${y}) on ${hit.container}:${hit.layout}` : `down (${x}, ${y})`);
   skin.rt.setTouch(e.pointerType !== "mouse");
-  skin.rt.pointerDown(...at(e), e.pointerId);
+  skin.rt.pointerDown(x, y, e.pointerId);
 });
 stage.addEventListener("pointermove", (e) => {
   if (!skin) return;
@@ -256,11 +349,21 @@ stage.addEventListener("pointerleave", () => {
 stage.addEventListener(
   "wheel",
   (e) => {
-    if (skin?.rt.scrollAt(...at(e), Math.sign(e.deltaY) * 3)) e.preventDefault();
+    const [x, y] = at(e);
+    const rows = Math.sign(e.deltaY) * 3;
+    if (skin?.rt.scrollAt(x, y, rows)) {
+      emit("click", `wheel (${x}, ${y}) ${rows > 0 ? "+" : ""}${rows}`);
+      e.preventDefault();
+    }
   },
   { passive: false },
 );
-stage.addEventListener("dblclick", (e) => skin?.rt.doubleTap(...at(e)));
+stage.addEventListener("dblclick", (e) => {
+  if (!skin) return;
+  const [x, y] = at(e);
+  emit("click", `dblclick (${x}, ${y})`);
+  skin.rt.doubleTap(x, y);
+});
 stage.addEventListener("contextmenu", (e) => e.preventDefault());
 
 new ResizeObserver(() => skin?.rt.setFree(true, stage.clientWidth, stage.clientHeight)).observe(stage);
@@ -297,7 +400,9 @@ document.body.addEventListener("drop", (e) => {
   if (file) open(file, file.name);
 });
 
-const requested = new URLSearchParams(location.search).get("skin");
+const params = new URLSearchParams(location.search);
+if (params.has("debug") && params.get("debug") !== "0") setDebugOpen(true);
+const requested = params.get("skin");
 if (requested === "classic") open(async () => (await baseSkin()).file, "Winamp classic");
 else if (requested === "walkit-classic") openFallback("classic");
 else if (requested === "walkit-modern") openFallback("modern");

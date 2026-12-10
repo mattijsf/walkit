@@ -9,11 +9,27 @@
       html, body { margin: 0; height: 100%; background: #202124; color: #e8eaed; font: 14px system-ui, sans-serif; }
       body { display: flex; flex-direction: column; }
       header { display: flex; gap: 10px; align-items: center; padding: 8px 12px; background: #2b2c2f; flex-wrap: wrap; }
-      header a { margin-left: auto; color: #8ab4f8; text-decoration: none; }
+      header .spacer { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+      header a { color: #8ab4f8; text-decoration: none; }
       header a:hover { text-decoration: underline; }
+      #debug[aria-expanded="true"] { background: #3c4043; color: #e8eaed; border-color: #8ab4f8; }
       #stage { position: relative; flex: 1; overflow: hidden; touch-action: none; }
       #stage canvas { position: absolute; image-rendering: pixelated; }
       #hint { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0.6; pointer-events: none; }
+      #drawer { display: flex; flex-direction: column; height: 220px; border-top: 1px solid #3c4043; background: #18191c; }
+      #drawer[hidden] { display: none; }
+      #drawer-bar { display: flex; gap: 10px; align-items: center; padding: 6px 12px; background: #232428; border-bottom: 1px solid #3c4043; font-size: 12px; flex-wrap: wrap; }
+      #drawer-bar label { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; user-select: none; }
+      #windows-info { margin-left: auto; color: #9aa0a6; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      #log { flex: 1; overflow: auto; padding: 6px 12px; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .entry { white-space: pre-wrap; word-break: break-word; }
+      .entry .ts { color: #6f747a; margin-right: 8px; }
+      .entry .tag { display: inline-block; min-width: 52px; margin-right: 8px; font-weight: 600; }
+      .entry.click .tag { color: #9aa0a6; }
+      .entry.player .tag { color: #81c995; }
+      .entry.action .tag { color: #fdd663; }
+      .entry.window .tag { color: #8ab4f8; }
+      .entry.maki .tag { color: #c58af9; }
     </style>
   </head>
   <body>
@@ -27,9 +43,25 @@
       <button id="play">Play</button>
       <button id="pause">Pause</button>
       <button id="stop">Stop</button>
-      <a href="https://mattijsf.github.io/walkit/">Docs</a>
+      <span class="spacer">
+        <button id="debug" aria-expanded="false">Debug</button>
+        <a href="https://mattijsf.github.io/walkit/">Docs</a>
+      </span>
     </header>
     <div id="stage"><div id="hint">Loading a skin</div></div>
+    <section id="drawer" hidden>
+      <div id="drawer-bar">
+        <strong>Debug</strong>
+        <label><input type="checkbox" data-kind="click" checked />click</label>
+        <label><input type="checkbox" data-kind="player" checked />player</label>
+        <label><input type="checkbox" data-kind="action" checked />action</label>
+        <label><input type="checkbox" data-kind="window" checked />window</label>
+        <label><input type="checkbox" data-kind="maki" checked />maki</label>
+        <button id="clear-log">Clear</button>
+        <span id="windows-info"></span>
+      </div>
+      <div id="log" role="log" aria-live="off"></div>
+    </section>
     <script type="module" src="main.mjs"></script>
   </body>
 </html>
