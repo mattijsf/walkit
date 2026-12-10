@@ -2,6 +2,7 @@
 // A page that shows a Winamp skin with walkit's embedding API: one canvas per window, a small
 // player of its own, and the pointer passed to the engine.
 import { loadWalkit } from "./walkit-web/embed.mjs";
+import { unzipAsync } from "./walkit-web/zip.mjs";
 
 // Winamp's own skins, from the Winamp Skin Museum. When a download fails, the page shows the
 // original skin of the same kind that ships beside the examples. Winamp's base skin also lies
@@ -24,10 +25,106 @@ const FONTS = ["LiberationSans.ttf", "LiberationSans-Bold.ttf", "DejaVuSansConde
 
 const stage = document.getElementById("stage");
 const hint = document.getElementById("hint");
+const notice = document.getElementById("notice");
+const noticeText = document.getElementById("notice-text");
+const wasabiInput = document.getElementById("wasabi");
+const wasabiBtn = document.getElementById("wasabi-btn");
+const wasabiClear = document.getElementById("wasabi-clear");
 const drawer = document.getElementById("drawer");
 const debugButton = document.getElementById("debug");
 const logEl = document.getElementById("log");
 const windowsInfo = document.getElementById("windows-info");
+
+document.getElementById("notice-close").addEventListener("click", () => (notice.hidden = true));
+
+// Wasabi base helpers: auto-detect, strip any wrapper folder(s), read dropped folders, and remember in IndexedDB.
+async function inflateRaw(bytes) {
+  const ds = new DecompressionStream("deflate-raw");
+  const writer = ds.writable.getWriter();
+  writer.write(bytes);
+  writer.close();
+  return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+}
+
+function normPath(p) {
+  return p.replace(/\\/g, "/").replace(/^\/+/, "");
+}
+
+/** Finds the prefix holding wasabi.xml or xml/system-elements.xml, or null if not a Wasabi base. */
+function wasabiRoot(names) {
+  const lower = [...names].map((n) => normPath(n).toLowerCase());
+  if (lower.some((n) => n === "skin.xml" || n.endsWith("/skin.xml"))) return null;
+  for (const marker of ["wasabi.xml", "xml/system-elements.xml"]) {
+    if (lower.includes(marker)) return "";
+    const hit = lower.filter((n) => n.endsWith(`/${marker}`)).sort((a, b) => a.length - b.length)[0];
+    if (hit) return hit.slice(0, -marker.length);
+  }
+  return null;
+}
+
+function stripPrefix(entries, prefix) {
+  if (!prefix) return entries;
+  const out = new Map();
+  for (const [name, data] of entries) {
+    const clean = normPath(name);
+    if (clean.toLowerCase().startsWith(prefix)) out.set(clean.slice(prefix.length), data);
+  }
+  return out;
+}
+
+function openStore() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open("walkit-demo", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("kv");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbGet(key) {
+  try {
+    const db = await openStore();
+    return await new Promise((resolve, reject) => {
+      const req = db.transaction("kv", "readonly").objectStore("kv").get(key);
+      req.onsuccess = () => resolve(req.result ?? null);
+      req.onerror = () => reject(req.error);
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function idbSet(key, value) {
+  try {
+    const db = await openStore();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("kv", "readwrite");
+      if (value == null) tx.objectStore("kv").delete(key);
+      else tx.objectStore("kv").put(value, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    // private browsing or quota exceeded: keep in memory only
+  }
+}
+
+async function readDirectoryEntry(dir, prefix = "", out = new Map()) {
+  const reader = dir.createReader();
+  while (true) {
+    const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+    if (!batch.length) break;
+    for (const item of batch) {
+      if (item.isDirectory) {
+        await readDirectoryEntry(item, `${prefix}${item.name}/`, out);
+      } else if (item.isFile) {
+        const file = await new Promise((resolve, reject) => item.file(resolve, reject));
+        out.set(`${prefix}${item.name}`, new Uint8Array(await file.arrayBuffer()));
+      }
+    }
+  }
+  return out;
+}
 
 // Debug event stream: keeps the last 500 entries and filters them by kind.
 const MAX_ENTRIES = 500;
@@ -133,10 +230,54 @@ function command(name, value, now = performance.now()) {
 
 let skin = null;
 let wasabi = null;
+let wasabiName = null;
+let currentSkin = null; // { file, label } so changing Wasabi base reloads it
+let missingWasabiTags = new Set();
 let opening = 0;
 let down = false;
 const canvases = new Map(); // window id -> canvas
 const MODERN_CURSORS = ["", "ew-resize", "ns-resize", "nwse-resize", "nesw-resize"];
+
+function updateWasabiUi() {
+  if (wasabi) {
+    wasabiBtn.textContent = "Wasabi base ✓";
+    wasabiBtn.classList.add("loaded");
+    wasabiBtn.title = `Loaded: ${wasabiName || "wasabi"} (click to replace)`;
+    wasabiClear.hidden = false;
+    notice.hidden = true;
+  } else {
+    wasabiBtn.textContent = "Wasabi base";
+    wasabiBtn.classList.remove("loaded");
+    wasabiBtn.title = "Load Winamp's wasabi folder as a .zip (or drop the folder/zip on the page)";
+    wasabiClear.hidden = true;
+  }
+}
+
+function setWasabi(source, name, { persist = true, reload = true } = {}) {
+  wasabi = source;
+  wasabiName = name;
+  updateWasabiUi();
+  if (persist) {
+    if (!source) idbSet("wasabi", null);
+    else if (source instanceof Uint8Array) idbSet("wasabi", { name, bytes: source });
+    else if (source instanceof Map) idbSet("wasabi", { name, entries: [...source.entries()] });
+  }
+  emit("window", source ? `wasabi base loaded (${name})` : "wasabi base cleared");
+  if (reload && currentSkin && skin && !skin.classic) {
+    open(currentSkin.file, currentSkin.label);
+  }
+}
+
+async function loadWasabiFromZip(bytes, name, options) {
+  const raw = await unzipAsync(bytes, inflateRaw);
+  const root = wasabiRoot(raw.keys());
+  if (root === null) {
+    throw new Error("not a Wasabi base zip (missing wasabi.xml / xml/system-elements.xml)");
+  }
+  // root-level zips stay as Uint8Array so walkit-web caches them; nested zips strip their prefix
+  const source = root === "" ? bytes : stripPrefix(raw, root);
+  setWasabi(source, name, options);
+}
 
 const walkit = await loadWalkit({
   invalidate: () => skin?.invalidate(),
@@ -154,7 +295,13 @@ const walkit = await loadWalkit({
     emit("action", parts.join(" "));
   },
   windowsChanged: (ids) => emit("window", `windowsChanged [${ids.join(", ")}]`),
-  log: (line) => emit("maki", line),
+  log: (line) => {
+    emit("maki", line);
+    if (!wasabi) {
+      const m = /<(wasabi:[^>]+)> unknown|xui (wasabi:[^:]+): no groupdef/i.exec(line);
+      if (m) missingWasabiTags.add(m[1] || m[2]);
+    }
+  },
 });
 await walkit.addFonts(
   new Map(
@@ -197,6 +344,7 @@ async function open(load, label = "skin") {
   const seq = ++opening;
   hint.textContent = `Loading ${label}…`;
   hint.style.display = "grid";
+  notice.hidden = true;
   try {
     const file = typeof load === "function" ? await load() : load;
     if (seq !== opening) return;
@@ -204,6 +352,7 @@ async function open(load, label = "skin") {
     // a classic skin lies over Winamp's base skin, a modern one over the wasabi base
     const base = /\.wal$/i.test(file.name) ? null : (await baseSkin()).bytes;
     if (seq !== opening) return;
+    missingWasabiTags = new Set();
     const next = await walkit.openSkin(bytes, { name: file.name.replace(/\.\w+$/, ""), base, wasabi });
     if (seq !== opening) {
       next.free();
@@ -214,6 +363,7 @@ async function open(load, label = "skin") {
     canvases.clear();
     stage.style.cursor = "";
     skin = next;
+    currentSkin = { file, label };
     skin.rt.setFree(true, stage.clientWidth, stage.clientHeight);
     skin.rt.setPlaylist(tracks);
     // a classic skin opens with its main window alone; show the equalizer and the playlist too
@@ -223,6 +373,12 @@ async function open(load, label = "skin") {
     }
     emit("window", `opened ${file.name} (${skin.classic ? "classic" : "modern"})`);
     hint.style.display = "none";
+    if (!skin.classic && !wasabi && missingWasabiTags.size > 0) {
+      const tags = [...missingWasabiTags].slice(0, 2).join(", ");
+      const more = missingWasabiTags.size > 2 ? ` (+${missingWasabiTags.size - 2} more)` : "";
+      noticeText.textContent = `This skin needs Winamp's Wasabi base (${tags}${more}). Drop a wasabi .zip or folder here, or click "Wasabi base".`;
+      notice.hidden = false;
+    }
   } catch (e) {
     if (seq !== opening) return;
     console.error(e);
@@ -377,9 +533,21 @@ document.getElementById("skin").addEventListener("change", (e) => {
   const file = e.target.files[0];
   if (file) open(file, file.name);
 });
-document.getElementById("wasabi").addEventListener("change", async (e) => {
+wasabiBtn.addEventListener("click", () => wasabiInput.click());
+wasabiClear.addEventListener("click", () => {
+  wasabiInput.value = "";
+  setWasabi(null, null);
+});
+wasabiInput.addEventListener("change", async (e) => {
   const file = e.target.files[0];
-  if (file) wasabi = new Uint8Array(await file.arrayBuffer());
+  if (!file) return;
+  try {
+    await loadWasabiFromZip(new Uint8Array(await file.arrayBuffer()), file.name);
+  } catch (err) {
+    emit("maki", `wasabi base: ${err.message || err}`);
+    noticeText.textContent = `Could not load Wasabi base: ${err.message || err}`;
+    notice.hidden = false;
+  }
 });
 document.getElementById("classic").addEventListener("click", () => open(async () => (await baseSkin()).file, "Winamp classic"));
 document.getElementById("modern").addEventListener("click", () => open(() => fetchSkin("modern"), "Winamp Modern"));
@@ -394,14 +562,58 @@ for (const name of ["play", "pause", "stop"]) {
   });
 }
 document.body.addEventListener("dragover", (e) => e.preventDefault());
-document.body.addEventListener("drop", (e) => {
+document.body.addEventListener("drop", async (e) => {
   e.preventDefault();
+  const entry = e.dataTransfer.items?.[0]?.webkitGetAsEntry?.();
+  if (entry?.isDirectory) {
+    try {
+      const files = await readDirectoryEntry(entry);
+      const root = wasabiRoot(files.keys());
+      if (root === null) throw new Error("folder does not contain wasabi.xml / xml/system-elements.xml");
+      setWasabi(stripPrefix(files, root), `${entry.name}/`);
+    } catch (err) {
+      emit("maki", `drop folder: ${err.message || err}`);
+      noticeText.textContent = `Dropped folder: ${err.message || err}`;
+      notice.hidden = false;
+    }
+    return;
+  }
   const file = e.dataTransfer.files[0];
-  if (file) open(file, file.name);
+  if (!file) return;
+  // auto-detect a dropped Wasabi base zip (no skin.xml, has wasabi.xml / xml/system-elements.xml)
+  if (/\.zip$/i.test(file.name)) {
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const raw = await unzipAsync(bytes, inflateRaw);
+      const root = wasabiRoot(raw.keys());
+      if (root !== null) {
+        setWasabi(root === "" ? bytes : stripPrefix(raw, root), file.name);
+        return;
+      }
+    } catch {
+      // fall through and let open() handle or report
+    }
+  }
+  open(file, file.name);
 });
 
 const params = new URLSearchParams(location.search);
 if (params.has("debug") && params.get("debug") !== "0") setDebugOpen(true);
+
+const wasabiUrl = params.get("wasabi");
+if (wasabiUrl && /^https?:\/\//i.test(wasabiUrl)) {
+  try {
+    const file = await fetchUrl(wasabiUrl);
+    await loadWasabiFromZip(new Uint8Array(await file.arrayBuffer()), file.name, { persist: false, reload: false });
+  } catch (err) {
+    emit("maki", `wasabi URL failed: ${err.message || err}`);
+  }
+} else {
+  const saved = await idbGet("wasabi");
+  if (saved?.bytes) setWasabi(saved.bytes, saved.name, { persist: false, reload: false });
+  else if (saved?.entries) setWasabi(new Map(saved.entries), saved.name, { persist: false, reload: false });
+}
+
 const requested = params.get("skin");
 if (requested === "classic") open(async () => (await baseSkin()).file, "Winamp classic");
 else if (requested === "walkit-classic") openFallback("classic");

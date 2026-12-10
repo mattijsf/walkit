@@ -12,11 +12,18 @@
       header .spacer { margin-left: auto; display: flex; gap: 10px; align-items: center; }
       header a { color: #8ab4f8; text-decoration: none; }
       header a:hover { text-decoration: underline; }
+      .wasabi-ctrl { display: inline-flex; gap: 4px; align-items: center; }
+      #wasabi-btn.loaded { border-color: #81c995; color: #81c995; background: #232b26; }
+      #wasabi-clear[hidden] { display: none; }
       #debug[aria-expanded="true"] { background: #3c4043; color: #e8eaed; border-color: #8ab4f8; }
-      #stage { position: relative; flex: 1; overflow: hidden; touch-action: none; }
+      #stage { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; }
       #stage canvas { position: absolute; image-rendering: pixelated; }
       #hint { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0.6; pointer-events: none; }
-      #drawer { display: flex; flex-direction: column; height: 220px; border-top: 1px solid #3c4043; background: #18191c; }
+      #notice { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; gap: 10px; align-items: center; max-width: min(680px, calc(100% - 24px)); padding: 8px 12px; border-radius: 6px; background: #2b2c2fe8; border: 1px solid #5f6368; font-size: 13px; box-shadow: 0 4px 14px #0006; }
+      #notice[hidden] { display: none; }
+      #notice a { color: #8ab4f8; }
+      #notice button { margin-left: auto; }
+      #drawer { display: flex; flex-direction: column; flex-shrink: 0; height: 220px; border-top: 1px solid #3c4043; background: #18191c; }
       #drawer[hidden] { display: none; }
       #drawer-bar { display: flex; gap: 10px; align-items: center; padding: 6px 12px; background: #232428; border-bottom: 1px solid #3c4043; font-size: 12px; flex-wrap: wrap; }
       #drawer-bar label { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; user-select: none; }
@@ -39,7 +46,11 @@
       <button id="walkit-modern">walkit modern</button>
       <button id="walkit-classic">walkit classic</button>
       <label>Skin <input id="skin" type="file" accept=".wsz,.wal,.zip" /></label>
-      <label>Wasabi base <input id="wasabi" type="file" accept=".zip" /></label>
+      <span class="wasabi-ctrl">
+        <input id="wasabi" type="file" accept=".zip" hidden />
+        <button id="wasabi-btn" title="Load Winamp's wasabi folder as a .zip (or drop the folder/zip on the page)">Wasabi base</button>
+        <button id="wasabi-clear" hidden title="Remove saved Wasabi base">×</button>
+      </span>
       <button id="play">Play</button>
       <button id="pause">Pause</button>
       <button id="stop">Stop</button>
@@ -48,7 +59,14 @@
         <a href="https://mattijsf.github.io/walkit/">Docs</a>
       </span>
     </header>
-    <div id="stage"><div id="hint">Loading a skin</div></div>
+    <div id="stage">
+      <div id="hint">Loading a skin</div>
+      <div id="notice" hidden>
+        <span id="notice-text"></span>
+        <a href="https://mattijsf.github.io/walkit/wasabi-base/" target="_blank" rel="noopener">How to get it</a>
+        <button id="notice-close" title="Dismiss">×</button>
+      </div>
+    </div>
     <section id="drawer" hidden>
       <div id="drawer-bar">
         <strong>Debug</strong>

@@ -23,8 +23,8 @@ classic skin the page opens, as its [base skin](https://mattijsf.github.io/walki
 a skin that draws only its main window shows Winamp's equalizer and playlist.
 
 "Skin" opens a `.wsz` or `.wal` of your own, as does dropping one on the page. "Wasabi base"
-takes a zip of Winamp's `wasabi` folder, for a modern skin that draws lists or frames from it;
-the guide's [wasabi base](https://mattijsf.github.io/walkit/wasabi-base/) page shows how to
-make one.
+takes a zip of Winamp's `wasabi` folder (or drop the `wasabi` folder / zip directly on the page,
+or pass `?wasabi=<url>`), remembers it in IndexedDB, and reloads the current modern skin; the
+guide's [wasabi base](https://mattijsf.github.io/walkit/wasabi-base/) page shows how to get it.
 
 Any static server works; the page needs no build step.
