@@ -431,7 +431,7 @@ impl SkinRuntime {
             // any other display is a text feed: its text, else the text attribute, never the name
             _ => t.static_text.clone().unwrap_or_default(),
         };
-        let text = if text == ":componentname" {
+        let text = if text == ":componentname" || text == ":componenttitle" {
             self.layout_object(id)
                 .and_then(|l| self.objects[l].layout().and_then(|d| d.container))
                 .map(|c| self.containers[c].name.clone())

@@ -1,0 +1,261 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Dynamic containers: `System.newDynamicContainer`, `hold="@all@"` fallback from Wasabi base,
+//! `Container.close` cleanup, and the host's `open_dynamic_window` / `window_content_rect` API.
+
+use std::rc::Rc;
+
+use super::{runtime, QuietHost, SkinRuntime};
+use crate::draw::Rect;
+use crate::files::{MemoryFiles, BASE_PREFIX};
+use crate::host::{Clock, SkinSetup};
+use crate::maki::{Handle, Value};
+use crate::player::FakePlayer;
+use crate::runtime::MAX_DYNAMIC_CONTAINERS;
+
+const WASABI_BASE_XML: &str = concat!(
+    r#"<WasabiXML version="1.0">"#,
+    r#"<groupdef id="component.content.group">"#,
+    r#"<WindowHolder id="holder" x="8" y="20" w="-16" h="-28" relatw="1" relath="1" hold="@ALL@"/>"#,
+    r#"</groupdef>"#,
+    r#"<container id="resizable_status" name=":componenttitle" dynamic="1" hold="@all@" default_x="275" default_y="0">"#,
+    r#"<layout id="normal" minimum_w="275" minimum_h="120" w="275" h="120">"#,
+    r#"<text id="title" text=":componenttitle" x="0" y="0" w="275" h="16"/>"#,
+    r#"<group id="component.content.group" x="0" y="0" w="0" h="0" relatw="1" relath="1"/>"#,
+    r#"</layout>"#,
+    r#"</container>"#,
+    r#"<container id="modal" name=":componenttitle" dynamic="1" hold="@all@">"#,
+    r#"<layout id="normal" w="100" h="60"/>"#,
+    r#"</container>"#,
+    r#"</WasabiXML>"#,
+);
+
+fn runtime_with_wasabi(player_xml: &str, host_actions: bool) -> SkinRuntime {
+    let mut files = MemoryFiles::new();
+    let base_path = format!("{BASE_PREFIX}wasabi.xml");
+    files.insert(&base_path, WASABI_BASE_XML.as_bytes());
+    files.insert(
+        "skin.xml",
+        &br#"<WinampAbstractionLayer version="0.8"><include file="player.xml"/></WinampAbstractionLayer>"#[..],
+    );
+    files.insert("player.xml", player_xml.as_bytes());
+    let clock: Clock = Rc::new(|| 0);
+    let mut rt = SkinRuntime::new(
+        Box::new(files),
+        Box::new(QuietHost),
+        Box::new(FakePlayer::new(clock.clone())),
+        SkinSetup {
+            host_actions,
+            ..SkinSetup::default()
+        },
+        clock,
+    );
+    rt.set_view_size(Some((800, 600)));
+    rt.load();
+    rt.ensure_layout();
+    rt
+}
+
+#[test]
+fn system_new_dynamic_container_creates_shows_renames_and_closes_cleanly() {
+    let mut rt = runtime(concat!(
+        r#"<container id="main" name="Main" default_visible="1">"#,
+        r#"<layout id="normal" w="200" h="100"/>"#,
+        r#"</container>"#,
+        r#"<container id="notifier" name="Notifier" dynamic="1" default_visible="0">"#,
+        r#"<layout id="normal" w="160" h="60">"#,
+        r#"<text id="heading" text=":componenttitle" x="0" y="0" w="160" h="16"/>"#,
+        r#"</layout>"#,
+        r#"</container>"#,
+    ));
+    rt.set_view_size(Some((800, 600)));
+    rt.load();
+    rt.ensure_layout();
+
+    // attach a synthetic system entry so we can invoke System methods directly
+    rt.systems.push(crate::maki::SystemObject {
+        group: None,
+        param: String::new(),
+        script_id: "test".into(),
+        started: true,
+    });
+    let sys = Handle::System(rt.systems.len() - 1);
+
+    let call = |rt: &mut SkinRuntime, h: Handle, m: &str, args: &[Value]| -> Value {
+        rt.maki_call(h, m, args)
+            .unwrap_or_else(|| panic!("maki method {m} missing"))
+    };
+
+    let before = call(&mut rt, sys, "getnumcontainers", &[]).as_int();
+    let created = call(
+        &mut rt,
+        sys,
+        "newdynamiccontainer",
+        &[Value::str("notifier")],
+    );
+    let c_handle = created.as_object().expect("dynamic container handle");
+
+    assert_eq!(call(&mut rt, c_handle, "isdynamic", &[]).as_int(), 1);
+    assert_eq!(
+        call(
+            &mut rt,
+            sys,
+            "isobjectvalid",
+            std::slice::from_ref(&created)
+        )
+        .as_int(),
+        1
+    );
+    assert_eq!(
+        call(&mut rt, sys, "getnumcontainers", &[]).as_int(),
+        before + 1
+    );
+    assert_eq!(rt.windows().len(), 1, "starts hidden until shown");
+
+    let layout = call(&mut rt, c_handle, "getlayout", &[Value::str("normal")])
+        .as_object()
+        .expect("normal layout");
+    assert_eq!(call(&mut rt, layout, "isvisible", &[]).as_int(), 0);
+
+    // Layout.show() opens the dynamic container (as Winamp Modern's notifier.maki does)
+    call(&mut rt, layout, "show", &[]);
+    rt.ensure_layout();
+    assert_eq!(call(&mut rt, layout, "isvisible", &[]).as_int(), 1);
+    assert_eq!(rt.windows().len(), 2);
+
+    call(&mut rt, c_handle, "setname", &[Value::str("Now Playing")]);
+    assert_eq!(
+        call(&mut rt, c_handle, "getname", &[]).as_string().as_ref(),
+        "Now Playing"
+    );
+
+    // Container.close() closes and marks the dynamic instance invalid
+    call(&mut rt, c_handle, "close", &[]);
+    rt.ensure_layout();
+    assert_eq!(rt.windows().len(), 1);
+    assert_eq!(call(&mut rt, sys, "isobjectvalid", &[created]).as_int(), 0);
+    assert_eq!(call(&mut rt, sys, "getnumcontainers", &[]).as_int(), before);
+
+    // a second instantiation works cleanly
+    let second = call(
+        &mut rt,
+        sys,
+        "newdynamiccontainer",
+        &[Value::str("notifier")],
+    );
+    let second_handle = second.as_object().expect("second dynamic container");
+    assert_ne!(second_handle, c_handle);
+    assert_eq!(call(&mut rt, sys, "isobjectvalid", &[second]).as_int(), 1);
+}
+
+#[test]
+fn toggle_guid_falls_back_to_wasabi_base_hold_all_template() {
+    let mut rt = runtime_with_wasabi(
+        concat!(
+            r#"<container id="main" name="Main" default_visible="1"><layout id="normal" w="200" h="40">"#,
+            r#"<button id="ml" action="TOGGLE" param="guid:ml" x="0" y="0" w="30" h="20"/>"#,
+            r#"<button id="flag" action="TOGGLE" param="not_a_window" x="40" y="0" w="30" h="20"/>"#,
+            r#"</layout></container>"#,
+        ),
+        true,
+    );
+    assert_eq!(rt.windows().len(), 1);
+
+    // clicking a non-window TOGGLE flips a flag without spawning a dynamic container
+    rt.pointer_down(50, 10, 1);
+    rt.pointer_up(50, 10);
+    rt.ensure_layout();
+    assert_eq!(rt.windows().len(), 1);
+
+    // clicking TOGGLE guid:ml spawns Wasabi base's resizable_status container
+    rt.pointer_down(10, 10, 2);
+    rt.pointer_up(10, 10);
+    rt.ensure_layout();
+    assert_eq!(rt.windows().len(), 2, "dynamic Media Library window opens");
+    let ml_btn = rt
+        .objects
+        .iter()
+        .position(|o| o.base.id == "ml")
+        .expect("ml button");
+    assert!(rt.button_is_active(ml_btn), "ML toggle button lights up");
+
+    let win_ids = rt.window_ids();
+    let ml_win = win_ids[1];
+    let info = rt.window_info(ml_win);
+    assert_eq!(info.container, "resizable_status");
+    assert_eq!(info.size, (275, 120));
+
+    let content = rt
+        .window_content_rect(ml_win)
+        .expect("windowholder content rect");
+    assert_eq!(content.width, 275 - 16);
+    assert_eq!(content.height, 120 - 28);
+
+    // clicking TOGGLE guid:ml again closes the dynamic container
+    rt.pointer_down(10, 10, 3);
+    rt.pointer_up(10, 10);
+    rt.ensure_layout();
+    assert_eq!(rt.windows().len(), 1, "dynamic Media Library window closes");
+    assert!(!rt.button_is_active(ml_btn));
+}
+
+#[test]
+fn host_can_open_and_close_dynamic_windows_and_query_content_rect() {
+    let mut rt = runtime_with_wasabi(
+        r#"<container id="main" name="Main" default_visible="1"><layout id="normal" w="200" h="40"/></container>"#,
+        true,
+    );
+    rt.set_free_windows(true);
+
+    let first = rt
+        .open_dynamic_window("", "guid:{11111111-2222-3333-4444-555555555555}", "Lyrics")
+        .expect("first dynamic window");
+    let second = rt
+        .open_dynamic_window("resizable_status", "", "Custom Panel")
+        .expect("second dynamic window");
+    assert_ne!(first, second);
+    assert_eq!(rt.windows().len(), 3);
+
+    let rect = rt.window_content_rect(first).expect("content rect");
+    let win_rect = rt.window_rect(first);
+    assert_eq!(
+        rect,
+        Rect::new(
+            win_rect.left + 8,
+            win_rect.top + 20,
+            win_rect.width - 16,
+            win_rect.height - 28,
+        )
+    );
+
+    assert!(rt.close_window_by_id(first));
+    assert_eq!(rt.windows().len(), 2);
+    assert!(rt.window_content_rect(first).is_none());
+    assert!(!rt.close_window_by_id(first), "already closed");
+    assert!(rt.close_window_by_id(second));
+    assert_eq!(rt.windows().len(), 1);
+}
+
+#[test]
+fn dynamic_containers_respect_live_cap() {
+    let mut rt = runtime_with_wasabi(
+        r#"<container id="main" name="Main" default_visible="1"><layout id="normal" w="200" h="40"/></container>"#,
+        false,
+    );
+    let mut opened = Vec::new();
+    for i in 0..MAX_DYNAMIC_CONTAINERS {
+        let win = rt
+            .open_dynamic_window("modal", "", &format!("w{i}"))
+            .expect("within cap");
+        opened.push(win);
+    }
+    assert!(
+        rt.open_dynamic_window("modal", "", "overflow").is_none(),
+        "capped at MAX_DYNAMIC_CONTAINERS live instances"
+    );
+    assert!(rt.close_window_by_id(opened[0]));
+    assert!(
+        rt.open_dynamic_window("modal", "", "reclaimed").is_some(),
+        "closing a dynamic window frees a slot"
+    );
+}

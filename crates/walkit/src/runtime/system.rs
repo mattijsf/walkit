@@ -70,18 +70,29 @@ impl SkinRuntime {
                 self.container(&arg(args, 0).as_string())
                     .map(Handle::Container),
             ),
-            "getnumcontainers" => int(self.containers.len() as i32),
+            "getnumcontainers" => int(self.containers.iter().filter(|c| !c.closed).count() as i32),
             "enumcontainer" => Value::of(
                 usize::try_from(arg(args, 0).as_int())
                     .ok()
-                    .filter(|i| *i < self.containers.len())
+                    .and_then(|n| {
+                        self.containers
+                            .iter()
+                            .enumerate()
+                            .filter(|(_, c)| !c.closed)
+                            .nth(n)
+                            .map(|(i, _)| i)
+                    })
                     .map(Handle::Container),
             ),
             "newgroup" => Value::of(
                 self.instantiate_group(&arg(args, 0).as_string())
                     .map(Handle::Gui),
             ),
-            "newdynamiccontainer" | "newgroupaslayout" => Value::Null,
+            "newdynamiccontainer" => Value::of(
+                self.new_dynamic_container(&arg(args, 0).as_string())
+                    .map(Handle::Container),
+            ),
+            "newgroupaslayout" => Value::Null,
             // the compiler-made prologue wants 2..65535 here; Winamp answers with its version
             "getruntimeversion" => num(5.666),
             "getversionstring" | "getwinampversion" => Value::str("5.66"),
@@ -465,7 +476,11 @@ impl SkinRuntime {
                 self.show_host_window(&arg(args, 0).as_string());
                 Value::Null
             }
-            "isobjectvalid" => Value::Bool(arg(args, 0).as_object().is_some()),
+            "isobjectvalid" => Value::Bool(match arg(args, 0).as_object() {
+                Some(Handle::Container(c)) => self.containers.get(c).is_some_and(|ct| !ct.closed),
+                Some(_) => true,
+                None => false,
+            }),
             "isappactive" => Value::Bool(!self.app_inactive),
             "istransparencyavailable" | "isdesktopalphaavailable" | "isproversion" => {
                 Value::Bool(false)

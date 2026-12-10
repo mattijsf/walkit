@@ -853,6 +853,38 @@ pub extern "C" fn wk_rt_close_window(id: i32, name: *const u8, name_len: usize) 
     with_rt(id, |r| r.engine.close_window(&name) as i32).unwrap_or(0)
 }
 
+/// Instantiates and opens a dynamic container from `template` (or empty to pick the best
+/// `hold="@all@"` / component template for `guid`) with `title`; returns its window id or 0.
+#[unsafe(no_mangle)]
+pub extern "C" fn wk_rt_open_dynamic_window(
+    id: i32,
+    template: *const u8,
+    template_len: usize,
+    guid: *const u8,
+    guid_len: usize,
+    title: *const u8,
+    title_len: usize,
+) -> u32 {
+    let template = text(template, template_len);
+    let guid = text(guid, guid_len);
+    let title = text(title, title_len);
+    with_rt(id, |r| {
+        r.engine
+            .open_dynamic_window(&template, &guid, &title)
+            .map_or(0, |w| w.0)
+    })
+    .unwrap_or(0)
+}
+
+/// Closes window `window` by its id (including dynamic windows); 1 when it was open.
+#[unsafe(no_mangle)]
+pub extern "C" fn wk_rt_close_window_by_id(id: i32, window: u32) -> i32 {
+    with_rt(id, |r| {
+        r.engine.close_window_by_id(walkit::host::WindowId(window)) as i32
+    })
+    .unwrap_or(0)
+}
+
 /// Puts window `window` at `x`, `y` of the viewport while the windows are apart (where the host
 /// keeps it between runs); nothing while they are one stack.
 #[unsafe(no_mangle)]
@@ -906,6 +938,23 @@ pub extern "C" fn wk_rt_set_window_title(
 #[unsafe(no_mangle)]
 pub extern "C" fn wk_rt_vis_rect(id: i32) -> i32 {
     let Some(Some(r)) = with_rt(id, |r| r.engine.vis_rect()) else {
+        return 0;
+    };
+    let bytes = [r.left, r.top, r.width, r.height]
+        .iter()
+        .flat_map(|v| v.to_le_bytes())
+        .collect();
+    with_state(|s| s.result = bytes);
+    1
+}
+
+/// Where the host draws its own content inside window `window` (its `<windowholder>` /
+/// `<component>` area in the viewport), as 4 little-endian i32s in the result; 0 when none.
+#[unsafe(no_mangle)]
+pub extern "C" fn wk_rt_window_content_rect(id: i32, window: u32) -> i32 {
+    let Some(Some(r)) = with_rt(id, |r| {
+        r.engine.window_content_rect(walkit::host::WindowId(window))
+    }) else {
         return 0;
     };
     let bytes = [r.left, r.top, r.width, r.height]

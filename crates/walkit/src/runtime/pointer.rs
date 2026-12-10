@@ -1494,7 +1494,9 @@ impl SkinRuntime {
         self.invalidate();
     }
 
-    /// A TOGGLE action: opens or closes the window `id` names, or flips a flag of that name when there is no such window.
+    /// A TOGGLE action: opens or closes the window `id` names (falling back to a dynamic
+    /// `hold="@all@"` container template when the skin has no dedicated container), or flips a
+    /// flag of that name when there is no such window or template.
     fn toggle_window(&mut self, id: &str, param: &str) {
         if let Some(c) = self.toggle_target(id) {
             if self.opened.contains(&c) {
@@ -1505,6 +1507,15 @@ impl SkinRuntime {
                 // (Winamp3's EQ), one shown again does
                 let takes_focus =
                     param.to_lowercase().contains("guid:") || self.shown_before.contains(&c);
+                self.open_container(c);
+                if takes_focus {
+                    self.focused = self.containers[c].current;
+                }
+            }
+        } else if let Some(template) = self.dynamic_template_for_toggle(id, param) {
+            let title = super::build::default_component_title(id);
+            if let Some(c) = self.instantiate_dynamic_container(&template, Some(id), title) {
+                let takes_focus = param.to_lowercase().contains("guid:");
                 self.open_container(c);
                 if takes_focus {
                     self.focused = self.containers[c].current;

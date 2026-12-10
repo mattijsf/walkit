@@ -86,6 +86,10 @@ export interface Runtime {
   cursorKind(slot: number): number;
   openWindow(container: string): boolean;
   closeWindow(container: string): boolean;
+  /** Instantiates and opens a dynamic container from `template` (or "" to pick the best `hold="@all@"` / component template for `guid`) with `title`; returns its window id or null. */
+  openDynamicWindow(template?: string, guid?: string, title?: string): number | null;
+  /** Closes window `window` by its id (including dynamic windows). */
+  closeWindowById(window: number): boolean;
   placeWindow(window: number, x: number, y: number): void;
   resizeWindow(window: number, width: number, height: number): void;
   setWindowLayout(window: number, layout: string): void;
@@ -95,6 +99,8 @@ export interface Runtime {
   setWindowTitle(container: string, title: string): boolean;
   /** The part of a window that docks to others: its rect inside its skin's snap margins. */
   dockingRect(window: number): Rect | null;
+  /** Where the page draws its own content inside window `window` (its `<windowholder>` / `<component>` area), or null. */
+  windowContentRect(window: number): Rect | null;
   /** Where the page draws its visualizer, or null when no window shows a place for it. */
   visRect(): Rect | null;
   mainWindow(): number | null;

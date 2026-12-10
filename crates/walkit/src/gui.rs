@@ -1162,6 +1162,10 @@ pub struct Container {
     pub has_default_spot: bool,
     /// Screen pixels per layout pixel of its windows: 2 for Winamp's double size.
     pub scale: f32,
+    /// Instantiated at runtime from a `<container dynamic="1">` template.
+    pub dynamic: bool,
+    /// A dynamic container that has been closed; kept in the table so handles stay valid indices.
+    pub closed: bool,
 }
 
 impl Container {
@@ -1185,6 +1189,8 @@ impl Container {
                 .unwrap_or(0),
             has_default_spot: attr("default_x").is_some() || attr("default_y").is_some(),
             scale: 1.0,
+            dynamic: false,
+            closed: false,
             attrs,
             layouts: Vec::new(),
             current: None,

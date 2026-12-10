@@ -6,7 +6,10 @@
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use super::{SkinRuntime, MAX_INCLUDE_DEPTH, MAX_NODES, MAX_OBJECTS, MAX_XML_DEPTH, PLAYLIST_GUID};
+use super::{
+    toggle_guid, ContainerId, SkinRuntime, AVS_GUID, LIBRARY_GUID, MAX_DYNAMIC_CONTAINERS,
+    MAX_INCLUDE_DEPTH, MAX_NODES, MAX_OBJECTS, MAX_XML_DEPTH, PLAYLIST_GUID, VIDEO_GUID,
+};
 use crate::draw::{BitmapDef, BitmapFontDef, FontDef, Gamma};
 use crate::files::BASE_PREFIX;
 use crate::gui::{
@@ -436,6 +439,17 @@ impl SkinRuntime {
                         if !list.contains(&key) {
                             list.push(key.clone());
                         }
+                    }
+                }
+            }
+            "container" => {
+                if node.get("dynamic").is_some_and(crate::gui::to_bool) {
+                    if let Some(id) = node.get("id") {
+                        let key = id.to_lowercase();
+                        self.dynamic_container_defs
+                            .insert(key.clone(), node.clone());
+                        self.dynamic_container_order.retain(|k| k != &key);
+                        self.dynamic_container_order.push(key);
                     }
                 }
             }
@@ -998,6 +1012,200 @@ impl SkinRuntime {
         Some(g)
     }
 
+    /// Dynamic container template for a `TOGGLE` whose target has no static container: an exact
+    /// dynamic template id, or (for component GUIDs / aliases) the best `hold="@all@"` template.
+    pub(crate) fn dynamic_template_for_toggle(
+        &self,
+        id: &str,
+        raw_param: &str,
+    ) -> Option<Rc<XmlNode>> {
+        let lower = id.trim().to_lowercase();
+        if let Some(t) = self.dynamic_container_defs.get(&lower) {
+            return Some(t.clone());
+        }
+        let is_component = raw_param.trim().to_lowercase().starts_with("guid:")
+            || toggle_guid(&lower).is_some()
+            || crate::runtime::maki::is_guid(&lower);
+        if is_component {
+            return self.find_dynamic_template_for_component(id);
+        }
+        None
+    }
+
+    /// Finds the best `<container dynamic="1">` template to wrap component `id` (alias or GUID):
+    /// first a template explicitly matching `id`'s GUID, then `resizable_status` /
+    /// `resizable_nostatus`, then any other `hold="@all@"` template in reverse definition order.
+    pub(crate) fn find_dynamic_template_for_component(&self, id: &str) -> Option<Rc<XmlNode>> {
+        let bare = id
+            .trim()
+            .to_lowercase()
+            .trim_start_matches("guid:")
+            .trim_matches(['{', '}'])
+            .to_string();
+        let guid = toggle_guid(&bare)
+            .map(str::to_string)
+            .unwrap_or_else(|| bare.clone());
+        // 1. Explicit component / hold match (latest definition wins: skin overrides wasabi base)
+        for key in self.dynamic_container_order.iter().rev() {
+            let Some(node) = self.dynamic_container_defs.get(key) else {
+                continue;
+            };
+            if !guid.is_empty() && Self::holds(&node.attrs, &guid) {
+                return Some(node.clone());
+            }
+        }
+        // 2. Standard resizable dynamic templates
+        for preferred in ["resizable_status", "resizable_nostatus"] {
+            if let Some(node) = self.dynamic_container_defs.get(preferred) {
+                return Some(node.clone());
+            }
+        }
+        // 3. Any other hold="@all@" template (prefer non-modal/non-static first)
+        let holds_all = |node: &XmlNode| {
+            node.get("hold")
+                .is_some_and(|v| v.split(';').any(|p| p.trim().eq_ignore_ascii_case("@all@")))
+        };
+        for key in self.dynamic_container_order.iter().rev() {
+            if key == "modal" || key == "static" {
+                continue;
+            }
+            if let Some(node) = self.dynamic_container_defs.get(key) {
+                if holds_all(node) {
+                    return Some(node.clone());
+                }
+            }
+        }
+        for key in self.dynamic_container_order.iter().rev() {
+            if let Some(node) = self.dynamic_container_defs.get(key) {
+                if holds_all(node) {
+                    return Some(node.clone());
+                }
+            }
+        }
+        None
+    }
+
+    /// Instantiates a fresh dynamic container from `template`, optionally binding it to
+    /// `component` (GUID or alias) and `title`. Starts hidden (`visible = false`) until opened.
+    pub(crate) fn instantiate_dynamic_container(
+        &mut self,
+        template: &Rc<XmlNode>,
+        component: Option<&str>,
+        title: Option<&str>,
+    ) -> Option<ContainerId> {
+        let live = self
+            .containers
+            .iter()
+            .filter(|c| c.dynamic && !c.closed)
+            .count();
+        if live >= MAX_DYNAMIC_CONTAINERS || self.objects.len() as i64 >= MAX_OBJECTS {
+            self.host.log("dynamic container limit reached");
+            return None;
+        }
+        let id = template
+            .get("id")
+            .map(str::to_lowercase)
+            .unwrap_or_else(|| "dynamic".to_string());
+        let mut attrs = template.attrs.clone();
+        let canonical_component = component.map(|raw| {
+            let bare = raw
+                .trim()
+                .to_lowercase()
+                .trim_start_matches("guid:")
+                .trim_matches(['{', '}'])
+                .to_string();
+            let guid = toggle_guid(&bare).map(str::to_string).unwrap_or(bare);
+            format!("guid:{{{guid}}}")
+        });
+        if let Some(comp) = &canonical_component {
+            if let Some(existing) = attrs.iter_mut().find(|(k, _)| k == "component") {
+                existing.1.clone_from(comp);
+            } else {
+                attrs.push(("component".to_string(), comp.clone()));
+            }
+        }
+        let c = self.containers.len();
+        let mut container = crate::gui::Container::new(&id, attrs);
+        container.dynamic = true;
+        container.visible = false;
+        if let Some(t) = title.filter(|t| !t.is_empty()) {
+            container.name = t.to_string();
+        } else if container.name.eq_ignore_ascii_case(":componenttitle")
+            || container.name.eq_ignore_ascii_case(":componentname")
+            || container.name.is_empty()
+        {
+            container.name = component
+                .and_then(default_component_title)
+                .unwrap_or(&id)
+                .to_string();
+        }
+        self.containers.push(container);
+        for child in &template.children {
+            match child.name.as_str() {
+                "layout" => {
+                    let layout = self.new_layout(c);
+                    self.fill_group(layout, child, child.get("id"));
+                    if let Some(comp) = &canonical_component {
+                        self.bind_all_holders(layout, comp);
+                    }
+                    self.containers[c].layouts.push(layout);
+                }
+                "script" => self.attach_script(child, None),
+                "scripts" => {
+                    for s in &child.children {
+                        self.attach_script(s, None);
+                    }
+                }
+                "groupdef" => {}
+                _ => self
+                    .host
+                    .log(&format!("<{}> in container {id} ignored", child.name)),
+            }
+        }
+        let layouts = self.containers[c].layouts.clone();
+        self.containers[c].current = layouts
+            .iter()
+            .copied()
+            .find(|l| self.objects[*l].base.id == "normal")
+            .or(layouts.first().copied());
+        self.fit_viewport(c);
+        self.change_count += 1;
+        self.relayout();
+        if self.scripts_started {
+            if let Some(l) = self.containers[c].current {
+                self.dispatch(Handle::Gui(l), "onstartup", &[]);
+            }
+        }
+        Some(c)
+    }
+
+    /// Replaces `hold="@all@"` / `param="@all@"` on windowholders inside `root` with `component`.
+    fn bind_all_holders(&mut self, root: ObjId, component: &str) {
+        let mut stack = vec![root];
+        while let Some(o) = stack.pop() {
+            if super::HOLDER_TAGS.contains(&self.objects[o].base.tag.as_str()) {
+                for (k, v) in &mut self.objects[o].base.attrs {
+                    if (k == "hold" || k == "param") && v.trim().eq_ignore_ascii_case("@all@") {
+                        *v = component.to_string();
+                    }
+                }
+            }
+            stack.extend(self.objects[o].children().iter().copied());
+        }
+    }
+
+    /// Creates a dynamic container for `wanted` (template id, GUID alias, or component GUID),
+    /// as `System.newDynamicContainer` does.
+    pub(crate) fn new_dynamic_container(&mut self, wanted: &str) -> Option<ContainerId> {
+        let lower = wanted.trim().to_lowercase();
+        if let Some(template) = self.dynamic_container_defs.get(&lower).cloned() {
+            return self.instantiate_dynamic_container(&template, None, None);
+        }
+        let template = self.find_dynamic_template_for_component(wanted)?;
+        let title = default_component_title(wanted);
+        self.instantiate_dynamic_container(&template, Some(wanted), title)
+    }
+
     /// A status bar's field between its buttons: the skin's `wasabi.statusbar` group, else
     /// what Winamp's own status bar group draws, the object frame; none with `bg="0"`.
     fn status_field(&mut self, o: ObjId) {
@@ -1015,6 +1223,24 @@ impl SkinRuntime {
     /// Scripts that have yet to start, started after a layout pass.
     pub(crate) fn take_pending_starts(&mut self) -> Vec<usize> {
         std::mem::take(&mut self.pending_starts)
+    }
+}
+
+/// Friendly window title for a well-known Winamp component GUID or alias.
+pub(crate) fn default_component_title(id: &str) -> Option<&'static str> {
+    let bare = id
+        .trim()
+        .to_lowercase()
+        .trim_start_matches("guid:")
+        .trim_matches(['{', '}'])
+        .to_string();
+    let guid = toggle_guid(&bare).unwrap_or(bare.as_str());
+    match guid {
+        LIBRARY_GUID => Some("Media Library"),
+        PLAYLIST_GUID => Some("Playlist Editor"),
+        AVS_GUID => Some("Visualizations"),
+        VIDEO_GUID => Some("Video"),
+        _ => None,
     }
 }
 

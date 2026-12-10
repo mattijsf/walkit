@@ -363,6 +363,26 @@ export class Runtime {
     return this.w.withString(name, (p, n) => this.w.x.wk_rt_close_window(this.id, p, n)) !== 0;
   }
 
+  /**
+   * Instantiates and opens a dynamic container from `template` (or "" to pick the best
+   * `hold="@all@"` / component template for `guid`) with `title`; returns its window id or null.
+   */
+  openDynamicWindow(template = "", guid = "", title = "") {
+    const id = this.w.withString(template, (tp, tn) =>
+      this.w.withString(guid, (gp, gn) =>
+        this.w.withString(title, (np, nn) =>
+          this.w.x.wk_rt_open_dynamic_window(this.id, tp, tn, gp, gn, np, nn),
+        ),
+      ),
+    );
+    return id || null;
+  }
+
+  /** Closes window `window` by its id (including dynamic windows). */
+  closeWindowById(window) {
+    return this.w.x.wk_rt_close_window_by_id(this.id, window) !== 0;
+  }
+
   /** Puts a window at x, y of the viewport while the windows are apart. */
   placeWindow(window, x, y) {
     this.w.x.wk_rt_place_window(this.id, window, x, y);
@@ -397,6 +417,14 @@ export class Runtime {
   /** The part of window `window` that docks to others: its rect inside its skin's snap margins. */
   dockingRect(window) {
     if (!this.w.x.wk_rt_docking_rect(this.id, window)) return null;
+    const b = this.w.resultBytes();
+    const [left, top, width, height] = new Int32Array(b.buffer, b.byteOffset, 4);
+    return { left, top, width, height };
+  }
+
+  /** Where the page draws its own content inside window `window` (`<windowholder>` / `<component>`), or null. */
+  windowContentRect(window) {
+    if (!this.w.x.wk_rt_window_content_rect(this.id, window)) return null;
     const b = this.w.resultBytes();
     const [left, top, width, height] = new Int32Array(b.buffer, b.byteOffset, 4);
     return { left, top, width, height };

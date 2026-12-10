@@ -74,6 +74,43 @@ impl SkinRuntime {
 
     fn layout_maki_call(&mut self, o: ObjId, name: &str, args: &[Value]) -> Option<Value> {
         Some(match name {
+            "show" => {
+                if let Some(c) = self.objects[o].layout().and_then(|d| d.container) {
+                    if self.containers[c].dynamic {
+                        if self.containers[c].current != Some(o) {
+                            let id = self.objects[o].base.id.clone();
+                            self.switch_to(c, &id);
+                        }
+                        self.show_object(o);
+                        self.open_container(c);
+                        return Some(Value::Null);
+                    }
+                }
+                self.show_object(o);
+                Value::Null
+            }
+            "hide" => {
+                if let Some(c) = self.objects[o].layout().and_then(|d| d.container) {
+                    if self.containers[c].dynamic {
+                        self.show_container(c, false);
+                        return Some(Value::Null);
+                    }
+                }
+                self.hide_object(o);
+                Value::Null
+            }
+            "isvisible" => {
+                if let Some(c) = self.objects[o].layout().and_then(|d| d.container) {
+                    if self.containers[c].dynamic {
+                        let shown = !self.containers[c].closed
+                            && self.is_open(c)
+                            && self.containers[c].current == Some(o)
+                            && self.objects[o].base.visible;
+                        return Some(Value::Bool(shown));
+                    }
+                }
+                Value::Bool(self.objects[o].base.visible)
+            }
             "getcontainer" => Value::of(
                 self.objects[o]
                     .layout()

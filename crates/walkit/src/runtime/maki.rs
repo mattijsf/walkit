@@ -1089,8 +1089,16 @@ impl SkinRuntime {
                 self.show_container(c, true);
                 Value::Null
             }
-            "hide" | "close" => {
+            "hide" => {
                 self.show_container(c, false);
+                Value::Null
+            }
+            "close" => {
+                if self.containers[c].dynamic {
+                    self.close_dynamic_container(c);
+                } else {
+                    self.show_container(c, false);
+                }
                 Value::Null
             }
             "toggle" => {
@@ -1121,8 +1129,15 @@ impl SkinRuntime {
                     .unwrap_or("")
                     .to_string(),
             ),
-            "setname" => Value::Null,
-            "isdynamic" => Value::Bool(false),
+            "setname" => {
+                let title = arg(args, 0).as_string();
+                if self.containers[c].name != title.as_ref() {
+                    self.containers[c].name = title.to_string();
+                    self.repaint();
+                }
+                Value::Null
+            }
+            "isdynamic" => Value::Bool(self.containers[c].dynamic),
             "getguid" => Value::string(
                 self.containers[c]
                     .attr("component")

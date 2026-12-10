@@ -10,11 +10,11 @@ use super::{
 };
 
 impl SkinRuntime {
-    /// The container `id`, matched ignoring case.
+    /// The container `id`, matched ignoring case (skipping closed dynamic containers).
     pub(crate) fn container(&self, id: &str) -> Option<ContainerId> {
         self.containers
             .iter()
-            .position(|c| c.id.eq_ignore_ascii_case(id))
+            .position(|c| !c.closed && c.id.eq_ignore_ascii_case(id))
     }
 
     pub(crate) fn main_container(&self) -> Option<ContainerId> {
@@ -288,6 +288,87 @@ impl SkinRuntime {
         }
     }
 
+    /// Instantiates and opens a dynamic container from `template` (or, when `template` is empty,
+    /// the best `hold="@all@"` / component template for `guid`), sets its component to `guid` and
+    /// its title to `title`, and returns its [`WindowId`]. `None` when no matching dynamic
+    /// container template exists or the dynamic container limit is reached.
+    pub fn open_dynamic_window(
+        &mut self,
+        template: &str,
+        guid: &str,
+        title: &str,
+    ) -> Option<WindowId> {
+        let tmpl = if template.trim().is_empty() {
+            self.find_dynamic_template_for_component(guid)?
+        } else {
+            self.dynamic_container_defs
+                .get(&template.trim().to_lowercase())
+                .cloned()?
+        };
+        let comp = (!guid.trim().is_empty()).then_some(guid);
+        let ttl = (!title.is_empty()).then_some(title);
+        let c = self.instantiate_dynamic_container(&tmpl, comp, ttl)?;
+        self.open_container(c);
+        self.ensure_layout();
+        self.containers[c].current.map(|l| self.window_id_of(l))
+    }
+
+    /// Closes window `id` (including dynamic windows that share a template id); false when `id`
+    /// is not open or is the main window.
+    pub fn close_window_by_id(&mut self, id: WindowId) -> bool {
+        let idx = (id.0 as usize).wrapping_sub(1);
+        let Some(&l) = self.layouts_by_id.get(idx) else {
+            return false;
+        };
+        let Some(c) = self.objects[l].layout().and_then(|d| d.container) else {
+            return false;
+        };
+        if Some(c) == self.main_container() || self.containers[c].closed {
+            return false;
+        }
+        let was_open = self.opened.contains(&c) || self.containers[c].visible;
+        if self.containers[c].dynamic {
+            self.close_dynamic_container(c);
+        } else {
+            self.close_container(c);
+        }
+        was_open
+    }
+
+    /// Where a host draws its own content inside window `id` (the `<windowholder>` or
+    /// `<component>` area in viewport/stack pixels), or `None` when window `id` has none visible.
+    pub fn window_content_rect(&mut self, id: WindowId) -> Option<Rect> {
+        fn find_holder(rt: &SkinRuntime, o: ObjId) -> Option<ObjId> {
+            let obj = &rt.objects[o];
+            if !obj.base.visible {
+                return None;
+            }
+            if super::HOLDER_TAGS.contains(&obj.base.tag.as_str()) {
+                return Some(o);
+            }
+            if obj.group.is_some() {
+                for &child in obj.children() {
+                    if let Some(found) = find_holder(rt, child) {
+                        return Some(found);
+                    }
+                }
+            }
+            None
+        }
+        self.ensure_layout();
+        let idx = (id.0 as usize).wrapping_sub(1);
+        let &l = self.layouts_by_id.get(idx)?;
+        if !self.windows().contains(&l) {
+            return None;
+        }
+        let holder = find_holder(self, l)?;
+        let r = self.laid_out_rect(holder);
+        if r.width <= 0 || r.height <= 0 {
+            return None;
+        }
+        Some(self.stack_rect_in(l, r))
+    }
+
     /// `id`'s size as it shows now, in layout pixels.
     pub fn window_size(&mut self, id: WindowId) -> (i32, i32) {
         self.layout_size(self.layout_of(id))
@@ -525,7 +606,8 @@ impl SkinRuntime {
     }
 
     pub(crate) fn open_container(&mut self, c: ContainerId) {
-        if Some(c) == self.main_container() || self.opened.contains(&c) {
+        if self.containers[c].closed || Some(c) == self.main_container() || self.opened.contains(&c)
+        {
             return;
         }
         // a classic equalizer opens above a classic playlist, as Winamp stacks them, so the
@@ -599,7 +681,33 @@ impl SkinRuntime {
         };
         self.opened.remove(at);
         self.container_hide(c);
+        if self.containers[c].dynamic {
+            self.mark_dynamic_closed(c);
+        }
         self.relayout();
+    }
+
+    /// Closes a dynamic container whether or not it was currently in `opened`.
+    pub(crate) fn close_dynamic_container(&mut self, c: ContainerId) {
+        if let Some(at) = self.opened.iter().position(|o| *o == c) {
+            self.opened.remove(at);
+        }
+        self.container_hide(c);
+        self.mark_dynamic_closed(c);
+        self.relayout();
+    }
+
+    fn mark_dynamic_closed(&mut self, c: ContainerId) {
+        self.containers[c].closed = true;
+        let layouts = self.containers[c].layouts.clone();
+        for l in layouts {
+            self.placed.remove(&l);
+            self.window_drawings.remove(&l);
+            if self.focused == Some(l) {
+                self.focused = self.main_layout();
+            }
+        }
+        self.change_count += 1;
     }
 
     /// Gives `l` the focus: a layout switched to takes it.
@@ -734,10 +842,10 @@ impl SkinRuntime {
 
     /// A script's Container.show / hide: the same as a button's, into the phone's stack and out.
     pub(crate) fn show_container(&mut self, c: ContainerId, show: bool) {
-        if !show && !self.containers[c].can_close() {
+        if self.containers[c].closed || (!show && !self.containers[c].can_close()) {
             return;
         }
-        if self.view_size.is_none() {
+        if self.view_size.is_none() && !self.containers[c].dynamic {
             if show {
                 self.container_show(c);
             } else {

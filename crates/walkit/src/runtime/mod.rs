@@ -57,6 +57,8 @@ pub(crate) const MAX_NODES: i64 = 200_000;
 pub(crate) const MAX_SETTINGS: usize = 4_096;
 pub(crate) const MAX_SETTING_LENGTH: usize = 65_536;
 pub(crate) const MAX_OBJECTS: i64 = 100_000;
+/// Maximum simultaneously live dynamic containers (`System.newDynamicContainer` / `hold="@all@"`).
+pub(crate) const MAX_DYNAMIC_CONTAINERS: usize = 64;
 pub(crate) const MAX_ALIAS_DEPTH: i32 = 8;
 pub(crate) const EQ_FLAT: i32 = 128;
 pub(crate) const PLAYLIST_GUID: &str = "45f3f7c1-a6f3-4ee6-a15e-125e92fc3f8d";
@@ -211,6 +213,10 @@ pub struct SkinRuntime {
     color_groups: HashMap<String, String>,
     aliases: HashMap<String, String>,
     pub(crate) group_defs: HashMap<String, Rc<XmlNode>>,
+    /// `<container dynamic="1">` templates by lowercase id (skin overrides wasabi base).
+    pub(crate) dynamic_container_defs: HashMap<String, Rc<XmlNode>>,
+    /// Keys of `dynamic_container_defs` in definition order (checked in reverse for `hold="@all@"`).
+    pub(crate) dynamic_container_order: Vec<String>,
     /// Groupdef ids by their `windowtype`, in the order the skin defined them.
     pub(crate) window_types: HashMap<String, Vec<String>>,
     /// A groupdef that redefines an id, to the one it replaced (by the node's address).
@@ -443,6 +449,8 @@ impl SkinRuntime {
             color_groups: HashMap::new(),
             aliases: HashMap::new(),
             group_defs: HashMap::new(),
+            dynamic_container_defs: HashMap::new(),
+            dynamic_container_order: Vec::new(),
             window_types: HashMap::new(),
             earlier_defs: HashMap::new(),
             xui_tags: HashMap::new(),

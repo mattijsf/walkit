@@ -210,12 +210,13 @@ impl SkinRuntime {
             .unwrap_or_else(|| id.trim_matches(['{', '}']).to_string());
         self.container(id).or_else(|| {
             self.containers.iter().position(|c| {
-                c.attr("component").map(|v| {
-                    v.to_lowercase()
-                        .trim_start_matches("guid:")
-                        .trim_matches(['{', '}'])
-                        .to_string()
-                }) == Some(guid.clone())
+                !c.closed
+                    && c.attr("component").map(|v| {
+                        v.to_lowercase()
+                            .trim_start_matches("guid:")
+                            .trim_matches(['{', '}'])
+                            .to_string()
+                    }) == Some(guid.clone())
             })
         })
     }
