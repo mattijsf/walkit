@@ -43,6 +43,13 @@ On Windows, Winamp usually sits in `C:\Program Files (x86)\Winamp`. The folder h
 
 Copy the whole `wasabi` folder to the machine you build on. Nothing else from Winamp is needed.
 
+On macOS or Linux without a Windows install, you can extract just that folder straight from the
+Winamp 5.666 NSIS installer with `7z` (`brew install p7zip` on macOS):
+
+```bash
+7z x winamp5666_full_all.exe 'Plugins/Freeform/xml/wasabi/*'
+```
+
 ## Make the zip
 
 walkit reads the folder's **contents** from the top of the zip. Zip what is inside `wasabi`,
@@ -87,7 +94,7 @@ with `wasabi-base/`.
 | Web | `walkit.openSkin(bytes, { wasabi })`, with the zip's bytes or its URL ([guide](/walkit/web/#embedding)). |
 | Android | `LayeredSkinFiles(skinFiles, ZipSkinFiles(File("wasabi-base.zip")))` ([guide](/walkit/android/#using-it)). |
 | Command line | `--wasabi wasabi-base.zip` on `walkit-trace`, `web/node.mjs` and `web/serve.mjs` ([traces](/walkit/traces/)). |
-| Examples | The "Wasabi base" button on the web, Android and macOS ([examples](/walkit/examples/)). |
+| Examples | The "Wasabi base" button on the web, Android and macOS ([examples](/walkit/examples/)). On the [live web demo](/walkit/demo/), you can also drop the `wasabi` folder or zip straight onto the page; it strips any outer folder and remembers it in IndexedDB. |
 
 ## Fonts are separate
 
