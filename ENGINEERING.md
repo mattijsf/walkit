@@ -65,8 +65,8 @@ browser, and [android/README.md](android/README.md) runs them through the AAR on
 
 [release-please](https://github.com/googleapis/release-please) makes the releases
 (`.github/workflows/release.yml`). On every push to `main` it opens or updates a release pull
-request from the Conventional Commits since the last tag: before 1.0 a `fix` or `feat` raises the
-patch version and a breaking change (`feat!:`) the minor one. The pull request sets the next
+request from the Conventional Commits since the last tag: `fix` raises the patch version, `feat`
+the minor one, and a breaking change (`feat!:`) the major one. The pull request sets the next
 version everywhere it is written (the `extra-files` in `release-please-config.json`): the
 workspace `version` in `Cargo.toml`, both `Cargo.lock`s, the AAR's version and its
 `nl.mattix.walkit:walkit` coordinates, and the macOS example's `MARKETING_VERSION`. It also
