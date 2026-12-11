@@ -871,6 +871,22 @@ impl Default for EqVisData {
     }
 }
 
+/// What part of a list's vertical scrollbar the pointer is pressing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ListBarPress {
+    /// Not pressing the scrollbar.
+    #[default]
+    None,
+    /// Pressing the scrollbar's up arrow.
+    Up,
+    /// Pressing the scrollbar's down arrow.
+    Down,
+    /// Dragging the scrollbar's thumb.
+    Thumb,
+    /// Pressing the scrollbar track above or below the thumb.
+    Track,
+}
+
 /// `<ColorThemes:List>`: the skin's color themes as a list.
 #[derive(Debug, Clone)]
 pub struct ThemeListData {
@@ -890,6 +906,8 @@ pub struct ThemeListData {
     pub down_scroll: i32,
     /// Whether the finger dragged.
     pub dragged: bool,
+    /// What part of the vertical scrollbar the pointer is pressing, if any.
+    pub bar_press: ListBarPress,
 }
 
 impl Default for ThemeListData {
@@ -903,6 +921,7 @@ impl Default for ThemeListData {
             down_y: 0,
             down_scroll: 0,
             dragged: false,
+            bar_press: ListBarPress::None,
         }
     }
 }
@@ -956,6 +975,8 @@ pub struct PlaylistData {
     pub down_scroll: i32,
     /// Whether the finger dragged.
     pub dragged: bool,
+    /// What part of the vertical scrollbar the pointer is pressing, if any.
+    pub bar_press: ListBarPress,
 }
 
 impl Default for PlaylistData {
@@ -966,6 +987,7 @@ impl Default for PlaylistData {
             down_y: 0,
             down_scroll: 0,
             dragged: false,
+            bar_press: ListBarPress::None,
         }
     }
 }

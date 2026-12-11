@@ -5,7 +5,7 @@
 
 use super::SkinRuntime;
 use crate::draw::{Align, BitmapDef, DrawCmd, FontDef, Gamma, Rect, Rgb, TextCmd, VAlign};
-use crate::gui::{to_bool, Kind, ObjId};
+use crate::gui::{to_bool, Kind, ListBarPress, ObjId};
 use crate::maki::{Handle, Value};
 use crate::text::time;
 
@@ -19,8 +19,11 @@ const LIST_FONT_SIZE: i32 = 16;
 const DRAG_SLOP: i32 = 6;
 const BACKGROUND: &str = "wasabi.list.background";
 const UP: &str = "wasabi.scrollbar.vertical.left";
+const UP_PRESSED: &str = "wasabi.scrollbar.vertical.left.pressed";
 const DOWN: &str = "wasabi.scrollbar.vertical.right";
+const DOWN_PRESSED: &str = "wasabi.scrollbar.vertical.right.pressed";
 const THUMB: &str = "wasabi.scrollbar.vertical.button";
+const THUMB_PRESSED: &str = "wasabi.scrollbar.vertical.button.pressed";
 const TRACK: &str = "wasabi.scrollbar.vertical.background.middle";
 const LEFT: &str = "wasabi.scrollbar.horizontal.left";
 const RIGHT: &str = "wasabi.scrollbar.horizontal.right";
@@ -82,6 +85,18 @@ fn text_cmd(
         x: 0.0,
         baseline: 0.0,
     }))
+}
+
+/// Vertical scrollbar geometry for a color themes list.
+struct VBar {
+    x: i32,
+    top: i32,
+    h: i32,
+    up_h: i32,
+    down_h: i32,
+    thumb_top: i32,
+    thumb_h: i32,
+    travel: i32,
 }
 
 impl SkinRuntime {
@@ -359,9 +374,29 @@ impl SkinRuntime {
                 alpha,
             ));
         }
-        out.push(DrawCmd::image(up, Rect::new(x, rect.top, bw, up_h), alpha));
+        let press = self.themes(o).bar_press;
+        let up_bm = if press == ListBarPress::Up {
+            self.bitmap(UP_PRESSED).unwrap_or(up)
+        } else {
+            up
+        };
+        let down_bm = if press == ListBarPress::Down {
+            self.bitmap(DOWN_PRESSED).unwrap_or(down)
+        } else {
+            down
+        };
+        let thumb_bm = if press == ListBarPress::Thumb {
+            self.bitmap(THUMB_PRESSED).unwrap_or(thumb)
+        } else {
+            thumb
+        };
         out.push(DrawCmd::image(
-            down,
+            up_bm,
+            Rect::new(x, rect.top, bw, up_h),
+            alpha,
+        ));
+        out.push(DrawCmd::image(
+            down_bm,
             Rect::new(x, rect.top + bar_h - down_h, bw, down_h),
             alpha,
         ));
@@ -370,7 +405,7 @@ impl SkinRuntime {
         let scroll = self.themes(o).scroll_px;
         let thumb_top = rect.top + up_h + if max == 0 { 0 } else { travel * scroll / max };
         out.push(DrawCmd::image(
-            thumb,
+            thumb_bm,
             Rect::new(x, thumb_top, bw, thumb_h),
             alpha,
         ));
@@ -429,14 +464,96 @@ impl SkinRuntime {
         }
     }
 
-    pub(crate) fn themes_pointer_down(&mut self, o: ObjId, py: i32) {
+    /// Vertical scrollbar geometry for a color themes list, or `None` when no vertical bar draws.
+    fn themes_vbar_metrics(&mut self, o: ObjId) -> Option<VBar> {
+        let bw = self.themes_bar_w();
+        if bw <= 0
+            || self.bitmap(UP).is_none()
+            || self.bitmap(DOWN).is_none()
+            || self.bitmap(THUMB).is_none()
+        {
+            return None;
+        }
+        let rect = self.objects[o].base.rect;
+        let hh = self.themes_hbar_h(o);
+        let bar_h = rect.height - hh;
+        if bar_h <= 0 {
+            return None;
+        }
+        let up_h = self.bitmap_size(UP).map(|s| s.1).unwrap_or(0);
+        let down_h = self.bitmap_size(DOWN).map(|s| s.1).unwrap_or(0);
+        let thumb_h = self.bitmap_size(THUMB).map(|s| s.1).unwrap_or(0);
+        let travel = (bar_h - up_h - down_h - thumb_h).max(0);
+        let max = self.themes_max_scroll(o);
+        let scroll = self.themes(o).scroll_px;
+        let thumb_top = rect.top + up_h + if max == 0 { 0 } else { travel * scroll / max };
+        Some(VBar {
+            x: rect.right() - bw,
+            top: rect.top,
+            h: bar_h,
+            up_h,
+            down_h,
+            thumb_top,
+            thumb_h,
+            travel,
+        })
+    }
+
+    pub(crate) fn themes_pointer_down(&mut self, o: ObjId, px: i32, py: i32) {
+        if let Some(b) = self.themes_vbar_metrics(o) {
+            if px >= b.x && py >= b.top && py < b.top + b.h {
+                let max = self.themes_max_scroll(o).max(0);
+                let row_h = self.themes_row_h();
+                let page = (self.themes_rows_area(o).height - row_h).max(row_h);
+                let scroll = self.themes(o).scroll_px;
+                let (press, next) = if py < b.top + b.up_h {
+                    (ListBarPress::Up, (scroll - row_h).clamp(0, max))
+                } else if py >= b.top + b.h - b.down_h {
+                    (ListBarPress::Down, (scroll + row_h).clamp(0, max))
+                } else if py >= b.thumb_top && py < b.thumb_top + b.thumb_h {
+                    (ListBarPress::Thumb, scroll)
+                } else if py < b.thumb_top {
+                    (ListBarPress::Track, (scroll - page).clamp(0, max))
+                } else {
+                    (ListBarPress::Track, (scroll + page).clamp(0, max))
+                };
+                let t = self.themes_mut(o);
+                t.bar_press = press;
+                t.down_y = py;
+                t.down_scroll = next;
+                t.scroll_px = next;
+                t.dragged = false;
+                self.repaint();
+                return;
+            }
+        }
         let t = self.themes_mut(o);
+        t.bar_press = ListBarPress::None;
         t.down_y = py;
         t.down_scroll = t.scroll_px;
         t.dragged = false;
     }
 
     pub(crate) fn themes_pointer_move(&mut self, o: ObjId, py: i32) {
+        match self.themes(o).bar_press {
+            ListBarPress::Thumb => {
+                let Some(b) = self.themes_vbar_metrics(o) else {
+                    return;
+                };
+                let max = self.themes_max_scroll(o).max(0);
+                if b.travel > 0 && max > 0 {
+                    let t = self.themes_mut(o);
+                    let to = (t.down_scroll + (py - t.down_y) * max / b.travel).clamp(0, max);
+                    if to != t.scroll_px {
+                        t.scroll_px = to;
+                        self.repaint();
+                    }
+                }
+                return;
+            }
+            ListBarPress::Up | ListBarPress::Down | ListBarPress::Track => return,
+            ListBarPress::None => {}
+        }
         let t = self.themes(o);
         if !t.dragged && (py - t.down_y).abs() < DRAG_SLOP {
             return;
@@ -445,10 +562,15 @@ impl SkinRuntime {
         let t = self.themes_mut(o);
         t.dragged = true;
         t.scroll_px = (t.down_scroll - (py - t.down_y)).clamp(0, max.max(0));
-        self.invalidate();
+        self.repaint();
     }
 
     pub(crate) fn themes_pointer_up(&mut self, o: ObjId, py: i32, inside: bool) {
+        let press = std::mem::take(&mut self.themes_mut(o).bar_press);
+        if press != ListBarPress::None {
+            self.repaint();
+            return;
+        }
         if self.themes(o).dragged || !inside {
             return;
         }
@@ -871,14 +993,56 @@ impl SkinRuntime {
         format!("{}...", cut.trim_end())
     }
 
-    pub(crate) fn pl_pointer_down(&mut self, o: ObjId, py: i32) {
+    pub(crate) fn pl_pointer_down(&mut self, o: ObjId, px: i32, py: i32) {
+        let rect = self.objects[o].base.rect;
+        if px >= rect.right() - PL_BAR && py >= rect.top && py < rect.bottom() {
+            let max = self.pl_max_scroll(o);
+            let travel = (rect.height - PL_THUMB_H).max(0);
+            let scroll = self.pl(o).scroll_px;
+            let thumb_top = rect.top + if max == 0 { 0 } else { travel * scroll / max };
+            let page = ((rect.height - PL_TOP) - PL_ROW).max(PL_ROW);
+            let (press, next) = if py >= thumb_top && py < thumb_top + PL_THUMB_H {
+                (ListBarPress::Thumb, scroll)
+            } else if py < thumb_top {
+                (ListBarPress::Track, (scroll - page).clamp(0, max))
+            } else {
+                (ListBarPress::Track, (scroll + page).clamp(0, max))
+            };
+            let p = self.pl_mut(o);
+            p.bar_press = press;
+            p.down_y = py;
+            p.down_scroll = next;
+            p.scroll_px = next;
+            p.dragged = false;
+            self.repaint();
+            return;
+        }
         let p = self.pl_mut(o);
+        p.bar_press = ListBarPress::None;
         p.down_y = py;
         p.down_scroll = p.scroll_px;
         p.dragged = false;
     }
 
     pub(crate) fn pl_pointer_move(&mut self, o: ObjId, py: i32) {
+        match self.pl(o).bar_press {
+            ListBarPress::Thumb => {
+                let rect = self.objects[o].base.rect;
+                let travel = (rect.height - PL_THUMB_H).max(0);
+                let max = self.pl_max_scroll(o);
+                if travel > 0 && max > 0 {
+                    let p = self.pl_mut(o);
+                    let to = (p.down_scroll + (py - p.down_y) * max / travel).clamp(0, max);
+                    if to != p.scroll_px {
+                        p.scroll_px = to;
+                        self.repaint();
+                    }
+                }
+                return;
+            }
+            ListBarPress::Up | ListBarPress::Down | ListBarPress::Track => return,
+            ListBarPress::None => {}
+        }
         let p = self.pl(o);
         if !p.dragged && (py - p.down_y).abs() < DRAG_SLOP {
             return;
@@ -887,10 +1051,15 @@ impl SkinRuntime {
         let p = self.pl_mut(o);
         p.dragged = true;
         p.scroll_px = (p.down_scroll - (py - p.down_y)).clamp(0, max.max(0));
-        self.invalidate();
+        self.repaint();
     }
 
     pub(crate) fn pl_pointer_up(&mut self, o: ObjId, py: i32, inside: bool) {
+        let press = std::mem::take(&mut self.pl_mut(o).bar_press);
+        if press != ListBarPress::None {
+            self.repaint();
+            return;
+        }
         if self.pl(o).dragged || !inside {
             return;
         }
@@ -937,6 +1106,9 @@ impl SkinRuntime {
 
     /// The second tap of a double tap: the row under it is selected and plays.
     pub(crate) fn pl_double_tap(&mut self, o: ObjId, px: i32, py: i32) {
+        if px >= self.objects[o].base.rect.right() - PL_BAR {
+            return;
+        }
         self.dispatch(
             Handle::Gui(o),
             "onleftbuttondblclk",

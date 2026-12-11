@@ -492,3 +492,134 @@ fn toggling_a_library_container_opens_it_unless_the_host_owns_that_window() {
     assert_eq!(*owned_actions.borrow(), vec!["TOGGLE ml"]);
     assert_eq!(owned.windows().len(), 1, "the skin's library stays shut");
 }
+
+#[test]
+fn theme_list_scrollbar_arrows_track_and_thumb_scroll_without_selecting_rows() {
+    use crate::gui::Kind;
+
+    const THEMES_XML: &str = concat!(
+        r#"<elements>"#,
+        r#"<bitmap id="wasabi.scrollbar.vertical.left" file="sb.png" x="0" y="0" w="13" h="14"/>"#,
+        r#"<bitmap id="wasabi.scrollbar.vertical.right" file="sb.png" x="0" y="14" w="13" h="14"/>"#,
+        r#"<bitmap id="wasabi.scrollbar.vertical.button" file="sb.png" x="0" y="28" w="13" h="20"/>"#,
+        r#"<gammaset id="Default"><gammagroup id="g" value="0,0,0"/></gammaset>"#,
+        r#"<gammaset id="Green"><gammagroup id="g" value="0,0,0"/></gammaset>"#,
+        r#"<gammaset id="Orange"><gammagroup id="g" value="0,0,0"/></gammaset>"#,
+        r#"<gammaset id="Purple"><gammagroup id="g" value="0,0,0"/></gammaset>"#,
+        r#"<gammaset id="Blue"><gammagroup id="g" value="0,0,0"/></gammaset>"#,
+        r#"<gammaset id="Red"><gammagroup id="g" value="0,0,0"/></gammaset>"#,
+        r#"<gammaset id="Gold"><gammagroup id="g" value="0,0,0"/></gammaset>"#,
+        r#"<gammaset id="Silver"><gammagroup id="g" value="0,0,0"/></gammaset>"#,
+        r#"</elements>"#,
+        r#"<container id="main" name="t" default_visible="1"><layout id="normal" w="200" h="80">"#,
+        r#"<ColorThemes:List id="themes" x="0" y="0" w="200" h="80" noheader="1" nohscroll="1"/>"#,
+        r#"</layout></container>"#,
+    );
+
+    let (mut rt, _, _) = recording_with(THEMES_XML, false);
+    let list = (0..rt.objects.len())
+        .find(|&o| matches!(rt.objects[o].kind, Kind::ColorThemeList(_)))
+        .expect("theme list");
+    let scroll_of = |rt: &SkinRuntime| match &rt.objects[list].kind {
+        Kind::ColorThemeList(t) => (t.scroll_px, t.selected.clone()),
+        _ => panic!("not a theme list"),
+    };
+
+    assert_eq!(scroll_of(&rt).0, 0);
+
+    // tap the down arrow (x in 187..200, y in 66..80)
+    rt.pointer_down(193, 73, 1);
+    rt.pointer_up(193, 73);
+    let (after_down, sel_after_down) = scroll_of(&rt);
+    assert!(
+        after_down > 0,
+        "down arrow should scroll down: {after_down}"
+    );
+    assert_eq!(
+        sel_after_down, None,
+        "tapping down arrow must not select a row"
+    );
+
+    // tap the up arrow (x in 187..200, y in 0..14)
+    rt.pointer_down(193, 7, 2);
+    rt.pointer_up(193, 7);
+    assert_eq!(scroll_of(&rt).0, 0, "up arrow should scroll back to top");
+
+    // tap the track below the thumb (thumb at y=14..34, track below at y=34..66)
+    rt.pointer_down(193, 55, 3);
+    rt.pointer_up(193, 55);
+    let after_page = scroll_of(&rt).0;
+    assert!(
+        after_page > after_down,
+        "track below thumb should page down: {after_page} vs {after_down}"
+    );
+
+    // drag the thumb back up to the top
+    rt.pointer_down(193, 45, 4);
+    rt.pointer_move(193, 14);
+    rt.pointer_up(193, 14);
+    assert_eq!(scroll_of(&rt).0, 0, "dragging thumb up scrolls toward top");
+}
+
+#[test]
+fn playlist_view_scrollbar_thumb_and_track_scroll_without_selecting_tracks() {
+    use crate::gui::Kind;
+
+    const PL_XML: &str = concat!(
+        r#"<container id="main" name="t" default_visible="1"><layout id="normal" w="200" h="60">"#,
+        r#"<windowholder id="pl" x="0" y="0" w="200" h="60" hold="guid:{45f3f7c1-a6f3-4ee6-a15e-125e92fc3f8d}"/>"#,
+        r#"</layout></container>"#,
+    );
+
+    let mut files = MemoryFiles::new();
+    files.insert("skin.xml", SKIN_XML.as_bytes());
+    files.insert("player.xml", PL_XML.as_bytes());
+    let clock: Clock = Rc::new(|| 0);
+    let mut player = FakePlayer::new(clock.clone());
+    player.playlist = (0..12)
+        .map(|i| Track {
+            title: format!("Track {i}"),
+            length_ms: 120_000,
+        })
+        .collect();
+    let mut rt = SkinRuntime::new(
+        Box::new(files),
+        Box::new(LibraryHost(Rc::new(RefCell::new(Vec::new())))),
+        Box::new(player),
+        SkinSetup::default(),
+        clock,
+    );
+    rt.load();
+    rt.ensure_layout();
+
+    let pl = (0..rt.objects.len())
+        .find(|&o| matches!(rt.objects[o].kind, Kind::PlaylistView(_)))
+        .expect("playlist view");
+    let state = |rt: &SkinRuntime| match &rt.objects[pl].kind {
+        Kind::PlaylistView(p) => (p.scroll_px, p.selected),
+        _ => panic!("not a playlist view"),
+    };
+
+    assert_eq!(state(&rt), (0, -1));
+
+    // click track below thumb (scrollbar x in 185..200, thumb y in 0..18)
+    rt.pointer_down(192, 45, 1);
+    rt.pointer_up(192, 45);
+    let (after_track, sel) = state(&rt);
+    assert!(after_track > 0, "track click should scroll playlist down");
+    assert_eq!(sel, -1, "clicking scrollbar must not select a track");
+
+    // drag thumb down to the bottom (thumb moves down -> scroll increases)
+    rt.pointer_down(192, 10, 2);
+    rt.pointer_up(192, 10); // page up to 0
+    assert_eq!(state(&rt).0, 0);
+    rt.pointer_down(192, 8, 3);
+    rt.pointer_move(192, 50);
+    rt.pointer_up(192, 50);
+    assert!(
+        state(&rt).0 > after_track,
+        "dragging thumb down should scroll down, got {}",
+        state(&rt).0
+    );
+    assert_eq!(state(&rt).1, -1);
+}

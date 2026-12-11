@@ -86,8 +86,8 @@ impl SkinRuntime {
     /// `o` hears the button go down at a point of its window.
     pub(crate) fn object_pointer_down(&mut self, o: ObjId, px: i32, py: i32) {
         match &self.objects[o].kind {
-            Kind::ColorThemeList(_) => return self.themes_pointer_down(o, py),
-            Kind::PlaylistView(_) => return self.pl_pointer_down(o, py),
+            Kind::ColorThemeList(_) => return self.themes_pointer_down(o, px, py),
+            Kind::PlaylistView(_) => return self.pl_pointer_down(o, px, py),
             Kind::LayoutStatus(_) => return self.status_pointer_down(o, px, py),
             Kind::Button(_) => {
                 self.button_mut(o).pressed = true;
@@ -175,10 +175,22 @@ impl SkinRuntime {
 
     /// The press ends without a release: the object lets go with no click or final position.
     pub(crate) fn object_pointer_cancel(&mut self, o: ObjId) {
-        match self.objects[o].kind {
+        match &mut self.objects[o].kind {
             Kind::Button(_) => {
                 self.button_mut(o).pressed = false;
                 self.repaint();
+            }
+            Kind::ColorThemeList(t) => {
+                if t.bar_press != crate::gui::ListBarPress::None {
+                    t.bar_press = crate::gui::ListBarPress::None;
+                    self.repaint();
+                }
+            }
+            Kind::PlaylistView(p) => {
+                if p.bar_press != crate::gui::ListBarPress::None {
+                    p.bar_press = crate::gui::ListBarPress::None;
+                    self.repaint();
+                }
             }
             Kind::Slider(_) => self.slider_pointer_cancel(o),
             Kind::ClassicWindow(_) => self.classic_pointer_cancel(o),
