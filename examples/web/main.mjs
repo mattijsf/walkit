@@ -525,11 +525,11 @@ function buildOverlay(slot, winId) {
   } else if (slot.kind === "thinger") {
     el.classList.add("host-thinger");
     const items = [
-      ["PL", () => toggleWindow("pledit", "guid:pl", "", "pl")],
-      ["EQ", () => toggleWindow("equalizer", "guid:eq", "", "eq")],
-      ["ML", () => toggleWindow("ml", "guid:ml", "Media Library", "ml")],
-      ["VID", () => toggleWindow("video", "guid:video", "Video", "video")],
-      ["VIS", () => toggleWindow("avs", "guid:avs", "Visualization", "avs")],
+      ["PL", () => toggleWindow(["pledit", "pl"], "guid:pl", "Playlist", "pl")],
+      ["EQ", () => toggleWindow(["eq", "equalizer"], "", "Equalizer", "eq")],
+      ["ML", () => toggleWindow(["ml", "library"], "guid:ml", "Media Library", "ml")],
+      ["VID", () => toggleWindow(["video"], "guid:video", "Video", "video")],
+      ["VIS", () => toggleWindow(["avs", "vis"], "guid:avs", "Visualization", "avs")],
     ];
     for (const [label, action] of items) {
       const b = document.createElement("button");
@@ -552,19 +552,28 @@ function buildOverlay(slot, winId) {
   return { el, key: `${slot.kind}:${slot.tag}:${slot.guid}`, kind: slot.kind, canvas };
 }
 
-function toggleWindow(container, guid, title = "", kind = "") {
+function toggleWindow(containers, guid, title = "", kind = "") {
   if (!skin) return;
+  const want = new Set(containers.map((c) => c.toLowerCase()));
   const open = skin.windows().find(
     (w) =>
-      w.container === container ||
+      want.has(w.container.toLowerCase()) ||
       (kind && skin.rt.windowContents(w.id).some((s) => s.kind === kind)),
   );
   if (open) {
     skin.rt.closeWindowById(open.id);
+    skin.invalidate();
     return;
   }
-  if (!skin.rt.openWindow(container) && guid) {
+  for (const c of containers) {
+    if (skin.rt.openWindow(c)) {
+      skin.invalidate();
+      return;
+    }
+  }
+  if (guid) {
     skin.rt.openDynamicWindow("", guid, title);
+    skin.invalidate();
   }
 }
 
