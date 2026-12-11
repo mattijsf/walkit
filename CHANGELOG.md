@@ -1,5 +1,45 @@
 # Changelog
 
+## [1.0.0](https://github.com/mattijsf/walkit/compare/v0.10.7...v1.0.0) (2026-12-11)
+
+
+### Features
+
+* add MAKI window, region, layout, wheel and key APIs ([2ebc731](https://github.com/mattijsf/walkit/commit/2ebc731da18c54c5324c49da148ecf37a8dd1d94))
+* add window_content slot info for holders, buckets and browsers ([1436736](https://github.com/mattijsf/walkit/commit/143673685419bef71f3632ab7f2582e9e2712fa3))
+* **android:** expose openDynamicWindow, closeWindowById and windowContentRect ([1f86c20](https://github.com/mattijsf/walkit/commit/1f86c20f8f436fdddd8f986514166af8570e17fc))
+* **classic:** add windowholders for library/video and dynamic gen template ([526a571](https://github.com/mattijsf/walkit/commit/526a57128dffe8c3b7f8ed86f22df4ce0c4e420f))
+* **demo:** add Home button to embedded browser address bar ([c882fa6](https://github.com/mattijsf/walkit/commit/c882fa6174122d4603b8a1078f3b4572f904f467))
+* **examples:** add toggleable debug event drawer to web demo ([17c753c](https://github.com/mattijsf/walkit/commit/17c753c9cb492fb4d6c30e933e170cf470094941))
+* **examples:** auto-detect, persist, and reload Wasabi base in web demo ([3038fb2](https://github.com/mattijsf/walkit/commit/3038fb2c6a20c5c5353e12f799717d5c6837023e))
+* **examples:** draw animated SMPTE color-bar test signal on video surface ([fba4b51](https://github.com/mattijsf/walkit/commit/fba4b5171547f16d7041bf99193522bffb90c3f4))
+* **examples:** render embedded iframe browser with address bar for browser slots ([cb593dd](https://github.com/mattijsf/walkit/commit/cb593dd3b95592808250dd14a2b7b4ea287e5fe4))
+* expose skin palette colors, multi-slot window_contents, and demo overlays ([c824410](https://github.com/mattijsf/walkit/commit/c8244101894c09d7d0f3f42a57e91ef29cd978ea))
+* support dynamic containers via newDynamicContainer and hold=[@all](https://github.com/all)@ templates ([959dc5d](https://github.com/mattijsf/walkit/commit/959dc5dbfd1e3e016ff27d93c4dd1e26fcb098d5))
+* support track album art and web player tags/decoder metadata ([326bdce](https://github.com/mattijsf/walkit/commit/326bdcedf008e0e598e11bd263e09a3194319901))
+* **web:** expose skin options and color themes and wire Options menu in demo ([501f61d](https://github.com/mattijsf/walkit/commit/501f61d8972fea80727fc08b6a50cc37620ef2bf))
+* **web:** expose structured chooseFromMenu and add popup menu in demo ([c678d82](https://github.com/mattijsf/walkit/commit/c678d82e266754f0a5267fa8316f059855b97ada))
+* **web:** support sibling skins in embed.mjs and demo ([ee54029](https://github.com/mattijsf/walkit/commit/ee54029d420e0cb6a1b92284551815cf7410718a))
+
+
+### Bug Fixes
+
+* answer isinvalid, isloading and refresh on AlbumArtLayer ([2a28226](https://github.com/mattijsf/walkit/commit/2a2822689088128f2177c16db520608a005ecf69))
+* **examples:** keep startup-resized windows inside stage bounds ([ae967f2](https://github.com/mattijsf/walkit/commit/ae967f2433a7e875ddcf1b3b157458905a688098))
+* **examples:** match Winamp 3 container ids case-insensitively in Thinger buttons ([3394cba](https://github.com/mattijsf/walkit/commit/3394cba33213eb97d187be39eb92fdf212df6fc5))
+* keep titlebar drags from hitting occluded top resize grips and stabilize demo overlay DOM ([1b644da](https://github.com/mattijsf/walkit/commit/1b644da9e945fbb7e8351a5e8dba0da0a3cc0259))
+* let TOGGLE open skin containers unless host claims window via window_open ([fd17bd8](https://github.com/mattijsf/walkit/commit/fd17bd8a070c7099a7a9947dc45b9bfafd2c51cc))
+* pass stage viewport and haveLibrary before load, support Winamp:Browser, avoid top-left resize jump ([4f3ef51](https://github.com/mattijsf/walkit/commit/4f3ef51b70d5f871ee39156560d23d0738677126))
+* **walkit:** handle scrollbar arrows, track, and thumb on modern lists ([d951985](https://github.com/mattijsf/walkit/commit/d9519858cfd491169f936731164d71499155bd91))
+* **walkit:** shape grid sysregions, clear faded windows, and keep script layout sizes ([598e481](https://github.com/mattijsf/walkit/commit/598e481f52d5ca2578a754439febe4e319d6893e))
+* **walkit:** size componentbucket entries to first slot and ceil web text width ([bd52a3d](https://github.com/mattijsf/walkit/commit/bd52a3d2e4fa9a5d6248d3b698af19d7b27dd3a6))
+* **web:** read GDI line metrics from font bytes for default font ([8168018](https://github.com/mattijsf/walkit/commit/8168018c62113169eb994cd49c9764d1d0c73ad6))
+
+
+### Documentation
+
+* update Rust guide and release notes for walkit 1.0 ([26d6544](https://github.com/mattijsf/walkit/commit/26d6544f7bc188e6b1b3fcf4623d73e67bab9609))
+
 ## [0.10.7](https://github.com/mattijsf/walkit/compare/v0.10.6...v0.10.7) (2026-11-28)
 
 
