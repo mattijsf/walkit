@@ -7,6 +7,18 @@ use super::{
     MAX_ALIAS_DEPTH, MAX_OPAQUE_SCAN,
 };
 
+/// For `path/name.ext`, returns `Some("path/name@2x.ext")`.
+/// Returns `None` for `$solid/...` or paths without a filename extension.
+pub(crate) fn hi_dpi_path(file: &str) -> Option<String> {
+    if file.starts_with('$') {
+        return None;
+    }
+    let name_start = file.rfind(['/', '\\']).map_or(0, |i| i + 1);
+    let dot = file[name_start..].rfind('.')?;
+    let split = name_start + dot;
+    Some(format!("{}@2x{}", &file[..split], &file[split..]))
+}
+
 impl SkinRuntime {
     /// The bitmap element `id` names, through aliases; a plain file name used as an image.
     pub(crate) fn bitmap(&mut self, id: &str) -> Option<BitmapDef> {
@@ -50,10 +62,15 @@ impl SkinRuntime {
         // a plain file name used as an image
         if self.files.exists(id) {
             let key = id.to_lowercase();
+            let file_2x = hi_dpi_path(id)
+                .filter(|p| self.files.exists(p))
+                .map(|p| Rc::from(p.as_str()));
             Some(
                 self.bitmaps
                     .entry(key.clone())
-                    .or_insert_with(|| BitmapDef::new(&key, id, 0, 0, None, None, None))
+                    .or_insert_with(|| {
+                        BitmapDef::new(&key, id, 0, 0, None, None, None).with_file_2x(file_2x)
+                    })
                     .clone(),
             )
         } else {
@@ -279,5 +296,80 @@ impl SkinRuntime {
             .find(|n| !self.base_colors.contains(*n))
             .or(names.first())
             .cloned()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::hi_dpi_path;
+    use crate::draw::FontDef;
+    use crate::files::MemoryFiles;
+    use crate::host::{Clock, SkinHost, SkinSetup};
+    use crate::player::FakePlayer;
+    use crate::runtime::SkinRuntime;
+    use std::rc::Rc;
+
+    struct DummyHost;
+    impl SkinHost for DummyHost {
+        fn image_size(&mut self, _file: &str) -> Option<(i32, i32)> {
+            None
+        }
+        fn text_width(&mut self, _: &str, _: Option<&FontDef>, _: i32, _: bool) -> i32 {
+            0
+        }
+        fn log(&mut self, _message: &str) {}
+        fn invalidate(&mut self) {}
+    }
+
+    #[test]
+    fn hi_dpi_path_inserts_suffix_before_extension() {
+        assert_eq!(hi_dpi_path("img/bg.png").as_deref(), Some("img/bg@2x.png"));
+        assert_eq!(
+            hi_dpi_path("img\\bg.png").as_deref(),
+            Some("img\\bg@2x.png")
+        );
+        assert_eq!(hi_dpi_path("bg.png").as_deref(), Some("bg@2x.png"));
+        assert_eq!(
+            hi_dpi_path("dir.v1/bg.png").as_deref(),
+            Some("dir.v1/bg@2x.png")
+        );
+        assert_eq!(hi_dpi_path("dir.v1/noext"), None);
+        assert_eq!(hi_dpi_path("$solid/000000ff/10x10.png"), None);
+    }
+
+    #[test]
+    fn bitmap_discovers_2x_counterpart_when_present() {
+        let mut files = MemoryFiles::new();
+        files.insert(
+            "skin.xml",
+            br#"<WinampAbstractionLayer version="1.3">
+              <elements>
+                <bitmap id="has.2x" file="img/btn.png" x="1" y="2" w="10" h="20"/>
+                <bitmap id="only.1x" file="img/plain.png" x="0" y="0" w="10" h="20"/>
+              </elements>
+            </WinampAbstractionLayer>"#
+                .as_slice(),
+        );
+        files.insert("img/btn.png", b"1x".as_slice());
+        files.insert("img/btn@2x.png", b"2x".as_slice());
+        files.insert("img/plain.png", b"1x".as_slice());
+
+        let clock: Clock = Rc::new(|| 0);
+        let mut rt = SkinRuntime::new(
+            Box::new(files),
+            Box::new(DummyHost),
+            Box::new(FakePlayer::new(clock.clone())),
+            SkinSetup::default(),
+            clock,
+        );
+        rt.load();
+        let b2x = rt.bitmap("has.2x").expect("has.2x bitmap");
+        assert_eq!(b2x.file.as_ref(), "img/btn.png");
+        assert_eq!(b2x.file_2x.as_deref(), Some("img/btn@2x.png"));
+        assert_eq!((b2x.x, b2x.y, b2x.w, b2x.h), (1, 2, Some(10), Some(20)));
+
+        let b1x = rt.bitmap("only.1x").expect("only.1x bitmap");
+        assert_eq!(b1x.file.as_ref(), "img/plain.png");
+        assert_eq!(b1x.file_2x, None);
     }
 }

@@ -362,13 +362,17 @@ class SkinView(
         cmd: DrawCmd.Image,
     ) {
         val b = cmd.bitmap
-        val bitmap = tinted(b.file, cmd.gamma) ?: return
-        val sw = b.w ?: (bitmap.width - b.x)
-        val sh = b.h ?: (bitmap.height - b.y)
+        val use2x = scale > 1f && b.file2x != null && tinted(b.file2x!!, cmd.gamma) != null
+        val bitmap = (if (use2x) tinted(b.file2x!!, cmd.gamma) else tinted(b.file, cmd.gamma)) ?: return
+        val mult = if (use2x) 2 else 1
+        val sx = b.x * mult
+        val sy = b.y * mult
+        val sw = b.w?.times(mult) ?: (bitmap.width - sx)
+        val sh = b.h?.times(mult) ?: (bitmap.height - sy)
         if (sw <= 0 || sh <= 0 || cmd.dst.width == 0 || cmd.dst.height == 0) return
-        src.set(b.x, b.y, b.x + sw, b.y + sh)
+        src.set(sx, sy, sx + sw, sy + sh)
         paint.alpha = cmd.alpha
-        paint.isFilterBitmap = cmd.smooth
+        paint.isFilterBitmap = use2x || cmd.smooth
         drawFlippable(canvas, bitmap, cmd.dst, paint)
         paint.isFilterBitmap = false
         paint.alpha = 255
@@ -436,11 +440,15 @@ class SkinView(
             hard: Boolean,
         ) {
             val b = image.bitmap
-            val bitmap = (if (hard) cutMask(b.file) else picture(b.file)) ?: return
-            val sw = b.w ?: (bitmap.width - b.x)
-            val sh = b.h ?: (bitmap.height - b.y)
+            val path2x = if (scale > 1f) b.file2x else null
+            val pic2x = path2x?.let { if (hard) cutMask(it) else picture(it) }
+            val (bitmap, mult) = if (pic2x != null) pic2x to 2 else ((if (hard) cutMask(b.file) else picture(b.file)) ?: return) to 1
+            val sx = b.x * mult
+            val sy = b.y * mult
+            val sw = b.w?.times(mult) ?: (bitmap.width - sx)
+            val sh = b.h?.times(mult) ?: (bitmap.height - sy)
             if (sw <= 0 || sh <= 0 || image.dst.width == 0 || image.dst.height == 0) return
-            src.set(b.x, b.y, b.x + sw, b.y + sh)
+            src.set(sx, sy, sx + sw, sy + sh)
             drawFlippable(canvas, bitmap, image.dst, paint)
         }
 

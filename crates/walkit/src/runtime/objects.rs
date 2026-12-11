@@ -556,6 +556,7 @@ pub(crate) fn glyph(f: &crate::draw::BitmapFontDef, cell: (i32, i32)) -> BitmapD
     BitmapDef {
         id: std::rc::Rc::from(format!("{}#{},{}", f.id, cell.0, cell.1).as_str()),
         file: f.file.clone(),
+        file_2x: None,
         x: f.ox + cell.0 * f.char_width,
         y: f.oy + cell.1 * f.char_height,
         w: Some(f.char_width),

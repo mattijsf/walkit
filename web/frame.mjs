@@ -87,7 +87,8 @@ class Reader {
     const w = this.i32();
     const h = this.i32();
     const gammaGroup = this.stringOrNull();
-    return { id, file, x, y, w: w < 0 ? null : w, h: h < 0 ? null : h, gammaGroup };
+    const file2x = this.stringOrNull();
+    return { id, file, file2x, x, y, w: w < 0 ? null : w, h: h < 0 ? null : h, gammaGroup };
   }
 
   gamma() {

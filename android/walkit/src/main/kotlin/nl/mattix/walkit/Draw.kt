@@ -24,6 +24,7 @@ public class BitmapDef(
     public val w: Int?,
     public val h: Int?,
     public val gammaGroup: String? = null,
+    public val file2x: String? = null,
 )
 
 /**
@@ -324,7 +325,11 @@ private fun DrawCmd.Pixels.sameAs(o: DrawCmd.Pixels) =
 
 /** The same part of the same file: a part made again each frame (an animation's frame) draws the same. */
 private fun BitmapDef.sameAs(o: BitmapDef) =
-    this === o || (x == o.x && y == o.y && w == o.w && h == o.h && id == o.id && file == o.file && gammaGroup == o.gammaGroup)
+    this === o ||
+        (
+            x == o.x && y == o.y && w == o.w && h == o.h && id == o.id && file == o.file && file2x == o.file2x &&
+                gammaGroup == o.gammaGroup
+        )
 
 /** The same font: a system font a text names is made again each frame. */
 private fun FontDef?.sameAs(o: FontDef?) = this === o || (this != null && o != null && id == o.id && file == o.file)
