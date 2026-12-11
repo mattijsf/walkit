@@ -7,9 +7,11 @@
 // `textWidth(text, font, size, bold)`, `lineMetrics(font, size, bold)` -> [ascent, descent] or
 // null, `imageSize(file)` -> [w, h] or null, `pixels(file, x, y, w, h)` -> Uint32Array or null,
 // `fontFile(file)` -> Uint8Array or null, `log(text)`, `invalidate()`, `windowOpen(kind)` ->
-// true/false/null, `chooseFromMenu(text)` -> id or null, `windowsChanged(ids)`,
+// true/false/null, `chooseFromMenu(menu)` -> id or null, `windowsChanged(ids)`,
 // `hostAction(action, param, from)` (from: `{rect: [x, y, w, h], point: [x, y] | null}` in the stack, or null), `player(cmd, arg)`, and `now()` in ms. Everything is optional; what is missing
 // answers nothing.
+
+import { decodeMenu } from "./frame.mjs";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -186,8 +188,9 @@ export class Walkit {
         return r === true ? 1 : r === false ? 0 : -1;
       },
       host_choose_from_menu: (p, n) => {
-        const r = h.chooseFromMenu ? h.chooseFromMenu(str(p, n)) : 0;
-        return r === null || r === undefined ? -1 : r;
+        if (!h.chooseFromMenu) return -2147483648;
+        const r = h.chooseFromMenu(decodeMenu(new Uint8Array(this.memory.buffer, p, n)));
+        return r === null || r === undefined ? -2147483648 : r | 0;
       },
       host_windows_changed: (p, n) => h.windowsChanged && h.windowsChanged(str(p, n).split(",").filter(Boolean).map(Number)),
       host_host_action: (ap, an, pp, pn, fp) => {

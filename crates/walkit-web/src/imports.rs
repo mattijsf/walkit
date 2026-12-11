@@ -44,7 +44,7 @@ extern "C" {
     fn host_log(text: *const u8, len: usize);
     fn host_invalidate();
     fn host_window_open(kind: *const u8, len: usize) -> i32;
-    fn host_choose_from_menu(text: *const u8, len: usize) -> i32;
+    fn host_choose_from_menu(bytes: *const u8, len: usize) -> i32;
     fn host_windows_changed(text: *const u8, len: usize);
     fn host_host_action(
         action: *const u8,
@@ -229,11 +229,12 @@ pub fn window_open(kind: &str) -> Option<bool> {
     }
 }
 
-/// The host shows a menu (as the trace writes it) and answers the command picked, 0 for none, -1 for no answer.
-pub fn choose_from_menu(text: &str) -> Option<i32> {
+/// The host shows a packed menu (`walkit::packed::encode_menu`) and answers the command picked,
+/// 0 for none, or `i32::MIN` for no answer.
+pub fn choose_from_menu(bytes: &[u8]) -> Option<i32> {
     // SAFETY: the slice lives for the call.
-    let r = unsafe { host_choose_from_menu(text.as_ptr(), text.len()) };
-    if r < 0 {
+    let r = unsafe { host_choose_from_menu(bytes.as_ptr(), bytes.len()) };
+    if r == i32::MIN {
         None
     } else {
         Some(r)

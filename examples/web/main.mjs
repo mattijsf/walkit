@@ -235,6 +235,11 @@ let currentSkin = null; // { file, label } so changing Wasabi base reloads it
 let missingWasabiTags = new Set();
 let opening = 0;
 let down = false;
+let popupMenu = null;
+let activeGesture = null;
+let pendingMenuChoice = null;
+let suppressMenu = false;
+let syntheticSeq = 10000;
 const canvases = new Map(); // window id -> canvas
 const overlays = new Map(); // `${winId}:${slotIdx}` -> { el, key, kind, canvas }
 const MODERN_CURSORS = ["", "ew-resize", "ns-resize", "nwse-resize", "nesw-resize"];
@@ -295,6 +300,23 @@ const walkit = await loadWalkit({
     }
     emit("action", parts.join(" "));
   },
+  chooseFromMenu: (menu) => {
+    if (pendingMenuChoice !== null) {
+      if (menuHasCommand(menu, pendingMenuChoice)) {
+        const id = pendingMenuChoice;
+        pendingMenuChoice = null;
+        return id;
+      }
+      return 0;
+    }
+    if (suppressMenu) return 0;
+    if (menu?.items?.length && activeGesture) {
+      const g = { ...activeGesture };
+      emit("action", `menu open (${menu.items.length} items)`);
+      queueMicrotask(() => showPopupMenu(menu, g));
+    }
+    return 0;
+  },
   windowsChanged: (ids) => emit("window", `windowsChanged [${ids.join(", ")}]`),
   log: (line) => {
     emit("maki", line);
@@ -342,6 +364,7 @@ function baseSkin() {
 }
 
 async function open(load, label = "skin") {
+  closePopupMenu();
   const seq = ++opening;
   hint.textContent = `Loading ${label}…`;
   hint.style.display = "grid";
@@ -855,6 +878,125 @@ function windowAt(x, y) {
   return null;
 }
 
+function closePopupMenu() {
+  if (popupMenu) {
+    popupMenu.remove();
+    popupMenu = null;
+  }
+}
+
+function menuHasCommand(menu, id) {
+  for (const it of menu?.items ?? []) {
+    if (it.kind === "command" && it.id === id && !it.disabled) return true;
+    if (it.kind === "submenu" && menuHasCommand(it.menu, id)) return true;
+  }
+  return false;
+}
+
+function replayMenuChoice(gesture, item) {
+  if (!skin || !gesture) return;
+  emit("action", `menu pick ${item.id} ${JSON.stringify(item.text)}`);
+  pendingMenuChoice = item.id;
+  try {
+    const seq = ++syntheticSeq;
+    if (gesture.kind === "right") {
+      suppressMenu = true;
+      skin.rt.pointerDown(gesture.x, gesture.y, seq);
+      suppressMenu = false;
+      skin.rt.rightClick(seq);
+    } else {
+      skin.rt.pointerDown(gesture.x, gesture.y, seq);
+      skin.rt.pointerUp(gesture.x, gesture.y);
+    }
+    skin.invalidate();
+  } finally {
+    suppressMenu = false;
+    pendingMenuChoice = null;
+  }
+}
+
+function buildMenuList(menu, gesture, palette, isSub = false) {
+  const list = document.createElement("div");
+  list.className = isSub ? "host-menu host-menu-sub" : "host-menu";
+  list.style.background = palette.wndBg;
+  list.style.color = palette.wndFg;
+  list.addEventListener("pointerdown", (e) => e.stopPropagation());
+  for (const item of menu.items) {
+    if (item.kind === "separator") {
+      const sep = document.createElement("div");
+      sep.className = "host-menu-sep";
+      list.append(sep);
+      continue;
+    }
+    const row = document.createElement("div");
+    row.className = "host-menu-item";
+    const check = document.createElement("span");
+    check.className = "host-menu-check";
+    check.textContent = item.kind === "command" && item.checked ? "✓" : "";
+    const label = document.createElement("span");
+    label.className = "host-menu-label";
+    label.textContent = item.text;
+    row.append(check, label);
+    if (item.kind === "submenu") {
+      const arrow = document.createElement("span");
+      arrow.className = "host-menu-arrow";
+      arrow.textContent = "▸";
+      const sub = buildMenuList(item.menu, gesture, palette, true);
+      row.append(arrow, sub);
+      row.addEventListener("mouseenter", () => {
+        row.style.background = palette.selBg;
+        row.style.color = palette.selFg;
+        sub.classList.remove("flip-left");
+        const sr = sub.getBoundingClientRect();
+        const st = stage.getBoundingClientRect();
+        if (sr.right > st.right - 4) sub.classList.add("flip-left");
+      });
+      row.addEventListener("mouseleave", () => {
+        row.style.background = "";
+        row.style.color = "";
+      });
+    } else if (item.disabled) {
+      row.classList.add("disabled");
+    } else {
+      row.addEventListener("mouseenter", () => {
+        row.style.background = palette.selBg;
+        row.style.color = palette.selFg;
+      });
+      row.addEventListener("mouseleave", () => {
+        row.style.background = "";
+        row.style.color = "";
+      });
+      row.addEventListener("click", (e) => {
+        e.stopPropagation();
+        closePopupMenu();
+        replayMenuChoice(gesture, item);
+      });
+    }
+    list.append(row);
+  }
+  return list;
+}
+
+function showPopupMenu(menu, gesture) {
+  closePopupMenu();
+  const palette = lastPalette ?? { wndBg: "#26282e", wndFg: "#e8eaed", selBg: "#3b5998", selFg: "#ffffff" };
+  const el = buildMenuList(menu, gesture, palette, false);
+  el.style.left = `${gesture.x}px`;
+  el.style.top = `${gesture.y}px`;
+  stage.append(el);
+  const maxX = Math.max(4, stage.clientWidth - el.offsetWidth - 4);
+  const maxY = Math.max(4, stage.clientHeight - el.offsetHeight - 4);
+  el.style.left = `${Math.max(4, Math.min(gesture.x, maxX))}px`;
+  el.style.top = `${Math.max(4, Math.min(gesture.y, maxY))}px`;
+  popupMenu = el;
+}
+
+document.addEventListener("pointerdown", (e) => {
+  if (popupMenu && !(e.target instanceof Element && e.target.closest(".host-menu"))) {
+    closePopupMenu();
+  }
+});
+
 // The pointer, in stage pixels: the engine's viewport.
 function at(event) {
   const r = stage.getBoundingClientRect();
@@ -862,6 +1004,8 @@ function at(event) {
 }
 stage.addEventListener("pointerdown", (e) => {
   if (!skin || e.button !== 0) return;
+  if (e.target instanceof Element && e.target.closest(".host-menu")) return;
+  closePopupMenu();
   const hostSlot = e.target instanceof Element ? e.target.closest(".host-slot") : null;
   if (hostSlot) {
     const winId = Number(hostSlot.dataset.winId);
@@ -874,7 +1018,12 @@ stage.addEventListener("pointerdown", (e) => {
   const hit = windowAt(x, y);
   emit("click", hit ? `down (${x}, ${y}) on ${hit.container}:${hit.layout}` : `down (${x}, ${y})`);
   skin.rt.setTouch(e.pointerType !== "mouse");
-  skin.rt.pointerDown(x, y, e.pointerId);
+  activeGesture = { kind: "left", x, y };
+  try {
+    skin.rt.pointerDown(x, y, e.pointerId);
+  } finally {
+    activeGesture = null;
+  }
 });
 stage.addEventListener("pointermove", (e) => {
   if (!skin) return;
@@ -890,7 +1039,13 @@ stage.addEventListener("pointermove", (e) => {
 function pointerEnd(e) {
   if (!skin || !down) return;
   down = false;
-  skin.rt.pointerUp(...at(e));
+  const [x, y] = at(e);
+  activeGesture = { kind: "left", x, y };
+  try {
+    skin.rt.pointerUp(x, y);
+  } finally {
+    activeGesture = null;
+  }
 }
 stage.addEventListener("pointerup", pointerEnd);
 stage.addEventListener("pointercancel", pointerEnd);
@@ -918,7 +1073,27 @@ stage.addEventListener("dblclick", (e) => {
   emit("click", `dblclick (${x}, ${y})`);
   skin.rt.doubleTap(x, y);
 });
-stage.addEventListener("contextmenu", (e) => e.preventDefault());
+stage.addEventListener("contextmenu", (e) => {
+  e.preventDefault();
+  if (!skin) return;
+  if (e.target instanceof Element && e.target.closest(".host-slot, .host-menu")) return;
+  closePopupMenu();
+  const [x, y] = at(e);
+  const seq = ++syntheticSeq;
+  suppressMenu = true;
+  try {
+    skin.rt.pointerDown(x, y, seq);
+  } finally {
+    suppressMenu = false;
+  }
+  activeGesture = { kind: "right", x, y };
+  try {
+    skin.rt.rightClick(seq);
+  } finally {
+    activeGesture = null;
+  }
+  skin.invalidate();
+});
 
 function formatKey(e) {
   let k = e.key;
@@ -933,6 +1108,11 @@ function formatKey(e) {
   return mods.length ? `${mods.join("+")}+${k}` : k;
 }
 window.addEventListener("keydown", (e) => {
+  if (popupMenu && e.key === "Escape") {
+    closePopupMenu();
+    e.preventDefault();
+    return;
+  }
   if (!skin) return;
   if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   if (e.metaKey) return;

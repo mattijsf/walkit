@@ -66,7 +66,7 @@ impl SkinHost for JsHost {
     }
 
     fn choose_from_menu(&mut self, menu: &SkinMenu) -> Option<i32> {
-        imports::choose_from_menu(&walkit::listing::menu(menu))
+        imports::choose_from_menu(&walkit::packed::encode_menu(menu))
     }
 
     fn windows_changed(&mut self, windows: &[WindowId]) {

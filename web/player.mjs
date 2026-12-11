@@ -216,14 +216,20 @@ function siblingsNamed(entries) {
 }
 
 /**
- * A menu the skin pops, as the module spells it (`[id:text*! - text>[...]]`): the entries
- * numbered in a prompt; the id chosen, or null.
+ * Shows a skin's popup menu in a prompt; the command id chosen, or null.
  */
-function chooseFromMenu(text) {
+function chooseFromMenu(menu) {
   const items = [];
-  const re = /(\d+):((?:[^\s\[\]>]|\\ )+)(\*?)(!?)/g;
-  let m;
-  while ((m = re.exec(text))) items.push({ id: Number(m[1]), text: m[2].replace(/\\ /g, " "), checked: !!m[3], disabled: !!m[4] });
+  const collect = (m, prefix = "") => {
+    for (const it of m?.items ?? []) {
+      if (it.kind === "command") {
+        items.push({ id: it.id, text: prefix ? `${prefix} > ${it.text}` : it.text, checked: it.checked, disabled: it.disabled });
+      } else if (it.kind === "submenu") {
+        collect(it.menu, prefix ? `${prefix} > ${it.text}` : it.text);
+      }
+    }
+  };
+  collect(menu);
   if (!items.length) return null;
   const lines = items.map((it, i) => `${i + 1}. ${it.checked ? "* " : ""}${it.text}${it.disabled ? " (off)" : ""}`);
   const answer = window.prompt(`Pick an entry:\n${lines.join("\n")}`, "");

@@ -53,6 +53,7 @@ const walkit = await loadWalkit({
                                      // seek, volume, pan, shuffle, repeat, eq, preamp, band0..9
   action(action, param, from) {},    // MENU, CLOSE, MINIMIZE, EQ_PRESETS, PLAYLIST, ...;
                                      // from.rect is where the button sits, for a menu
+  chooseFromMenu(menu) { return null; }, // MAKI popup menu ({ items }); command id, 0, or null
 });                                  // walkit.wasm next to embed.mjs, or { wasm: url } after
 const skin = await walkit.openSkin(skinBytes, { base, wasabi }); // or a URL; see below
 skin.rt.setFree(true, innerWidth, innerHeight); // windows apart, docked as on Winamp's desktop

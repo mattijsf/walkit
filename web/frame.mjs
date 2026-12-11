@@ -207,6 +207,34 @@ class Reader {
     }
     return out;
   }
+
+  menu() {
+    const items = this.list(() => {
+      const kind = this.u8();
+      if (kind === 1) {
+        return {
+          kind: "command",
+          id: this.i32(),
+          text: this.string(),
+          checked: this.bool(),
+          disabled: this.bool(),
+        };
+      }
+      if (kind === 2) return { kind: "separator" };
+      if (kind === 3) {
+        return { kind: "submenu", text: this.string(), menu: this.menu() };
+      }
+      throw new Error(`walkit packed menu: item kind ${kind}`);
+    });
+    return { items };
+  }
+}
+
+/** The packed menu in `bytes`: `{items: [{kind, ...}]}`. */
+export function decodeMenu(bytes) {
+  const r = new Reader(bytes);
+  r.header();
+  return r.menu();
 }
 
 export const END_SHAPE = Object.freeze({ k: "endshape" });

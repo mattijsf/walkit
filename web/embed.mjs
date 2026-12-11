@@ -204,7 +204,7 @@ class Embed {
       log: (line) => h().log?.(line),
       invalidate: () => h().invalidate?.(),
       windowOpen: (kind) => h().windowOpen?.(kind) ?? null,
-      chooseFromMenu: () => null,
+      chooseFromMenu: (menu) => h().chooseFromMenu?.(menu) ?? null,
       windowsChanged: (ids) => later(() => h().windowsChanged?.(ids)),
       hostAction: (action, param, from) => later(() => h().action?.(action, param, from)),
       player: (command, value) => later(() => h().player?.(command, value)),

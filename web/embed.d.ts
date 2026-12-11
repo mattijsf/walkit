@@ -14,12 +14,28 @@ export interface ActionFrom {
   point: [x: number, y: number] | null;
 }
 
+/** One entry in a skin popup menu. */
+export type MenuItem =
+  | { kind: "command"; id: number; text: string; checked: boolean; disabled: boolean }
+  | { kind: "separator" }
+  | { kind: "submenu"; text: string; menu: SkinMenu };
+
+/** A popup menu a skin's MAKI script asks the page to show. */
+export interface SkinMenu {
+  items: MenuItem[];
+}
+
 /** What the page answers for the engine. Every handler is optional. */
 export interface Handlers {
   /** Something changed: draw a frame soon. */
   invalidate?(): void;
   /** Whether one of the page's windows or switches is on: "doublesize", "ontop", "pl", "ml", "eq", "avs", "video"; returning a boolean also keeps the skin's own container shut on TOGGLE, while null leaves it to the skin. */
   windowOpen?(kind: string): boolean | null;
+  /**
+   * Shows a skin's popup menu and returns the chosen command id, 0 if dismissed, or null if no
+   * menu was shown. Called synchronously during a pointer gesture.
+   */
+  chooseFromMenu?(menu: SkinMenu): number | null;
   /**
    * A button for the page's player: play, pause, stop, next, previous, eject, play_track
    * (index), seek (ms), volume (0..255), pan (-127..127), shuffle, repeat, eq (0/1), preamp and
