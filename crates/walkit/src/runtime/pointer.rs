@@ -740,13 +740,18 @@ impl SkinRuntime {
                 return Some(grip);
             }
             // a status bar is hit only on its command buttons, which sit over the frame's
-            // resize corner in MMD3
+            // resize corner in MMD3; a move area (like Wasabi:TitleBar's mousetrap) sits over
+            // window.top's resize layer so dragging the title bar moves instead of resizing
             if self.is_control(h)
+                || self.is_move_area(h)
                 || matches!(self.objects[h].kind, Kind::Menu(_) | Kind::LayoutStatus(_))
                 || self.frame_divider_at(h, x, y)
             {
                 return Some(h);
             }
+        }
+        if self.touch_slop <= 0 {
+            return hit;
         }
         let slop2 = (self.touch_slop as i64) * (self.touch_slop as i64);
         let objects = self.all_objects.clone();

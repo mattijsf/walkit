@@ -481,3 +481,56 @@ fn a_window_docks_inside_its_snap_margins() {
     // the main window leaves out its 80 px closed drawer
     assert_eq!(rt.window_docking_rect(main), Rect::new(0, 0, 300, 120));
 }
+
+#[test]
+fn dragging_a_titlebar_mousetrap_over_a_top_resize_layer_moves_the_window() {
+    for touch_slop in [0, 6] {
+        let mut rt = runtime(concat!(
+            r#"<container id="main" name="Main" default_visible="1"><layout id="normal" w="200" h="100"/></container>"#,
+            r#"<container id="ml" name="ML" default_visible="0" default_x="260" default_y="20">"#,
+            r#"<layout id="normal" w="320" h="200" minimum_w="200" minimum_h="120">"#,
+            r#"<layer id="window.top" x="15" y="0" w="-30" h="15" relatw="1" resize="top"/>"#,
+            r#"<layer id="window.resize.disabler" x="5" y="5" w="-10" h="-10" relatw="1" relath="1"/>"#,
+            r#"<group id="wasabi.titlebar" x="22" y="2" w="-42" h="11" relatw="1">"#,
+            r#"<layer id="mousetrap" x="0" y="0" w="0" h="0" relatw="1" relath="1" move="1"/>"#,
+            r#"</group>"#,
+            r#"</layout></container>"#,
+        ));
+        rt.set_presentation(&Presentation {
+            view_size: Some((800, 600)),
+            free_windows: true,
+            touch_slop,
+            ..Presentation::default()
+        });
+        rt.load();
+        assert!(rt.open_window("ml"));
+        rt.ensure_layout();
+
+        let before = rect_of(&mut rt, "ml");
+        // drag the titlebar mousetrap (y = top + 7)
+        let (x, y) = (before.left + 120, before.top + 7);
+        rt.pointer_down(x, y, 1);
+        rt.pointer_move(x + 40, y + 30);
+        rt.pointer_up(x + 40, y + 30);
+        let after = rect_of(&mut rt, "ml");
+        assert_eq!(
+            after,
+            Rect::new(
+                before.left + 40,
+                before.top + 30,
+                before.width,
+                before.height
+            ),
+            "touch_slop {touch_slop}: titlebar drag should move without resizing"
+        );
+
+        // dragging the exposed top border (y = top + 0) still resizes from the top
+        let (rx, ry) = (after.left + 120, after.top);
+        rt.pointer_down(rx, ry, 2);
+        rt.pointer_move(rx, ry + 20);
+        rt.pointer_up(rx, ry + 20);
+        let resized = rect_of(&mut rt, "ml");
+        assert_eq!(resized.top, after.top + 20);
+        assert_eq!(resized.height, after.height - 20);
+    }
+}

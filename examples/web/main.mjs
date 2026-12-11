@@ -402,8 +402,17 @@ function canvasFor(window) {
   Object.assign(canvas.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
   if (canvas.width !== Math.round(width * dpr)) canvas.width = Math.round(width * dpr);
   if (canvas.height !== Math.round(height * dpr)) canvas.height = Math.round(height * dpr);
-  stage.append(canvas); // bottom to top: append in the order the windows come
   return canvas;
+}
+
+// Keeps canvases and host overlays in exact z-order without detaching/re-inserting nodes
+// that are already in place (detaching a node between pointerdown and pointerup cancels click).
+function syncStageOrder(ordered) {
+  const existing = [...stage.children].filter((el) => el.tagName === "CANVAS" || el.classList.contains("host-slot"));
+  const same = existing.length === ordered.length && existing.every((el, i) => el === ordered[i]);
+  if (!same) {
+    for (const node of ordered) stage.append(node);
+  }
 }
 
 function hexColor(rgb) {
@@ -446,6 +455,42 @@ function fmtTime(ms) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
+const ML_VIEWS = [
+  { name: "Local Media", indices: [0, 1] },
+  { name: "Audio", indices: [0, 1] },
+  { name: "Recently Played", indices: [1, 0] },
+  { name: "Playlists", indices: [0] },
+];
+let mlViewIndex = 0;
+
+function renderMlRows(list, palette) {
+  list.replaceChildren();
+  const view = ML_VIEWS[mlViewIndex] ?? ML_VIEWS[0];
+  for (const idx of view.indices) {
+    const t = tracks[idx];
+    if (!t) continue;
+    const row = document.createElement("div");
+    row.className = "host-ml-row";
+    row.dataset.index = String(idx);
+    const title = document.createElement("span");
+    title.textContent = t.title;
+    const dur = document.createElement("span");
+    dur.textContent = fmtTime(t.lengthMs);
+    row.append(title, dur);
+    row.addEventListener("click", () => {
+      command("play_track", idx);
+      emit("player", `ml play_track ${idx}`);
+      skin?.invalidate();
+    });
+    if (palette) {
+      const selected = idx === player.index;
+      row.style.background = selected ? palette.selBg : "transparent";
+      row.style.color = selected ? palette.selFg : palette.fg;
+    }
+    list.append(row);
+  }
+}
+
 function buildOverlay(slot, winId) {
   const el = document.createElement("div");
   el.className = `host-slot host-${slot.kind || "custom"}`;
@@ -460,28 +505,21 @@ function buildOverlay(slot, winId) {
     body.className = "host-ml-body";
     const nav = document.createElement("div");
     nav.className = "host-ml-nav";
-    for (const item of ["Local Media", "Audio", "Recently Played", "Playlists"]) {
-      const d = document.createElement("div");
-      d.textContent = item;
-      nav.append(d);
-    }
     const list = document.createElement("div");
     list.className = "host-ml-list";
-    tracks.forEach((t, idx) => {
-      const row = document.createElement("div");
-      row.className = "host-ml-row";
-      row.dataset.index = String(idx);
-      const title = document.createElement("span");
-      title.textContent = t.title;
-      const dur = document.createElement("span");
-      dur.textContent = fmtTime(t.lengthMs);
-      row.append(title, dur);
-      row.addEventListener("click", () => {
-        command("play_track", idx);
-        emit("player", `ml play_track ${idx}`);
+    ML_VIEWS.forEach((view, vIdx) => {
+      const d = document.createElement("div");
+      d.textContent = view.name;
+      d.dataset.view = String(vIdx);
+      d.style.cursor = "pointer";
+      d.addEventListener("click", () => {
+        mlViewIndex = vIdx;
+        renderMlRows(list, lastPalette);
+        skin?.invalidate();
       });
-      list.append(row);
+      nav.append(d);
     });
+    renderMlRows(list, lastPalette);
     body.append(nav, list);
     el.append(head, body);
   } else if (slot.kind === "thinger") {
@@ -532,7 +570,7 @@ function toggleWindow(container, guid, title = "", kind = "") {
 
 let lastPalette = null;
 
-function syncWindowOverlays(w, palette, active) {
+function syncWindowOverlays(w, palette, active, ordered) {
   const slots = skin.rt.windowContents(w.id);
   slots.forEach((slot, idx) => {
     const id = `${w.id}:${idx}`;
@@ -553,11 +591,11 @@ function syncWindowOverlays(w, palette, active) {
     if (slot.kind === "ml") {
       el.style.background = palette.bg;
       el.style.color = palette.fg;
-      const navFirst = el.querySelector(".host-ml-nav div");
-      if (navFirst) {
-        navFirst.style.background = palette.selBg;
-        navFirst.style.color = palette.selFg;
-      }
+      el.querySelectorAll(".host-ml-nav div").forEach((item) => {
+        const activeNav = Number(item.dataset.view) === mlViewIndex;
+        item.style.background = activeNav ? palette.selBg : "transparent";
+        item.style.color = activeNav ? palette.selFg : palette.fg;
+      });
       el.querySelectorAll(".host-ml-row").forEach((row) => {
         const selected = Number(row.dataset.index) === player.index;
         row.style.background = selected ? palette.selBg : "transparent";
@@ -573,7 +611,7 @@ function syncWindowOverlays(w, palette, active) {
       el.style.background = palette.wndBg;
       el.style.color = palette.wndFg;
     }
-    stage.append(el);
+    ordered.push(el);
     active.add(id);
   });
 }
@@ -638,11 +676,14 @@ function frame(now) {
     if (skin.tick(now)) {
       const shown = new Set();
       const activeSlots = new Set();
+      const ordered = [];
       const wins = skin.windows();
       lastPalette = slotPalette(skin.rt, skin.classic);
       for (const w of wins) {
-        skin.paint(canvasFor(w), w, devicePixelRatio);
-        syncWindowOverlays(w, lastPalette, activeSlots);
+        const canvas = canvasFor(w);
+        skin.paint(canvas, w, devicePixelRatio);
+        ordered.push(canvas);
+        syncWindowOverlays(w, lastPalette, activeSlots, ordered);
         shown.add(w.id);
       }
       for (const [id, canvas] of canvases) {
@@ -657,6 +698,7 @@ function frame(now) {
           overlays.delete(id);
         }
       }
+      syncStageOrder(ordered);
       const summary = wins.map((w) => `${w.container}:${w.layout} (${w.rect.width}x${w.rect.height})`).join(" · ");
       if (summary !== lastWindowsSummary) {
         lastWindowsSummary = summary;
