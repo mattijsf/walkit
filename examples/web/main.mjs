@@ -625,6 +625,10 @@ function syncWindowOverlays(w, palette, active, ordered) {
   });
 }
 
+const SMPTE_TOP = ["#c0c0c0", "#c0c000", "#00c0c0", "#00c000", "#c000c0", "#c00000", "#0000c0"];
+const SMPTE_MID = ["#0000c0", "#131313", "#c000c0", "#131313", "#00c0c0", "#131313", "#c0c0c0"];
+const SMPTE_BOT = ["#00214c", "#e8e8e8", "#32006a", "#131313", "#090909", "#242424", "#131313"];
+
 function paintHostSurfaces(now, palette) {
   for (const entry of overlays.values()) {
     if (!entry.canvas) continue;
@@ -634,11 +638,11 @@ function paintHostSurfaces(now, palette) {
     if (c.width !== w) c.width = w;
     if (c.height !== h) c.height = h;
     const ctx = c.getContext("2d");
-    ctx.fillStyle = "#090a0d";
-    ctx.fillRect(0, 0, w, h);
     const playing = player.status === "playing";
     const t = now / 1000;
     if (entry.kind === "avs") {
+      ctx.fillStyle = "#090a0d";
+      ctx.fillRect(0, 0, w, h);
       const bars = Math.max(8, Math.min(32, Math.floor(w / 8)));
       const bw = w / bars;
       ctx.fillStyle = palette.selBg;
@@ -648,19 +652,71 @@ function paintHostSurfaces(now, palette) {
         ctx.fillRect(Math.round(i * bw) + 1, h - bh, Math.max(2, Math.floor(bw) - 2), bh);
       }
     } else {
-      const cx = w / 2;
-      const cy = h / 2;
-      const r = Math.max(8, Math.min(w, h) * 0.24);
-      ctx.strokeStyle = palette.selBg;
-      ctx.lineWidth = 2;
+      const topH = Math.round(h * 0.67);
+      const midH = Math.round(h * 0.08);
+      const botY = topH + midH;
+      const botH = h - botY;
+      const bw = w / 7;
+      for (let i = 0; i < 7; i++) {
+        const x = Math.round(i * bw);
+        const rw = Math.round((i + 1) * bw) - x;
+        ctx.fillStyle = SMPTE_TOP[i];
+        ctx.fillRect(x, 0, rw, topH);
+        ctx.fillStyle = SMPTE_MID[i];
+        ctx.fillRect(x, topH, rw, midH);
+        ctx.fillStyle = SMPTE_BOT[i];
+        ctx.fillRect(x, botY, rw, botH);
+      }
+      // moving sweep highlight across the color bars
+      const speed = playing ? 0.45 : 0.12;
+      const sweepX = ((t * speed) % 1) * (w + 40) - 20;
+      const grad = ctx.createLinearGradient(sweepX - 24, 0, sweepX + 24, 0);
+      grad.addColorStop(0, "rgba(255,255,255,0)");
+      grad.addColorStop(0.5, "rgba(255,255,255,0.22)");
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, topH);
+      // subtle scanlines
+      ctx.fillStyle = "rgba(0,0,0,0.16)";
+      for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
+      // bouncing broadcast motion marker in bottom band
+      const markerW = Math.max(12, Math.round(w * 0.08));
+      const travel = Math.max(1, w - markerW);
+      const phase = (t * (playing ? 0.6 : 0.2)) % 2;
+      const ping = phase < 1 ? phase : 2 - phase;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(Math.round(ping * travel), botY + Math.max(2, Math.round(botH * 0.35)), markerW, Math.max(3, Math.round(botH * 0.3)));
+      // animated test-tone sine wave across the middle
+      ctx.strokeStyle = "rgba(255,255,255,0.85)";
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      const waveY = Math.round(topH * 0.5);
+      const amp = Math.max(4, Math.min(18, topH * 0.16)) * (playing ? 1 : 0.35);
+      for (let x = 0; x < w; x += 2) {
+        const y = waveY + Math.sin(x * 0.06 + t * (playing ? 7 : 2)) * amp;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
       ctx.stroke();
-      ctx.fillStyle = playing ? palette.fg : "#6f747a";
-      ctx.font = "11px system-ui, sans-serif";
+      // center timecode badge
+      const ms = playing ? positionMs(now) : Math.floor(now);
+      const sec = Math.floor(ms / 1000);
+      const ff = Math.floor((ms % 1000) / 33.33) % 30;
+      const tc = `${String(Math.floor(sec / 60) % 60).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}:${String(ff).padStart(2, "0")}`;
+      const boxW = Math.min(w - 16, 118);
+      const boxH = 26;
+      const bx = Math.round((w - boxW) / 2);
+      const by = Math.round((topH - boxH) / 2);
+      ctx.fillStyle = "rgba(10,12,16,0.82)";
+      ctx.fillRect(bx, by, boxW, boxH);
+      ctx.strokeStyle = "rgba(255,255,255,0.35)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bx + 0.5, by + 0.5, boxW - 1, boxH - 1);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "600 10px ui-monospace, SFMono-Regular, Menlo, monospace";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(playing ? "Video surface" : "Video (paused)", cx, cy);
+      ctx.fillText(`WALKIT  ${tc}`, w / 2, by + boxH / 2 + 0.5);
     }
   }
 }
