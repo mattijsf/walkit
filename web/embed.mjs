@@ -43,6 +43,7 @@ async function bytesOf(source) {
 }
 
 const isClassic = (names) => names.has("main.bmp") && !names.has("skin.xml");
+const siblingKey = (name) => name.replace(/\.(wal|wsz)$/i, "").toLowerCase().replace(/\s+/g, "");
 
 // where the engine names the files of what lies under the skin (walkit::files::BASE_PREFIX)
 const BASE_PREFIX = "wasabi-base/";
@@ -225,16 +226,43 @@ class Embed {
    */
   async openSkin(
     source,
-    { name = "skin", wasabi = null, base = null, demoPlayer = false, haveLibrary = false, free, width = 0, height = 0 } = {},
+    {
+      name = "skin",
+      wasabi = null,
+      base = null,
+      siblings = null,
+      demoPlayer = false,
+      haveLibrary = false,
+      free,
+      width = 0,
+      height = 0,
+    } = {},
   ) {
     const entries = inSkinFolder(await unzipAsync(await bytesOf(source), inflateRaw));
     const names = new Set([...entries.keys()].map(normalize));
     const classic = isClassic(names);
     const underSource = classic ? base : wasabi;
-    const pictures = new Pictures();
-    const [under] = await Promise.all([underSource ? this.baseLayer(underSource) : null, pictures.add(entries, inflate)]);
+    const siblingEntries = !classic && siblings ? Object.entries(siblings) : [];
+    const siblingPics = new Map();
+    const pictures = new Pictures((key) => {
+      const m = /^\.\.\/([^/]+)\/(.+)$/.exec(key);
+      if (!m) return null;
+      return siblingPics.get(siblingKey(m[1]))?.get(m[2]) ?? null;
+    });
+    const [under, sibLayers] = await Promise.all([
+      underSource ? this.baseLayer(underSource) : null,
+      Promise.all(
+        siblingEntries.map(async ([sibName, sibSource]) => [siblingKey(sibName), await this.baseLayer(sibSource)]),
+      ),
+      pictures.add(entries, inflate),
+    ]);
     // the engine names the files under the skin by the prefix, as every host reads them
     for (const [key, pic] of under?.pics ?? []) pictures.pics.set(BASE_PREFIX + key, pic);
+    const siblingIds = {};
+    for (const [key, layer] of sibLayers) {
+      siblingIds[key] = layer.id;
+      siblingPics.set(key, layer.pics);
+    }
     this.pictures = pictures;
     this.classic = classic;
     this.measures.clear();
@@ -245,7 +273,7 @@ class Embed {
     for (const [path, bytes] of entries) {
       if (/\.ttf$/i.test(path)) await this.registerFont(path, bytes);
     }
-    const stack = this.w.stack(this.w.filesFrom(entries), under ? under.id : -1);
+    const stack = this.w.stack(this.w.filesFrom(entries), under ? under.id : -1, siblingIds);
     const make = demoPlayer ? "runtime" : "hostedRuntime";
     const rt = this.w[make](stack, name, haveLibrary, performance.now());
     if (free !== undefined) rt.setFree(free, width, height);
@@ -262,7 +290,7 @@ class Embed {
  */
 // the runtime's calls that change what the skin shows: each wakes the next `tick`
 const CHANGES = [
-  "setPlayerState", "setPlaylist", "setVis", "pointerDown", "pointerMove", "pointerHover", "pointerLeave", "pointerUp", "doubleTap",
+  "setPlayerState", "setPlaylist", "setAlbumArt", "setVis", "pointerDown", "pointerMove", "pointerHover", "pointerLeave", "pointerUp", "doubleTap",
   "keyDown", "keyUp", "keyChar",
   "rightClick", "openWindow", "closeWindow", "openDynamicWindow", "closeWindowById", "placeWindow", "resizeWindow", "setWindowLayout",
   "setWindowScale", "setWindowTitle", "setFree", "setView", "setTimeRemaining", "setEqAuto",

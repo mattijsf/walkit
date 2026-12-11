@@ -229,6 +229,11 @@ export interface OpenOptions {
    * skin does not define. Give the stand-in fonts to `addFonts` as well.
    */
   wasabi?: Source | Map<string, Uint8Array> | null;
+  /**
+   * Sibling modern skins referenced via `../<folder>/...` (for example, Bento reads Big Bento's
+   * shared scripts and XML when passed `{ "Big Bento": bigBentoBytes }`).
+   */
+  siblings?: Record<string, Source | Map<string, Uint8Array>> | null;
   /** Runs the engine's own demo player instead of the page's. */
   demoPlayer?: boolean;
   /** Whether the host provides a Media Library (`@HAVE_LIBRARY@`, e.g. Big Bento's ML tab). */

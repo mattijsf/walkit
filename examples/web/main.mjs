@@ -307,6 +307,7 @@ function command(name, value, now = performance.now()) {
 let skin = null;
 let wasabi = null;
 let wasabiName = null;
+let siblings = {};
 let currentSkin = null; // { file, label } so changing Wasabi base reloads it
 let missingWasabiTags = new Set();
 let opening = 0;
@@ -457,6 +458,7 @@ async function open(load, label = "skin") {
       name: file.name.replace(/\.\w+$/, ""),
       base,
       wasabi,
+      siblings,
       haveLibrary: true,
       free: true,
       width: stage.clientWidth,
@@ -1306,6 +1308,16 @@ if (wasabiUrl && /^https?:\/\//i.test(wasabiUrl)) {
   const saved = await idbGet("wasabi");
   if (saved?.bytes) setWasabi(saved.bytes, saved.name, { persist: false, reload: false });
   else if (saved?.entries) setWasabi(new Map(saved.entries), saved.name, { persist: false, reload: false });
+}
+
+for (const sibUrl of params.getAll("sibling")) {
+  if (!/^https?:\/\//i.test(sibUrl)) continue;
+  try {
+    const file = await fetchUrl(sibUrl);
+    siblings[file.name] = new Uint8Array(await file.arrayBuffer());
+  } catch (err) {
+    emit("maki", `sibling URL failed: ${err.message || err}`);
+  }
 }
 
 const requested = params.get("skin");
