@@ -249,12 +249,13 @@ class Embed {
       if (!m) return null;
       return siblingPics.get(siblingKey(m[1]))?.get(m[2]) ?? null;
     });
+    const hiDpi = (typeof devicePixelRatio === "number" ? devicePixelRatio : 1) > 1;
     const [under, sibLayers] = await Promise.all([
       underSource ? this.baseLayer(underSource) : null,
       Promise.all(
         siblingEntries.map(async ([sibName, sibSource]) => [siblingKey(sibName), await this.baseLayer(sibSource)]),
       ),
-      pictures.add(entries, inflate),
+      pictures.add(entries, inflate, { hiDpi }),
     ]);
     // the engine names the files under the skin by the prefix, as every host reads them
     for (const [key, pic] of under?.pics ?? []) pictures.pics.set(BASE_PREFIX + key, pic);

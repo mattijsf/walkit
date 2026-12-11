@@ -18,7 +18,7 @@ class DrawCmdSameTest {
     /** One of each command, made afresh on each call with equal values. */
     private val samples: List<() -> DrawCmd> =
         listOf(
-            { DrawCmd.Image(BitmapDef("a", "a.png", 1, 2, 3, 4, "g"), Rect(1, 2, 3, 4), 200, Gamma(1, 2, 3, 0, 0)) },
+            { DrawCmd.Image(BitmapDef("a", "a.png", 1, 2, 3, 4, "g", "a@2x.png"), Rect(1, 2, 3, 4), 200, Gamma(1, 2, 3, 0, 0)) },
             { DrawCmd.Fill(Rect(1, 2, 3, 4), Rgb(0x123456), 200) },
             { DrawCmd.Text("abc", FontDef("f", "f.ttf"), 12, Rgb(1), Rect(1, 2, 3, 4), 255, false, Rgb(2), 1, 1, 2.5f, 7.5f) },
             { DrawCmd.BitmapText("abc", Rect(1, 2, 3, 4)) },

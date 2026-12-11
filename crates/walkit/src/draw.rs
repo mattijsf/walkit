@@ -91,6 +91,8 @@ pub struct BitmapDef {
     pub id: Rc<str>,
     /// The picture file in the skin.
     pub file: Rc<str>,
+    /// A `@2x` counterpart in the skin (e.g. `path/name@2x.png`), if present.
+    pub file_2x: Option<Rc<str>>,
     /// The left of the part inside the file.
     pub x: i32,
     /// The top of the part inside the file.
@@ -117,6 +119,7 @@ impl BitmapDef {
         BitmapDef {
             id: Rc::from(id),
             file: Rc::from(file),
+            file_2x: None,
             x,
             y,
             w,
@@ -125,12 +128,20 @@ impl BitmapDef {
         }
     }
 
+    /// The same part with a `@2x` counterpart file.
+    #[must_use]
+    pub fn with_file_2x(mut self, file_2x: Option<Rc<str>>) -> Self {
+        self.file_2x = file_2x;
+        self
+    }
+
     /// The same part with another source rectangle.
     #[must_use]
     pub fn part(&self, x: i32, y: i32, w: Option<i32>, h: Option<i32>) -> Self {
         BitmapDef {
             id: self.id.clone(),
             file: self.file.clone(),
+            file_2x: self.file_2x.clone(),
             x,
             y,
             w,

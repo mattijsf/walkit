@@ -303,6 +303,13 @@ impl SkinRuntime {
                     } else {
                         given.to_string()
                     };
+                    let file_2x = if self.collecting_base {
+                        None
+                    } else {
+                        super::resources::hi_dpi_path(&file)
+                            .filter(|p| self.files.exists(p))
+                            .map(|p| Rc::from(p.as_str()))
+                    };
                     let key = id.to_lowercase();
                     // a picture defined under an old name (studio.button.upperLeft) is the
                     // picture its alias names from then on, as a later definition of that name
@@ -324,7 +331,8 @@ impl SkinRuntime {
                             node.get("w").and_then(to_int_lenient),
                             node.get("h").and_then(to_int_lenient),
                             node.get("gammagroup").map(|g| g.to_lowercase()).as_deref(),
-                        );
+                        )
+                        .with_file_2x(file_2x.clone());
                         self.bitmaps.insert(key, def);
                     }
                     self.bitmap_lookups.clear();

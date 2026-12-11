@@ -171,7 +171,8 @@ internal object PackedFrame {
         val w = r.i32().takeIf { it >= 0 }
         val h = r.i32().takeIf { it >= 0 }
         val gammaGroup = r.stringOrNull()
-        return BitmapDef(id, file, x, y, w, h, gammaGroup)
+        val file2x = r.stringOrNull()
+        return BitmapDef(id, file, x, y, w, h, gammaGroup, file2x)
     }
 
     private fun gamma(r: PackedReader): Gamma? = if (r.bool()) Gamma(r.i32(), r.i32(), r.i32(), r.i32(), r.i32()) else null

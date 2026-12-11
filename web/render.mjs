@@ -87,7 +87,7 @@ function colorOf(rgb) {
  * keeps, so walkit asks through this before anything else draws on it.
  */
 export function context2d(c) {
-  return c.getContext("2d", { willReadFrequently: true });
+  return (c._ctx ??= c.getContext("2d", { willReadFrequently: true }));
 }
 
 /** A canvas of `w` x `h` device pixels. */
@@ -173,22 +173,35 @@ export class Pictures {
   /** `elsewhere(file)` answers a path the stack has no picture for (a sibling skin's), with a picture or null. */
   constructor(elsewhere = () => null) {
     this.pics = new Map();
-    this.canvases = new Map();
+    this.norm = new Map();
     this.elsewhere = elsewhere;
   }
 
+  normalizeKey(file) {
+    let k = this.norm.get(file);
+    if (k === undefined) {
+      k = normalize(file);
+      this.norm.set(file, k);
+    }
+    return k;
+  }
+
   /** Decodes every picture in `entries` (path -> bytes) that an earlier layer did not give. */
-  async add(entries, inflate) {
-    const wanted = [...entries].filter(([name]) => /\.(png|bmp|gif)$/i.test(name) && !this.pics.has(normalize(name)));
+  async add(entries, inflate, { hiDpi = true } = {}) {
+    const wanted = [...entries].filter(([name]) => {
+      if (!/\.(png|bmp|gif)$/i.test(name)) return false;
+      if (!hiDpi && /@2x\.(png|bmp|gif)$/i.test(name)) return false;
+      return !this.pics.has(this.normalizeKey(name));
+    });
     const pics = await Promise.all(wanted.map(([, data]) => decodePicture(data, inflate)));
     wanted.forEach(([name], i) => {
-      const key = normalize(name);
+      const key = this.normalizeKey(name);
       if (pics[i] && !this.pics.has(key)) this.pics.set(key, pics[i]);
     });
   }
 
   get(file) {
-    const key = normalize(file);
+    const key = this.normalizeKey(file);
     let p = this.pics.get(key);
     if (p === undefined) {
       p = solid(key) || this.elsewhere(key) || null;
@@ -220,8 +233,13 @@ export class Pictures {
   canvas(file, gamma, hard = false) {
     const p = this.get(file);
     if (!p) return null;
-    const key = `${normalize(file)}|${isIdentity(gamma) ? "" : gammaKey(gamma)}|${hard ? "h" : ""}`;
-    let c = this.canvases.get(key);
+    if (!hard && isIdentity(gamma)) {
+      return (p.canvas ??= canvasOf(p.w, p.h, p.argb, false));
+    }
+    const gKey = isIdentity(gamma) ? "h" : `${gammaKey(gamma)}${hard ? "|h" : ""}`;
+    let tinted = p.tinted;
+    if (!tinted) tinted = p.tinted = new Map();
+    let c = tinted.get(gKey);
     if (!c) {
       let argb = p.argb;
       if (!isIdentity(gamma)) {
@@ -229,7 +247,7 @@ export class Pictures {
         for (let i = 0; i < argb.length; i++) argb[i] = tint(p.argb[i], gamma);
       }
       c = canvasOf(p.w, p.h, argb, hard);
-      this.canvases.set(key, c);
+      tinted.set(gKey, c);
     }
     return c;
   }
@@ -414,18 +432,37 @@ export class Renderer {
     ctx.restore();
   }
 
+  sourceFor(b, gamma, scale, hard = false) {
+    if (scale > 1 && b.file2x) {
+      const src = this.pictures.canvas(b.file2x, gamma, hard);
+      if (src) {
+        const sx = b.x * 2;
+        const sy = b.y * 2;
+        const sw = b.w === null ? src.width - sx : b.w * 2;
+        const sh = b.h === null ? src.height - sy : b.h * 2;
+        return { src, sx, sy, sw, sh, hiDpi: true };
+      }
+    }
+    const src = this.pictures.canvas(b.file, gamma, hard);
+    if (!src) return null;
+    const sx = b.x;
+    const sy = b.y;
+    const sw = b.w === null ? src.width - sx : b.w;
+    const sh = b.h === null ? src.height - sy : b.h;
+    return { src, sx, sy, sw, sh, hiDpi: false };
+  }
+
   image(ctx, c, scale) {
     const d = c.dst;
     if (d.width <= 0 || d.height <= 0) return;
-    const src = this.pictures.canvas(c.bitmap.file, c.gamma);
-    if (!src) return;
-    const b = c.bitmap;
-    const sw = b.w === null ? src.width - b.x : b.w;
-    const sh = b.h === null ? src.height - b.y : b.h;
-    if (sw <= 0 || sh <= 0) return;
+    const s = this.sourceFor(c.bitmap, c.gamma, scale);
+    if (!s || s.sw <= 0 || s.sh <= 0) return;
+    const dstRect = onPixels(d, scale);
+    const dw = Math.round(dstRect[2] * scale);
+    const dh = Math.round(dstRect[3] * scale);
     ctx.globalAlpha = c.alpha / 255;
-    ctx.imageSmoothingEnabled = !!c.smooth;
-    ctx.drawImage(src, b.x, b.y, sw, sh, ...onPixels(d, scale));
+    ctx.imageSmoothingEnabled = (s.hiDpi && (s.sw !== dw || s.sh !== dh)) || !!c.smooth;
+    ctx.drawImage(s.src, s.sx, s.sy, s.sw, s.sh, ...dstRect);
     ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = 1;
   }
@@ -485,13 +522,11 @@ export class Renderer {
     switch (region.k) {
       case "pic": {
         const img = region.image;
-        const src = this.pictures.canvas(img.bitmap.file, img.gamma, hard);
-        if (!src) return;
-        const b = img.bitmap;
-        const sw = b.w === null ? src.width - b.x : b.w;
-        const sh = b.h === null ? src.height - b.y : b.h;
-        if (sw <= 0 || sh <= 0 || img.dst.width <= 0 || img.dst.height <= 0) return;
-        ctx.drawImage(src, b.x, b.y, sw, sh, ...onPixels(img.dst, scale));
+        const s = this.sourceFor(img.bitmap, img.gamma, scale, hard);
+        if (!s || s.sw <= 0 || s.sh <= 0 || img.dst.width <= 0 || img.dst.height <= 0) return;
+        ctx.imageSmoothingEnabled = !hard && (s.hiDpi || !!img.smooth);
+        ctx.drawImage(s.src, s.sx, s.sy, s.sw, s.sh, ...onPixels(img.dst, scale));
+        ctx.imageSmoothingEnabled = false;
         return;
       }
       case "box":
