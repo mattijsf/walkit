@@ -30,5 +30,5 @@ android {
 
 dependencies {
     // built from ../../android through the includeBuild in settings.gradle.kts
-    implementation("nl.mattix.walkit:walkit:1.0.0") // x-release-please-version
+    implementation("nl.mattix.walkit:walkit:1.1.0") // x-release-please-version
 }

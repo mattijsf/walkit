@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/mattijsf/walkit/compare/v1.0.0...v1.1.0) (2026-12-11)
+
+
+### Features
+
+* support [@2x](https://github.com/2x) bitmaps and cache web picture canvases ([#51](https://github.com/mattijsf/walkit/issues/51)) ([aeb95a1](https://github.com/mattijsf/walkit/commit/aeb95a1a66463de1024f0ee7669b26cfc2268942))
+
 ## [1.0.0](https://github.com/mattijsf/walkit/compare/v0.10.7...v1.0.0) (2026-12-11)
 
 
