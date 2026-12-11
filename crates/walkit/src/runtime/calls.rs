@@ -42,6 +42,12 @@ impl SkinRuntime {
                 "isinvalid" => Some(Value::Bool(false)),
                 _ => None,
             },
+            Kind::AlbumArt { .. } => match name {
+                "isinvalid" => Some(Value::Bool(true)),
+                "isloading" => Some(Value::Bool(false)),
+                "refresh" => Some(Value::Null),
+                _ => None,
+            },
             Kind::AnimatedLayer(..) => self.anim_maki_call(o, name, args).or(match name {
                 "isinvalid" => Some(Value::Bool(false)),
                 _ => None,

@@ -106,3 +106,22 @@ pub(super) fn runtime_files(skin_xml: &str, player_xml: &str, setup: SkinSetup) 
         clock,
     )
 }
+
+#[test]
+fn album_art_layer_answers_isinvalid_isloading_and_refresh() {
+    let mut rt = runtime(concat!(
+        r#"<container id="main" name="Main" default_visible="1"><layout id="normal" w="100" h="100">"#,
+        r#"<AlbumArt id="cover" x="0" y="0" w="50" h="50"/>"#,
+        r#"</layout></container>"#,
+    ));
+    rt.load();
+    let cover = rt
+        .objects
+        .iter()
+        .position(|o| o.base.id == "cover")
+        .expect("cover object");
+    let h = crate::maki::Handle::Gui(cover);
+    assert_eq!(rt.maki_call(h, "isinvalid", &[]).unwrap().as_int(), 1);
+    assert_eq!(rt.maki_call(h, "isloading", &[]).unwrap().as_int(), 0);
+    assert!(rt.maki_call(h, "refresh", &[]).is_some());
+}
