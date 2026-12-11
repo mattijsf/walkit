@@ -612,7 +612,7 @@ impl SkinRuntime {
             h = in_layout(got.height);
         }
         let (vw, vh) = self.viewport();
-        let (vw, vh) = (in_layout(vw), in_layout(vh));
+        let (vw, vh) = (in_layout(vw).max(r.size.0), in_layout(vh).max(r.size.1));
         let d = self.objects[l].layout().expect("a layout");
         let mut size = (
             within(w, d.min_w, d.max_w, vw),

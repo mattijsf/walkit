@@ -209,6 +209,12 @@ export interface OpenOptions {
   wasabi?: Source | Map<string, Uint8Array> | null;
   /** Runs the engine's own demo player instead of the page's. */
   demoPlayer?: boolean;
+  /** Whether the host provides a Media Library (`@HAVE_LIBRARY@`, e.g. Big Bento's ML tab). */
+  haveLibrary?: boolean;
+  /** Set free-window mode and viewport size before loading, so startup scripts see the stage size. */
+  free?: boolean;
+  width?: number;
+  height?: number;
 }
 
 export interface Walkit {

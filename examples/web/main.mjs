@@ -354,7 +354,15 @@ async function open(load, label = "skin") {
     const base = /\.wal$/i.test(file.name) ? null : (await baseSkin()).bytes;
     if (seq !== opening) return;
     missingWasabiTags = new Set();
-    const next = await walkit.openSkin(bytes, { name: file.name.replace(/\.\w+$/, ""), base, wasabi });
+    const next = await walkit.openSkin(bytes, {
+      name: file.name.replace(/\.\w+$/, ""),
+      base,
+      wasabi,
+      haveLibrary: true,
+      free: true,
+      width: stage.clientWidth,
+      height: stage.clientHeight,
+    });
     if (seq !== opening) {
       next.free();
       return;
@@ -367,7 +375,6 @@ async function open(load, label = "skin") {
     stage.style.cursor = "";
     skin = next;
     currentSkin = { file, label };
-    skin.rt.setFree(true, stage.clientWidth, stage.clientHeight);
     skin.rt.setPlaylist(tracks);
     // a classic skin opens with its main window alone; show the equalizer and the playlist too
     if (skin.classic) {

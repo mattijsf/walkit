@@ -373,7 +373,7 @@ impl SkinRuntime {
                     !matches!(obj.kind, crate::gui::Kind::PlaylistView(_))
                 }
                 "componentbucket" => obj.children().is_empty(),
-                "browser" => true,
+                "browser" | "winamp:browser" => true,
                 _ => false,
             };
             if is_holder {
@@ -444,14 +444,17 @@ impl SkinRuntime {
             .into_iter()
             .map(|(holder, r)| {
                 let tag = self.objects[holder].base.tag.clone();
-                let guid = if tag == "componentbucket" || tag == "browser" {
+                let guid = if matches!(
+                    tag.as_str(),
+                    "componentbucket" | "browser" | "winamp:browser"
+                ) {
                     String::new()
                 } else {
                     holder_guid(self, holder, l)
                 };
                 let kind = match (tag.as_str(), guid.as_str()) {
                     ("componentbucket", _) => "thinger",
-                    ("browser", _) => "browser",
+                    ("browser" | "winamp:browser", _) => "browser",
                     (_, super::LIBRARY_GUID) => "ml",
                     (_, super::VIDEO_GUID) => "video",
                     (_, super::AVS_GUID) => "avs",

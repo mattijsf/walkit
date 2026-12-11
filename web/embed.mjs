@@ -219,7 +219,10 @@ class Embed {
    * (.wal) `wasabi`, Winamp's wasabi base, with the fonts given to `addFonts`. The other one is
    * not used. On the page's player unless `demoPlayer`.
    */
-  async openSkin(source, { name = "skin", wasabi = null, base = null, demoPlayer = false } = {}) {
+  async openSkin(
+    source,
+    { name = "skin", wasabi = null, base = null, demoPlayer = false, haveLibrary = false, free, width = 0, height = 0 } = {},
+  ) {
     const entries = inSkinFolder(await unzipAsync(await bytesOf(source), inflateRaw));
     const names = new Set([...entries.keys()].map(normalize));
     const classic = isClassic(names);
@@ -240,7 +243,8 @@ class Embed {
     }
     const stack = this.w.stack(this.w.filesFrom(entries), under ? under.id : -1);
     const make = demoPlayer ? "runtime" : "hostedRuntime";
-    const rt = this.w[make](stack, name, false, performance.now());
+    const rt = this.w[make](stack, name, haveLibrary, performance.now());
+    if (free !== undefined) rt.setFree(free, width, height);
     rt.load();
     const families = this.families;
     const renderer = new Renderer(pictures, families);
