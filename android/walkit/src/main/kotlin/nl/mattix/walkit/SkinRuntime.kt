@@ -330,6 +330,19 @@ public class SkinRuntime(
     /** Closes the window of [container]; false when the skin has no such container. */
     public fun closeWindow(container: String): Boolean = Native.rtCloseWindow(h(), container)
 
+    /**
+     * Opens a dynamic container from [template] (or the best `hold="@all@"` template for [guid]
+     * when [template] is empty) with [title]. Null when no matching template exists.
+     */
+    public fun openDynamicWindow(
+        template: String = "",
+        guid: String = "",
+        title: String = "",
+    ): WindowId? = Native.rtOpenDynamicWindow(h(), template, guid, title).takeIf { it != 0 }?.let { WindowId(it) }
+
+    /** Closes window [id] (including dynamic windows); false when it was not open. */
+    public fun closeWindowById(id: WindowId): Boolean = Native.rtCloseWindowById(h(), id.raw)
+
     /** [id]'s size as it shows now, in layout pixels. */
     public fun windowSize(id: WindowId): Pair<Int, Int> = Native.rtWindowSize(h(), id.raw).let { it[0] to it[1] }
 
@@ -406,6 +419,10 @@ public class SkinRuntime(
      * visualizer there.
      */
     public val visRect: Rect? get() = Native.rtVisRect(h()).takeIf { it.size == 4 }?.let { Rect(it[0], it[1], it[2], it[3]) }
+
+    /** Where the app draws its own content inside window [id] (its window holder), or null. */
+    public fun windowContentRect(id: WindowId): Rect? =
+        Native.rtWindowContentRect(h(), id.raw).takeIf { it.size == 4 }?.let { Rect(it[0], it[1], it[2], it[3]) }
 
     /**
      * The app closed its visualizer window, which stands in for the skin's visualizer and video

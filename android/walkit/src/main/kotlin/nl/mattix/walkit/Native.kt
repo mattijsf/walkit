@@ -120,6 +120,20 @@ internal object Native {
     ): Boolean
 
     @JvmStatic
+    external fun rtOpenDynamicWindow(
+        h: Long,
+        template: String,
+        guid: String,
+        title: String,
+    ): Int
+
+    @JvmStatic
+    external fun rtCloseWindowById(
+        h: Long,
+        id: Int,
+    ): Boolean
+
+    @JvmStatic
     external fun rtWindowSize(
         h: Long,
         id: Int,
@@ -218,6 +232,12 @@ internal object Native {
     @JvmStatic external fun rtLeftColumn(h: Long): IntArray
 
     @JvmStatic external fun rtVisRect(h: Long): IntArray
+
+    @JvmStatic
+    external fun rtWindowContentRect(
+        h: Long,
+        id: Int,
+    ): IntArray
 
     @JvmStatic external fun rtVisualizerWindowClosed(h: Long)
 

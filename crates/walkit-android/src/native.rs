@@ -476,6 +476,45 @@ pub fn rt_close_window<'l>(
     .resolve::<ThrowRuntimeExAndDefault>()
 }
 
+/// Opens a dynamic container from `template` (or the best `hold="@all@"` template for `guid`)
+/// with `title`; 0 when none matches.
+#[jni_mangle("nl.mattix.walkit.Native")]
+pub fn rt_open_dynamic_window<'l>(
+    mut env: EnvUnowned<'l>,
+    _class: JClass<'l>,
+    h: jlong,
+    template: JString<'l>,
+    guid: JString<'l>,
+    title: JString<'l>,
+) -> jint {
+    env.with_env(|env| {
+        let t = template.to_string();
+        let g = guid.to_string();
+        let n = title.to_string();
+        with_rt(env, h, |r| {
+            r.rt.open_dynamic_window(&t, &g, &n)
+                .map_or(0, |w| w.0 as jint)
+        })
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+/// Closes window `id` (including dynamic windows); false when it was not open.
+#[jni_mangle("nl.mattix.walkit.Native")]
+pub fn rt_close_window_by_id<'l>(
+    mut env: EnvUnowned<'l>,
+    _class: JClass<'l>,
+    h: jlong,
+    id: jint,
+) -> jboolean {
+    env.with_env(|env| {
+        with_rt(env, h, |r| {
+            r.rt.close_window_by_id(WindowId(id as u32)) as jboolean
+        })
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
 /// Window `id`'s size as it shows now.
 #[jni_mangle("nl.mattix.walkit.Native")]
 pub fn rt_window_size<'l>(
@@ -761,6 +800,24 @@ pub fn rt_left_column<'l>(mut env: EnvUnowned<'l>, _class: JClass<'l>, h: jlong)
 pub fn rt_vis_rect<'l>(mut env: EnvUnowned<'l>, _class: JClass<'l>, h: jlong) -> JIntArray<'l> {
     env.with_env(|env| {
         let r = with_rt(env, h, |r| r.rt.vis_rect())?;
+        match r {
+            Some(r) => jints(env, &[r.left, r.top, r.width, r.height]),
+            None => jints(env, &[]),
+        }
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+/// Where the host draws its own content inside window `id`, as a rect; empty when none.
+#[jni_mangle("nl.mattix.walkit.Native")]
+pub fn rt_window_content_rect<'l>(
+    mut env: EnvUnowned<'l>,
+    _class: JClass<'l>,
+    h: jlong,
+    id: jint,
+) -> JIntArray<'l> {
+    env.with_env(|env| {
+        let r = with_rt(env, h, |r| r.rt.window_content_rect(WindowId(id as u32)))?;
         match r {
             Some(r) => jints(env, &[r.left, r.top, r.width, r.height]),
             None => jints(env, &[]),
