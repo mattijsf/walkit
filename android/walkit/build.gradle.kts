@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "nl.mattix.walkit"
-version = "1.0.0" // x-release-please-version
+version = "1.1.0" // x-release-please-version
 
 // r27+ is the floor for 16 KB page alignment, required from Android 15
 val ndkVersionUsed = "28.2.13676358"
