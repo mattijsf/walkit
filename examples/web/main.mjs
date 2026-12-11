@@ -376,6 +376,17 @@ async function open(load, label = "skin") {
     skin = next;
     currentSkin = { file, label };
     skin.rt.setPlaylist(tracks);
+    // Keep windows that resized themselves during startup (e.g. Big Bento) inside the stage.
+    skin.tick(performance.now());
+    for (const w of skin.windows()) {
+      const x = w.rect.left + w.rect.width > stage.clientWidth
+        ? Math.max(0, Math.floor((stage.clientWidth - w.rect.width) / 2))
+        : w.rect.left;
+      const y = w.rect.top + w.rect.height > stage.clientHeight
+        ? Math.max(0, Math.floor((stage.clientHeight - w.rect.height) / 2))
+        : w.rect.top;
+      if (x !== w.rect.left || y !== w.rect.top) skin.rt.placeWindow(w.id, x, y);
+    }
     // a classic skin opens with its main window alone; show the equalizer and the playlist too
     if (skin.classic) {
       skin.rt.openWindow("equalizer");
