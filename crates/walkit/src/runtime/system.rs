@@ -537,7 +537,7 @@ impl SkinRuntime {
             "getdownloadpath" => Value::str(""),
             "getextfamily" => Value::str("Audio"),
             "getdecodername" => str(self.player.decoder_name()),
-            "getalbumart" => int(0),
+            "getalbumart" => int(i32::from(self.player.album_art().is_some())),
             "getskinpath" | "getskinpathinfo" => Value::str(""),
             _ => return None,
         })

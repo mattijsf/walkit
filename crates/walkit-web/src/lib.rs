@@ -482,6 +482,82 @@ pub extern "C" fn wk_rt_host_player_tracks(id: i32, list: *const u8, len: usize)
     .unwrap_or(0)
 }
 
+/// Sets the decoder name and tags (one `key\tvalue` entry per line) of the page's player.
+#[unsafe(no_mangle)]
+pub extern "C" fn wk_rt_host_player_meta(
+    id: i32,
+    decoder: *const u8,
+    decoder_len: usize,
+    tags: *const u8,
+    tags_len: usize,
+) -> i32 {
+    let decoder_name = text(decoder, decoder_len);
+    let raw_tags = text(tags, tags_len);
+    let mut parsed = std::collections::BTreeMap::new();
+    for line in raw_tags.lines() {
+        if let Some((k, v)) = line.split_once('\t') {
+            let key = k.trim().to_lowercase();
+            if !key.is_empty() && !v.is_empty() {
+                parsed.insert(key, v.to_string());
+            }
+        }
+    }
+    with_rt(id, |r| match &r.hosted {
+        Some(h) => {
+            let mut h = h.borrow_mut();
+            let changed = h.decoder_name != decoder_name || h.tags != parsed;
+            h.decoder_name = decoder_name;
+            h.tags = parsed;
+            drop(h);
+            if changed {
+                r.engine.invalidate();
+            }
+            1
+        }
+        None => 0,
+    })
+    .unwrap_or(0)
+}
+
+/// Sets or clears (`w <= 0 || h <= 0 || argb_len == 0`) the current track's cover art (ARGB u32s).
+#[unsafe(no_mangle)]
+pub extern "C" fn wk_rt_host_player_album_art(
+    id: i32,
+    w: i32,
+    h: i32,
+    argb: *const u8,
+    argb_len: usize,
+) -> i32 {
+    let art = if w > 0 && h > 0 && argb_len > 0 {
+        let count = (w as usize).saturating_mul(h as usize);
+        let bytes = imports::read_bytes(argb, argb_len).unwrap_or_default();
+        if bytes.len() == count.saturating_mul(4) {
+            let pixels: Vec<u32> = bytes
+                .chunks_exact(4)
+                .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+                .collect();
+            Some(walkit::player::AlbumArt {
+                w,
+                h,
+                argb: std::rc::Rc::from(pixels),
+            })
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+    with_rt(id, |r| match &r.hosted {
+        Some(hs) => {
+            hs.borrow_mut().album_art = art;
+            r.engine.invalidate();
+            1
+        }
+        None => 0,
+    })
+    .unwrap_or(0)
+}
+
 /// What the page's player is heard as now: `spec_n` spectrum levels 0..1 (75 like Winamp's) at
 /// `spec`, `wave_n` samples -1..1 (576) at `wave`, the VU levels 0..255. Empty when nothing plays.
 #[unsafe(no_mangle)]

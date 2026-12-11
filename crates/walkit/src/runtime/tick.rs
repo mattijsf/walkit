@@ -381,6 +381,30 @@ impl SkinRuntime {
             self.dispatch_system("ontitlechange", &[Value::string(title)]);
             self.dirty = true;
         }
+        let art = self.player.album_art();
+        let art_changed = match (&self.last_album_art, &art) {
+            (None, None) => false,
+            (Some(a), Some(b)) => !a.same(b),
+            _ => true,
+        };
+        if art_changed {
+            let loaded = art.is_some();
+            self.last_album_art = art;
+            let targets: Vec<ObjId> = self
+                .objects
+                .iter()
+                .enumerate()
+                .filter_map(|(i, o)| matches!(o.kind, Kind::AlbumArt { .. }).then_some(i))
+                .collect();
+            for o in targets {
+                self.dispatch(
+                    super::Handle::Gui(o),
+                    "onalbumartloaded",
+                    &[Value::Int(i32::from(loaded))],
+                );
+            }
+            self.dirty = true;
+        }
         let eq_on = self.player.eq_enabled();
         if eq_on != self.last_eq_on {
             self.last_eq_on = eq_on;

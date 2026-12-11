@@ -548,3 +548,179 @@ fn mouse_wheel_and_key_events_dispatch_to_maki_scripts() {
     assert!(rt.key_char("x"));
     assert_eq!(rt.scripts[0].cells[9].value.as_string().as_ref(), "x");
 }
+
+#[test]
+fn album_art_renders_pixels_and_falls_back_to_notfound() {
+    use crate::draw::{DrawCmd, Rect};
+    use crate::player::AlbumArt;
+    use std::cell::RefCell;
+
+    struct ArtPlayer {
+        inner: FakePlayer,
+        art: Rc<RefCell<Option<AlbumArt>>>,
+    }
+    impl crate::player::Player for ArtPlayer {
+        fn status(&self) -> crate::player::Status {
+            self.inner.status()
+        }
+        fn position_ms(&self) -> i32 {
+            self.inner.position_ms()
+        }
+        fn length_ms(&self) -> i32 {
+            self.inner.length_ms()
+        }
+        fn title(&self) -> String {
+            self.inner.title()
+        }
+        fn bitrate_kbps(&self) -> i32 {
+            self.inner.bitrate_kbps()
+        }
+        fn sample_rate_khz(&self) -> i32 {
+            self.inner.sample_rate_khz()
+        }
+        fn channels(&self) -> i32 {
+            self.inner.channels()
+        }
+        fn volume(&self) -> i32 {
+            self.inner.volume()
+        }
+        fn set_volume(&mut self, v: i32) {
+            self.inner.set_volume(v);
+        }
+        fn shuffle(&self) -> bool {
+            self.inner.shuffle()
+        }
+        fn set_shuffle(&mut self, on: bool) {
+            self.inner.set_shuffle(on);
+        }
+        fn repeat(&self) -> bool {
+            self.inner.repeat()
+        }
+        fn set_repeat(&mut self, on: bool) {
+            self.inner.set_repeat(on);
+        }
+        fn crossfade(&self) -> bool {
+            self.inner.crossfade()
+        }
+        fn set_crossfade(&mut self, on: bool) {
+            self.inner.set_crossfade(on);
+        }
+        fn eq_enabled(&self) -> bool {
+            self.inner.eq_enabled()
+        }
+        fn set_eq_enabled(&mut self, on: bool) {
+            self.inner.set_eq_enabled(on);
+        }
+        fn eq_bands(&self) -> Vec<i32> {
+            self.inner.eq_bands()
+        }
+        fn eq_preamp(&self) -> i32 {
+            self.inner.eq_preamp()
+        }
+        fn set_eq_preamp(&mut self, v: i32) {
+            self.inner.set_eq_preamp(v);
+        }
+        fn pan(&self) -> i32 {
+            self.inner.pan()
+        }
+        fn set_pan(&mut self, v: i32) {
+            self.inner.set_pan(v);
+        }
+        fn play(&mut self) {
+            self.inner.play();
+        }
+        fn pause(&mut self) {
+            self.inner.pause();
+        }
+        fn stop(&mut self) {
+            self.inner.stop();
+        }
+        fn next(&mut self) {
+            self.inner.next();
+        }
+        fn previous(&mut self) {
+            self.inner.previous();
+        }
+        fn eject(&mut self) {
+            self.inner.eject();
+        }
+        fn seek_to(&mut self, ms: i32) {
+            self.inner.seek_to(ms);
+        }
+        fn set_eq_band(&mut self, band: i32, value: i32) {
+            self.inner.set_eq_band(band, value);
+        }
+        fn spectrum(&self) -> Vec<f32> {
+            self.inner.spectrum()
+        }
+        fn vu(&self) -> (i32, i32) {
+            self.inner.vu()
+        }
+        fn album_art(&self) -> Option<AlbumArt> {
+            self.art.borrow().clone()
+        }
+    }
+
+    let mut files = MemoryFiles::new();
+    files.insert(
+        "skin.xml",
+        &br#"<WinampAbstractionLayer version="0.8"><include file="player.xml"/></WinampAbstractionLayer>"#[..],
+    );
+    files.insert(
+        "player.xml",
+        concat!(
+            r#"<elements><bitmap id="nf" file="nf.png" w="40" h="40"/></elements>"#,
+            r#"<container id="main" name="Main" default_visible="1"><layout id="normal" w="120" h="120">"#,
+            r#"<AlbumArt id="art" x="10" y="10" w="100" h="100" notfoundImage="nf"/>"#,
+            r#"</layout></container>"#,
+        )
+        .as_bytes(),
+    );
+    let art_slot = Rc::new(RefCell::new(None));
+    let clock: Clock = Rc::new(|| 0);
+    let mut rt = SkinRuntime::new(
+        Box::new(files),
+        Box::new(PixelHost { pixels: Vec::new() }),
+        Box::new(ArtPlayer {
+            inner: FakePlayer::new(clock.clone()),
+            art: art_slot.clone(),
+        }),
+        SkinSetup::default(),
+        clock,
+    );
+    rt.load();
+    let art_id = rt.find_object(rt.main_layout().unwrap(), "art").unwrap();
+
+    // Without cover art: isInvalid is true, draws notfoundImage
+    assert_eq!(
+        call(&mut rt, Handle::Gui(art_id), "isinvalid", &[]).as_int(),
+        1
+    );
+    let cmds = rt.draw_main();
+    assert!(cmds
+        .iter()
+        .any(|c| matches!(c, DrawCmd::Image { bitmap, .. } if bitmap.file.as_ref() == "nf.png")));
+
+    // With 4x2 cover art: isInvalid is false, draws aspect-fitted stable Pixels (100x50 centered at y=35)
+    *art_slot.borrow_mut() = Some(AlbumArt {
+        w: 4,
+        h: 2,
+        argb: Rc::from(vec![0xFF11_2233u32; 8]),
+    });
+    assert!(rt.tick());
+    assert_eq!(
+        call(&mut rt, Handle::Gui(art_id), "isinvalid", &[]).as_int(),
+        0
+    );
+    let cmds = rt.draw_main();
+    assert!(cmds.iter().any(|c| matches!(
+        c,
+        DrawCmd::Pixels {
+            rect,
+            w: 4,
+            h: 2,
+            stable: true,
+            ..
+        } if *rect == Rect::new(10, 35, 100, 50)
+    )));
+}

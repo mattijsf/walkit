@@ -344,6 +344,7 @@ pub struct SkinRuntime {
     last_pan: i32,
     last_format: (i32, i32, i32),
     last_position: i32,
+    last_album_art: Option<crate::player::AlbumArt>,
     /// Every object of a window, in drawing order, from the last layout pass.
     pub(crate) all_objects: Vec<ObjId>,
     sliders: Vec<ObjId>,
@@ -553,6 +554,7 @@ impl SkinRuntime {
             last_pan,
             last_format,
             last_position,
+            last_album_art: None,
             all_objects: Vec::new(),
             sliders: Vec::new(),
             texts: Vec::new(),

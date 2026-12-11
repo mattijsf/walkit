@@ -101,6 +101,31 @@ impl SkinRuntime {
                 if rect.width <= 0 || rect.height <= 0 {
                     return;
                 }
+                if let Some(art) = self.player.album_art().filter(|a| {
+                    a.w > 0 && a.h > 0 && a.argb.len() == (a.w as usize) * (a.h as usize)
+                }) {
+                    let scale =
+                        (rect.width as f32 / art.w as f32).min(rect.height as f32 / art.h as f32);
+                    let dw = ((art.w as f32 * scale).round() as i32).clamp(1, rect.width);
+                    let dh = ((art.h as f32 * scale).round() as i32).clamp(1, rect.height);
+                    let dst = Rect::new(
+                        rect.left + (rect.width - dw) / 2,
+                        rect.top + (rect.height - dh) / 2,
+                        dw,
+                        dh,
+                    );
+                    out.push(DrawCmd::Clip(rect));
+                    out.push(DrawCmd::Pixels {
+                        rect: dst,
+                        w: art.w,
+                        h: art.h,
+                        argb: art.argb,
+                        alpha,
+                        stable: true,
+                    });
+                    out.push(DrawCmd::Unclip);
+                    return;
+                }
                 let Some(id) = not_found else { return };
                 let Some(bm) = self.bitmap(&id) else { return };
                 let Some((w, h)) = self.bitmap_size(&id) else {

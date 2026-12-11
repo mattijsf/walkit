@@ -43,9 +43,17 @@ impl SkinRuntime {
                 _ => None,
             },
             Kind::AlbumArt { .. } => match name {
-                "isinvalid" => Some(Value::Bool(true)),
+                "isinvalid" => Some(Value::Bool(self.player.album_art().is_none())),
                 "isloading" => Some(Value::Bool(false)),
-                "refresh" => Some(Value::Null),
+                "refresh" => {
+                    let ok = self.player.album_art().is_some();
+                    self.dispatch(
+                        Handle::Gui(o),
+                        "onalbumartloaded",
+                        &[Value::Int(i32::from(ok))],
+                    );
+                    Some(Value::Null)
+                }
                 _ => None,
             },
             Kind::AnimatedLayer(..) => self.anim_maki_call(o, name, args).or(match name {

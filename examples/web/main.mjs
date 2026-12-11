@@ -183,11 +183,87 @@ for (const box of drawer.querySelectorAll("input[data-kind]")) {
   });
 }
 
+function makeDemoAlbumArt() {
+  const size = 111;
+  const c = document.createElement("canvas");
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext("2d");
+  const bg = ctx.createLinearGradient(0, 0, size, size);
+  bg.addColorStop(0, "#1c2434");
+  bg.addColorStop(1, "#0d1118");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, size, size);
+  // vinyl disc
+  ctx.fillStyle = "#12151c";
+  ctx.beginPath();
+  ctx.arc(55.5, 55.5, 44, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.12)";
+  ctx.lineWidth = 1;
+  for (const r of [42, 36, 30, 24]) {
+    ctx.beginPath();
+    ctx.arc(55.5, 55.5, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  // center label
+  const lbl = ctx.createLinearGradient(36, 36, 75, 75);
+  lbl.addColorStop(0, "#f5a623");
+  lbl.addColorStop(1, "#d95f16");
+  ctx.fillStyle = lbl;
+  ctx.beginPath();
+  ctx.arc(55.5, 55.5, 17, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#11141a";
+  ctx.beginPath();
+  ctx.arc(55.5, 55.5, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.75)";
+  ctx.font = "700 9px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("WALKIT", 55.5, 105);
+  const img = ctx.getImageData(0, 0, size, size);
+  return { width: size, height: size, rgba: img.data };
+}
+
 // The page's player: a fixed playlist and a clock. The engine only shows what it is told.
 const tracks = [
-  { title: "walkit - Example track", lengthMs: 215000 },
-  { title: "walkit - Another track", lengthMs: 184000 },
+  {
+    title: "walkit - Example track",
+    lengthMs: 215000,
+    kbps: 192,
+    khz: 44,
+    channels: 2,
+    decoderName: "walkit Demo Audio Decoder",
+    tags: {
+      title: "Example track",
+      artist: "walkit",
+      album: "Skin Engine Demo",
+      year: "2026",
+      genre: "Demo",
+      track: "1",
+    },
+    art: makeDemoAlbumArt(),
+  },
+  {
+    title: "walkit - Another track",
+    lengthMs: 184000,
+    kbps: 320,
+    khz: 44,
+    channels: 2,
+    decoderName: "walkit Demo Audio Decoder",
+    tags: {
+      title: "Another track",
+      artist: "walkit",
+      album: "Skin Engine Demo",
+      year: "2026",
+      genre: "Demo",
+      track: "2",
+    },
+    art: null,
+  },
 ];
+let lastArtIndex = -1;
 const player = {
   status: "stopped",
   index: 0,
@@ -397,6 +473,7 @@ async function open(load, label = "skin") {
     overlays.clear();
     stage.style.cursor = "";
     skin = next;
+    lastArtIndex = -1;
     currentSkin = { file, label };
     skin.rt.setPlaylist(tracks);
     // Keep windows that resized themselves during startup (e.g. Big Bento) inside the stage.
@@ -806,11 +883,21 @@ function paintHostSurfaces(now, palette) {
 
 function frame(now) {
   if (skin) {
+    const track = tracks[player.index];
+    if (lastArtIndex !== player.index) {
+      lastArtIndex = player.index;
+      skin.rt.setAlbumArt(track.art ?? null);
+    }
     skin.rt.setPlayerState({
       status: player.status,
-      positionMs: Math.min(positionMs(now), tracks[player.index].lengthMs),
-      lengthMs: tracks[player.index].lengthMs,
-      title: tracks[player.index].title,
+      positionMs: Math.min(positionMs(now), track.lengthMs),
+      lengthMs: track.lengthMs,
+      title: track.title,
+      decoderName: track.decoderName,
+      tags: track.tags,
+      kbps: track.kbps,
+      khz: track.khz,
+      channels: track.channels,
       trackIndex: player.index,
       volume: player.volume,
       pan: player.pan,

@@ -3,8 +3,30 @@
 //! The player as a modern skin sees it, and a player that plays nothing.
 
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
 use crate::host::Clock;
+
+/// Decoded track cover art (ARGB pixels, rows top first) for `<AlbumArt>` layers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AlbumArt {
+    /// Width in pixels.
+    pub w: i32,
+    /// Height in pixels.
+    pub h: i32,
+    /// `w * h` ARGB pixels (`0xAARRGGBB`), rows top first.
+    pub argb: Rc<[u32]>,
+}
+
+impl AlbumArt {
+    /// Whether `other` holds the same cover image (O(1) when sharing the same `Rc`).
+    #[must_use]
+    pub fn same(&self, other: &Self) -> bool {
+        self.w == other.w
+            && self.h == other.h
+            && (Rc::ptr_eq(&self.argb, &other.argb) || self.argb == other.argb)
+    }
+}
 
 /// One playlist entry.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -67,6 +89,10 @@ pub trait Player {
     /// The input plug-in's name for the current file, as Winamp's `getDecoderName` reports it; empty when unknown.
     fn decoder_name(&self) -> String {
         String::new()
+    }
+    /// The current track's cover art, if any, for `<AlbumArt>` layers.
+    fn album_art(&self) -> Option<AlbumArt> {
+        None
     }
     /// The volume, 0..255.
     fn volume(&self) -> i32;
@@ -170,6 +196,10 @@ pub struct FakePlayer {
     pub title: String,
     /// What `getDecoderName` answers.
     pub decoder_name: String,
+    /// Tags answered by `getPlayItemMetaDataString` (lowercase keys).
+    pub tags: BTreeMap<String, String>,
+    /// Cover art shown by `<AlbumArt>` layers, if any.
+    pub album_art: Option<AlbumArt>,
     /// The bitrate.
     pub bitrate_kbps: i32,
     /// The sample rate.
@@ -203,6 +233,8 @@ impl FakePlayer {
             length_ms: 215_000,
             title: "Andamp - Modern skin demo".to_string(),
             decoder_name: String::new(),
+            tags: BTreeMap::new(),
+            album_art: None,
             bitrate_kbps: 192,
             sample_rate_khz: 44,
             channels: 2,
@@ -281,6 +313,12 @@ impl Player for FakePlayer {
 
     fn decoder_name(&self) -> String {
         self.decoder_name.clone()
+    }
+    fn tags(&self) -> BTreeMap<String, String> {
+        self.tags.clone()
+    }
+    fn album_art(&self) -> Option<AlbumArt> {
+        self.album_art.clone()
     }
 
     fn volume(&self) -> i32 {

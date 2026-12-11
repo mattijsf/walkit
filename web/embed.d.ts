@@ -56,6 +56,10 @@ export interface PlayerState {
   positionMs?: number;
   lengthMs?: number;
   title?: string;
+  /** The decoder/input name reported by `System.getDecoderName()`. */
+  decoderName?: string;
+  /** Track tags (`artist`, `album`, `title`, `year`, `genre`, ...) for `System.getPlayItemMetaDataString()`. */
+  tags?: Record<string, string>;
   /** The playlist entry playing, from 0. */
   trackIndex?: number;
   kbps?: number;
@@ -79,6 +83,8 @@ export interface Runtime {
   setFree(on: boolean, width?: number, height?: number): void;
   setPlayerState(state: PlayerState): void;
   setPlaylist(tracks: { title: string; lengthMs: number }[]): void;
+  /** Sets the current track's cover art for `<AlbumArt>` layers, or null to show the skin's fallback. */
+  setAlbumArt(art: { width: number; height: number; argb?: Uint32Array; rgba?: Uint8ClampedArray | Uint8Array } | null): void;
   setVis(vis?: { spectrum?: Float32Array; waveform?: Float32Array; vu?: [number, number] }): void;
   pointerDown(x: number, y: number, seq?: number): void;
   pointerMove(x: number, y: number): void;

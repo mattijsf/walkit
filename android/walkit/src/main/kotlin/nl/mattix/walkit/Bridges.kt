@@ -185,6 +185,19 @@ internal class PlayerBridge(
 
     fun decoderName(): String = player.decoderName
 
+    /** `[width, height, ...argb]` when the track has cover art, or empty when none. */
+    fun albumArt(): IntArray {
+        val art = player.albumArt ?: return IntArray(0)
+        if (art.width <= 0 || art.height <= 0 || art.argb.size != art.width * art.height) {
+            return IntArray(0)
+        }
+        val out = IntArray(2 + art.argb.size)
+        out[0] = art.width
+        out[1] = art.height
+        art.argb.copyInto(out, 2)
+        return out
+    }
+
     fun volume(): Int = player.volume
 
     fun setVolume(v: Int) {

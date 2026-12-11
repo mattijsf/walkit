@@ -634,11 +634,26 @@ export class Runtime {
   /**
    * Tells a runtime on the page's player (`Walkit.hostedRuntime`) what the player is doing.
    * Give any of: `status` ("stopped", "playing", "paused"), `positionMs`, `lengthMs`, `title`,
-   * `trackIndex` (from 0), `kbps`, `khz`, `channels`, `volume` (0..255), `pan` (-127..127),
-   * `shuffle`, `repeat`, `eqOn`, `preamp` (0..255), `bands` (ten, 0..255); the rest stays.
+   * `decoderName`, `tags` (`{ artist, album, ... }`), `trackIndex` (from 0), `kbps`, `khz`,
+   * `channels`, `volume` (0..255), `pan` (-127..127), `shuffle`, `repeat`, `eqOn`, `preamp`
+   * (0..255), `bands` (ten, 0..255); the rest stays.
    */
   setPlayerState(changes) {
     const s = (this.playerSeen = { ...PLAYER_DEFAULTS, ...this.playerSeen, ...changes });
+    if ("decoderName" in changes || "tags" in changes) {
+      const decoder = s.decoderName ?? "";
+      const tagLines = Object.entries(s.tags ?? {})
+        .filter(([, v]) => v !== undefined && v !== null && v !== "")
+        .map(([k, v]) => `${String(k).replace(/[\t\n]/g, " ")}\t${String(v).replace(/[\t\n]/g, " ")}`)
+        .join("\n");
+      const metaKey = `${decoder}\0${tagLines}`;
+      if (metaKey !== this.lastMetaKey) {
+        this.lastMetaKey = metaKey;
+        this.w.withString(decoder, (dp, dn) =>
+          this.w.withString(tagLines, (kp, kn) => this.w.x.wk_rt_host_player_meta(this.id, dp, dn, kp, kn)),
+        );
+      }
+    }
     const ints = new Int32Array(23);
     ints.set([STATUS[s.status] ?? s.status, s.positionMs, s.lengthMs, s.kbps, s.khz, s.channels, s.volume, s.pan, +!!s.shuffle, +!!s.repeat, +!!s.eqOn, s.preamp]);
     ints.set(s.bands.slice(0, 10), 12);
@@ -648,6 +663,39 @@ export class Runtime {
       this.w.withString(s.title, (tp, tn) => this.w.x.wk_rt_host_player_state(this.id, ip, 23, tp, tn));
     } finally {
       this.w.free(ip, il);
+    }
+  }
+
+  /**
+   * Sets the current track's cover art for `<AlbumArt>` layers, or clears it (`null`) to show
+   * the skin's fallback image. Accepts `{ width, height, argb: Uint32Array }` or
+   * `{ width, height, rgba: Uint8ClampedArray | Uint8Array }` (such as a Canvas `ImageData`).
+   */
+  setAlbumArt(art) {
+    if (!art || !art.width || !art.height) {
+      this.w.x.wk_rt_host_player_album_art(this.id, 0, 0, 0, 0);
+      return;
+    }
+    let argb = art.argb;
+    if (!argb && art.rgba) {
+      const rgba = art.rgba;
+      const n = art.width * art.height;
+      argb = new Uint32Array(n);
+      for (let i = 0; i < n; i++) {
+        const o = i * 4;
+        argb[i] = ((rgba[o + 3] << 24) | (rgba[o] << 16) | (rgba[o + 1] << 8) | rgba[o + 2]) >>> 0;
+      }
+    }
+    if (!argb || argb.length !== art.width * art.height) {
+      this.w.x.wk_rt_host_player_album_art(this.id, 0, 0, 0, 0);
+      return;
+    }
+    const bytes = new Uint8Array(argb.buffer, argb.byteOffset, argb.byteLength);
+    const [p, n] = this.w.put(bytes);
+    try {
+      this.w.x.wk_rt_host_player_album_art(this.id, art.width, art.height, p, n);
+    } finally {
+      this.w.free(p, n);
     }
   }
 

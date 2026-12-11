@@ -5,9 +5,10 @@
 //! (`host_player`), which plays the sound itself (webamp's audio graph, say).
 
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use walkit::player::{Player, Status, Track};
+use walkit::player::{AlbumArt, Player, Status, Track};
 
 use crate::imports;
 
@@ -18,6 +19,9 @@ pub struct HostState {
     pub position_ms: i32,
     pub length_ms: i32,
     pub title: String,
+    pub decoder_name: String,
+    pub tags: BTreeMap<String, String>,
+    pub album_art: Option<AlbumArt>,
     pub kbps: i32,
     pub khz: i32,
     pub channels: i32,
@@ -44,6 +48,9 @@ impl Default for HostState {
             position_ms: 0,
             length_ms: 0,
             title: String::new(),
+            decoder_name: String::new(),
+            tags: BTreeMap::new(),
+            album_art: None,
             kbps: 0,
             khz: 0,
             channels: 2,
@@ -120,6 +127,15 @@ impl Player for HostPlayer {
     }
     fn channels(&self) -> i32 {
         self.0.borrow().channels
+    }
+    fn tags(&self) -> BTreeMap<String, String> {
+        self.0.borrow().tags.clone()
+    }
+    fn decoder_name(&self) -> String {
+        self.0.borrow().decoder_name.clone()
+    }
+    fn album_art(&self) -> Option<AlbumArt> {
+        self.0.borrow().album_art.clone()
     }
     fn volume(&self) -> i32 {
         self.0.borrow().volume

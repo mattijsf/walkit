@@ -19,7 +19,7 @@ use std::rc::Rc;
 
 use jni::objects::JValue;
 use jni::{jni_sig, jni_str};
-use walkit::player::{Player, Status, Track};
+use walkit::player::{AlbumArt, Player, Status, Track};
 
 use crate::bridge::{floats_of, ints_of, string_of, strings_of, Bridge};
 
@@ -43,6 +43,13 @@ const PLAYLIST_LOW: usize = 15;
 const PLAYLIST_HIGH: usize = 16;
 const EQ_BANDS: usize = 17;
 
+#[derive(Default)]
+enum CachedArt {
+    #[default]
+    Unread,
+    Loaded(Option<AlbumArt>),
+}
+
 /// What a native call has read of the player so far; cleared as the next call starts.
 #[derive(Default)]
 pub struct PlayerCache {
@@ -52,6 +59,7 @@ pub struct PlayerCache {
     spectrum: RefCell<Option<Vec<f32>>>,
     waveform: RefCell<Option<Vec<f32>>>,
     vu: RefCell<Option<(i32, i32)>>,
+    album_art: RefCell<CachedArt>,
 }
 
 impl PlayerCache {
@@ -63,6 +71,7 @@ impl PlayerCache {
         self.spectrum.borrow_mut().take();
         self.waveform.borrow_mut().take();
         self.vu.borrow_mut().take();
+        *self.album_art.borrow_mut() = CachedArt::Unread;
     }
 }
 
@@ -231,6 +240,34 @@ impl Player for JniPlayer {
 
     fn decoder_name(&self) -> String {
         self.string(jni_str!("decoderName"))
+    }
+
+    fn album_art(&self) -> Option<AlbumArt> {
+        let mut slot = self.cache.album_art.borrow_mut();
+        if let CachedArt::Loaded(art) = &*slot {
+            return art.clone();
+        }
+        let art = (|| {
+            let raw = self.ints(jni_str!("albumArt"));
+            if raw.len() < 2 {
+                return None;
+            }
+            let (w, h) = (raw[0], raw[1]);
+            let count = usize::try_from(w)
+                .ok()
+                .and_then(|w| usize::try_from(h).ok().and_then(|h| w.checked_mul(h)))?;
+            if w <= 0 || h <= 0 || raw.len() != 2 + count {
+                return None;
+            }
+            let argb: Vec<u32> = raw[2..].iter().map(|&p| p as u32).collect();
+            Some(AlbumArt {
+                w,
+                h,
+                argb: Rc::from(argb),
+            })
+        })();
+        *slot = CachedArt::Loaded(art.clone());
+        art
     }
 
     fn volume(&self) -> i32 {

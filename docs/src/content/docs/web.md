@@ -36,8 +36,9 @@ const skin = await walkit.openSkin(skinBytes, { base, wasabi }); // or a URL; se
 skin.rt.setFree(true, innerWidth, innerHeight); // windows apart, docked as on Winamp's desktop
 
 function frame(now) {
-  skin.rt.setPlayerState({ status: "playing", positionMs, lengthMs, title, volume });
+  skin.rt.setPlayerState({ status: "playing", positionMs, lengthMs, title, decoderName, tags, volume });
   skin.rt.setPlaylist(tracks);                  // [{ title, lengthMs }], when it changes
+  skin.rt.setAlbumArt(art);                     // { width, height, rgba | argb } or null, when track changes
   skin.rt.setVis({ spectrum, waveform, vu });   // 75 levels, 576 samples, [left, right]
   if (skin.tick(now)) {
     for (const w of skin.windows()) skin.paint(canvasFor(w), w, devicePixelRatio);

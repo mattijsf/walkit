@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package nl.mattix.walkit
 
+/** Decoded track cover art (ARGB pixels, rows top first) for `<AlbumArt>` layers. */
+public class AlbumArt(
+    public val width: Int,
+    public val height: Int,
+    public val argb: IntArray,
+)
+
 /** One playlist entry. */
 public data class Track(
     val title: String,
@@ -25,6 +32,9 @@ public interface Player {
 
     /** The input plug-in's name for the current file, as Winamp's `getDecoderName` reports it; empty when unknown. */
     public val decoderName: String get() = ""
+
+    /** The current track's cover art, if any, for `<AlbumArt>` layers. */
+    public val albumArt: AlbumArt? get() = null
     public var volume: Int
     public var shuffle: Boolean
     public var repeat: Boolean
@@ -123,6 +133,7 @@ public class FakePlayer : Player {
     override var lengthMs: Int = 215_000
     override var title: String = "Andamp - Modern skin demo"
     override var decoderName: String = ""
+    override var albumArt: AlbumArt? = null
     override var bitrateKbps: Int = 192
     override var sampleRateKhz: Int = 44
     override var channels: Int = 2
