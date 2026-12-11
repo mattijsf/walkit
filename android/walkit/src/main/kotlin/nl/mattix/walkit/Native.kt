@@ -245,6 +245,20 @@ internal object Native {
         id: Int,
     ): ByteArray
 
+    @JvmStatic
+    external fun rtWindowContents(
+        h: Long,
+        id: Int,
+    ): ByteArray
+
+    @JvmStatic
+    external fun rtSkinColor(
+        h: Long,
+        name: String,
+    ): Int
+
+    @JvmStatic external fun rtClassicGenexColors(h: Long): IntArray
+
     @JvmStatic external fun rtVisualizerWindowClosed(h: Long)
 
     @JvmStatic external fun rtEdgePlacements(h: Long): Int

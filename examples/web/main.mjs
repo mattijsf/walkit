@@ -236,6 +236,7 @@ let missingWasabiTags = new Set();
 let opening = 0;
 let down = false;
 const canvases = new Map(); // window id -> canvas
+const overlays = new Map(); // `${winId}:${slotIdx}` -> { el, key, kind, canvas }
 const MODERN_CURSORS = ["", "ew-resize", "ns-resize", "nwse-resize", "nesw-resize"];
 
 function updateWasabiUi() {
@@ -361,6 +362,8 @@ async function open(load, label = "skin") {
     skin?.free();
     for (const canvas of canvases.values()) canvas.remove();
     canvases.clear();
+    for (const entry of overlays.values()) entry.el.remove();
+    overlays.clear();
     stage.style.cursor = "";
     skin = next;
     currentSkin = { file, label };
@@ -403,6 +406,218 @@ function canvasFor(window) {
   return canvas;
 }
 
+function hexColor(rgb) {
+  return `#${(rgb & 0xffffff).toString(16).padStart(6, "0")}`;
+}
+
+function slotPalette(rt, classic) {
+  if (classic) {
+    const g = rt.classicGenexColors();
+    if (g.length >= 19) {
+      return {
+        bg: hexColor(g[0]),
+        fg: hexColor(g[1]),
+        wndBg: hexColor(g[2]),
+        wndFg: hexColor(g[4]),
+        selBg: hexColor(g[6]),
+        selFg: hexColor(g[18]),
+      };
+    }
+  }
+  const pick = (...names) => {
+    for (const n of names) {
+      const c = rt.skinColor(n);
+      if (c !== null) return hexColor(c);
+    }
+    return null;
+  };
+  return {
+    bg: pick("wasabi.list.background", "wasabi.window.background") ?? "#14161a",
+    fg: pick("wasabi.list.text", "wasabi.window.text") ?? "#e0e4ec",
+    wndBg: pick("wasabi.window.background", "wasabi.list.background") ?? "#1b1e24",
+    wndFg: pick("wasabi.window.text", "wasabi.list.text") ?? "#d5dae4",
+    selBg: pick("wasabi.list.text.selected.background", "wasabi.list.item.selected") ?? "#3b5998",
+    selFg: pick("wasabi.list.text.selected", "wasabi.list.item.selected.fg") ?? "#ffffff",
+  };
+}
+
+function fmtTime(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function buildOverlay(slot, winId) {
+  const el = document.createElement("div");
+  el.className = `host-slot host-${slot.kind || "custom"}`;
+  el.dataset.winId = String(winId);
+  let canvas = null;
+  if (slot.kind === "ml") {
+    el.classList.add("host-ml");
+    const head = document.createElement("div");
+    head.className = "host-ml-head";
+    head.textContent = "Media Library (host content)";
+    const body = document.createElement("div");
+    body.className = "host-ml-body";
+    const nav = document.createElement("div");
+    nav.className = "host-ml-nav";
+    for (const item of ["Local Media", "Audio", "Recently Played", "Playlists"]) {
+      const d = document.createElement("div");
+      d.textContent = item;
+      nav.append(d);
+    }
+    const list = document.createElement("div");
+    list.className = "host-ml-list";
+    tracks.forEach((t, idx) => {
+      const row = document.createElement("div");
+      row.className = "host-ml-row";
+      row.dataset.index = String(idx);
+      const title = document.createElement("span");
+      title.textContent = t.title;
+      const dur = document.createElement("span");
+      dur.textContent = fmtTime(t.lengthMs);
+      row.append(title, dur);
+      row.addEventListener("click", () => {
+        command("play_track", idx);
+        emit("player", `ml play_track ${idx}`);
+      });
+      list.append(row);
+    });
+    body.append(nav, list);
+    el.append(head, body);
+  } else if (slot.kind === "thinger") {
+    el.classList.add("host-thinger");
+    const items = [
+      ["PL", () => toggleWindow("pledit", "guid:pl", "", "pl")],
+      ["EQ", () => toggleWindow("equalizer", "guid:eq", "", "eq")],
+      ["ML", () => toggleWindow("ml", "guid:ml", "Media Library", "ml")],
+      ["VID", () => toggleWindow("video", "guid:video", "Video", "video")],
+      ["VIS", () => toggleWindow("avs", "guid:avs", "Visualization", "avs")],
+    ];
+    for (const [label, action] of items) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.addEventListener("click", action);
+      el.append(b);
+    }
+  } else if (slot.kind === "video" || slot.kind === "avs") {
+    el.classList.add("host-surface");
+    canvas = document.createElement("canvas");
+    el.append(canvas);
+  } else {
+    el.classList.add("host-surface");
+    const label = document.createElement("div");
+    label.className = "host-label";
+    label.textContent = slot.kind ? `${slot.kind} (host content)` : (slot.guid || "host content");
+    el.append(label);
+  }
+  return { el, key: `${slot.kind}:${slot.tag}:${slot.guid}`, kind: slot.kind, canvas };
+}
+
+function toggleWindow(container, guid, title = "", kind = "") {
+  if (!skin) return;
+  const open = skin.windows().find(
+    (w) =>
+      w.container === container ||
+      (kind && skin.rt.windowContents(w.id).some((s) => s.kind === kind)),
+  );
+  if (open) {
+    skin.rt.closeWindowById(open.id);
+    return;
+  }
+  if (!skin.rt.openWindow(container) && guid) {
+    skin.rt.openDynamicWindow("", guid, title);
+  }
+}
+
+let lastPalette = null;
+
+function syncWindowOverlays(w, palette, active) {
+  const slots = skin.rt.windowContents(w.id);
+  slots.forEach((slot, idx) => {
+    const id = `${w.id}:${idx}`;
+    const sig = `${slot.kind}:${slot.tag}:${slot.guid}`;
+    let entry = overlays.get(id);
+    if (!entry || entry.key !== sig) {
+      entry?.el.remove();
+      entry = buildOverlay(slot, w.id);
+      overlays.set(id, entry);
+    }
+    const { el } = entry;
+    Object.assign(el.style, {
+      left: `${slot.left}px`,
+      top: `${slot.top}px`,
+      width: `${slot.width}px`,
+      height: `${slot.height}px`,
+    });
+    if (slot.kind === "ml") {
+      el.style.background = palette.bg;
+      el.style.color = palette.fg;
+      const navFirst = el.querySelector(".host-ml-nav div");
+      if (navFirst) {
+        navFirst.style.background = palette.selBg;
+        navFirst.style.color = palette.selFg;
+      }
+      el.querySelectorAll(".host-ml-row").forEach((row) => {
+        const selected = Number(row.dataset.index) === player.index;
+        row.style.background = selected ? palette.selBg : "transparent";
+        row.style.color = selected ? palette.selFg : palette.fg;
+      });
+    } else if (slot.kind === "thinger") {
+      el.style.background = palette.wndBg;
+      el.style.color = palette.wndFg;
+    } else if (slot.kind === "video" || slot.kind === "avs") {
+      el.style.background = "#090a0d";
+      el.style.color = palette.fg;
+    } else {
+      el.style.background = palette.wndBg;
+      el.style.color = palette.wndFg;
+    }
+    stage.append(el);
+    active.add(id);
+  });
+}
+
+function paintHostSurfaces(now, palette) {
+  for (const entry of overlays.values()) {
+    if (!entry.canvas) continue;
+    const c = entry.canvas;
+    const w = Math.max(1, Math.round(entry.el.clientWidth));
+    const h = Math.max(1, Math.round(entry.el.clientHeight));
+    if (c.width !== w) c.width = w;
+    if (c.height !== h) c.height = h;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#090a0d";
+    ctx.fillRect(0, 0, w, h);
+    const playing = player.status === "playing";
+    const t = now / 1000;
+    if (entry.kind === "avs") {
+      const bars = Math.max(8, Math.min(32, Math.floor(w / 8)));
+      const bw = w / bars;
+      ctx.fillStyle = palette.selBg;
+      for (let i = 0; i < bars; i++) {
+        const amp = playing ? 0.15 + 0.75 * Math.abs(Math.sin(t * 3 + i * 0.45)) : 0.06;
+        const bh = Math.max(2, Math.round(amp * (h - 14)));
+        ctx.fillRect(Math.round(i * bw) + 1, h - bh, Math.max(2, Math.floor(bw) - 2), bh);
+      }
+    } else {
+      const cx = w / 2;
+      const cy = h / 2;
+      const r = Math.max(8, Math.min(w, h) * 0.24);
+      ctx.strokeStyle = palette.selBg;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = playing ? palette.fg : "#6f747a";
+      ctx.font = "11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(playing ? "Video surface" : "Video (paused)", cx, cy);
+    }
+  }
+}
+
 function frame(now) {
   if (skin) {
     skin.rt.setPlayerState({
@@ -422,9 +637,12 @@ function frame(now) {
     if (player.status === "playing") skin.rt.setVis(fakeVis(now));
     if (skin.tick(now)) {
       const shown = new Set();
+      const activeSlots = new Set();
       const wins = skin.windows();
+      lastPalette = slotPalette(skin.rt, skin.classic);
       for (const w of wins) {
         skin.paint(canvasFor(w), w, devicePixelRatio);
+        syncWindowOverlays(w, lastPalette, activeSlots);
         shown.add(w.id);
       }
       for (const [id, canvas] of canvases) {
@@ -433,12 +651,19 @@ function frame(now) {
           canvases.delete(id);
         }
       }
+      for (const [id, entry] of overlays) {
+        if (!activeSlots.has(id)) {
+          entry.el.remove();
+          overlays.delete(id);
+        }
+      }
       const summary = wins.map((w) => `${w.container}:${w.layout} (${w.rect.width}x${w.rect.height})`).join(" · ");
       if (summary !== lastWindowsSummary) {
         lastWindowsSummary = summary;
         windowsInfo.textContent = summary;
       }
     }
+    if (overlays.size > 0 && lastPalette) paintHostSurfaces(now, lastPalette);
   }
   requestAnimationFrame(frame);
 }
@@ -470,6 +695,12 @@ function at(event) {
 }
 stage.addEventListener("pointerdown", (e) => {
   if (!skin || e.button !== 0) return;
+  const hostSlot = e.target instanceof Element ? e.target.closest(".host-slot") : null;
+  if (hostSlot) {
+    const winId = Number(hostSlot.dataset.winId);
+    if (winId) skin.rt.focusWindow(winId);
+    return;
+  }
   down = true;
   stage.setPointerCapture(e.pointerId);
   const [x, y] = at(e);

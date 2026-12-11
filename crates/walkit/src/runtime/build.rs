@@ -1198,6 +1198,9 @@ impl SkinRuntime {
         if self.scripts_started {
             if let Some(l) = self.containers[c].current {
                 self.dispatch(Handle::Gui(l), "onstartup", &[]);
+                if let Some(comp) = &canonical_component {
+                    self.bind_all_holders(l, comp);
+                }
             }
         }
         Some(c)

@@ -436,6 +436,30 @@ public class SkinRuntime(
         return WindowContent(rect, tag, guid, kind)
     }
 
+    /** All visible host content slots inside window [id] (in draw order). */
+    public fun windowContents(id: WindowId): List<WindowContent> {
+        val bytes = Native.rtWindowContents(h(), id.raw)
+        if (bytes.isEmpty()) return emptyList()
+        val r = PackedReader(bytes)
+        val n = r.i32()
+        return List(n) {
+            val rect = Rect(r.i32(), r.i32(), r.i32(), r.i32())
+            val tag = r.inlineString()
+            val guid = r.inlineString()
+            val kind = r.inlineString()
+            WindowContent(rect, tag, guid, kind)
+        }
+    }
+
+    /** A named `<color>` element from the skin, tinted by the active color theme, or null. */
+    public fun skinColor(name: String): Rgb? {
+        val c = Native.rtSkinColor(h(), name)
+        return if (c < 0) null else Rgb(c)
+    }
+
+    /** The 24 `genex.bmp` palette colors for classic ML and gen windows (`wa_dlg.h` order). */
+    public fun classicGenexColors(): List<Rgb> = Native.rtClassicGenexColors(h()).map(::Rgb)
+
     /**
      * The app closed its visualizer window, which stands in for the skin's visualizer and video
      * windows: each of those a script had it open goes back into the skin, as the skin's

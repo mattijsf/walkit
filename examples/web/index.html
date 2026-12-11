@@ -18,6 +18,21 @@
       #debug[aria-expanded="true"] { background: #3c4043; color: #e8eaed; border-color: #8ab4f8; }
       #stage { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; }
       #stage canvas { position: absolute; image-rendering: pixelated; }
+      .host-slot { position: absolute; box-sizing: border-box; overflow: hidden; font: 11px/1.35 system-ui, sans-serif; user-select: none; }
+      .host-ml { display: flex; flex-direction: column; }
+      .host-ml-head { padding: 3px 6px; font-weight: 600; font-size: 10px; letter-spacing: 0.03em; text-transform: uppercase; border-bottom: 1px solid currentColor; opacity: 0.85; }
+      .host-ml-body { display: flex; flex: 1; min-height: 0; }
+      .host-ml-nav { width: 32%; min-width: 78px; max-width: 130px; padding: 4px; border-right: 1px solid color-mix(in srgb, currentColor 22%, transparent); overflow: auto; }
+      .host-ml-nav div { padding: 2px 4px; border-radius: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .host-ml-list { flex: 1; min-width: 0; overflow: auto; }
+      .host-ml-row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 6px; cursor: pointer; white-space: nowrap; }
+      .host-ml-row span:first-child { overflow: hidden; text-overflow: ellipsis; }
+      .host-thinger { display: flex; align-items: center; gap: 4px; padding: 2px 4px; overflow-x: auto; }
+      .host-thinger button { flex: 0 0 auto; height: 24px; padding: 0 7px; border-radius: 2px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); background: transparent; color: inherit; font: 600 10px/1 system-ui, sans-serif; cursor: pointer; }
+      .host-thinger button:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
+      .host-surface { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 4px; }
+      .host-surface canvas { position: static !important; width: 100%; height: 100%; display: block; }
+      .host-label { font-size: 10px; opacity: 0.7; text-align: center; padding: 4px; }
       #hint { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0.6; pointer-events: none; }
       #notice { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; gap: 10px; align-items: center; max-width: min(680px, calc(100% - 24px)); padding: 8px 12px; border-radius: 6px; background: #2b2c2fe8; border: 1px solid #5f6368; font-size: 13px; box-shadow: 0 4px 14px #0006; }
       #notice[hidden] { display: none; }

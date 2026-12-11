@@ -657,6 +657,12 @@ impl SkinRuntime {
         self.current_gamma_set.as_deref()
     }
 
+    /// A named color from the skin's `<color>` elements (such as `wasabi.list.background` or
+    /// `wasabi.list.text`), tinted by the active color theme, or `None` when not defined.
+    pub fn skin_color(&mut self, id: &str) -> Option<crate::draw::Rgb> {
+        self.color(id)
+    }
+
     /// Wears the color theme named `name`, matched ignoring case; an unknown name changes nothing.
     pub fn select_color_theme(&mut self, name: &str) {
         let Some(m) = self

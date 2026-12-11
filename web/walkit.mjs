@@ -452,6 +452,28 @@ export class Runtime {
     return { left: +left, top: +top, width: +width, height: +height, tag, guid, kind };
   }
 
+  /** All visible host content slots inside window `window` (in draw order). */
+  windowContents(window) {
+    if (!this.w.x.wk_rt_window_contents(this.id, window)) return [];
+    return this.w.result().split("\n").map((line) => {
+      const [left, top, width, height, tag, guid, kind] = line.split("\t");
+      return { left: +left, top: +top, width: +width, height: +height, tag, guid, kind };
+    });
+  }
+
+  /** A named `<color>` element from the skin (`0xRRGGBB`), tinted by the active color theme, or null. */
+  skinColor(name) {
+    const c = this.w.withString(name, (p, n) => this.w.x.wk_rt_skin_color(this.id, p, n));
+    return c < 0 ? null : c;
+  }
+
+  /** The 24 `genex.bmp` palette colors (`0xRRGGBB`) for classic ML and gen windows (`wa_dlg.h` order). */
+  classicGenexColors() {
+    if (!this.w.x.wk_rt_classic_genex_colors(this.id)) return [];
+    const b = this.w.resultBytes();
+    return Array.from(new Uint32Array(b.buffer, b.byteOffset, b.byteLength >> 2));
+  }
+
   /** The window that has the focus, or null. */
   focusedWindow() {
     const w = this.w.x.wk_rt_focused_window(this.id);

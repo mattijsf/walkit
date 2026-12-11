@@ -2,6 +2,10 @@
 package nl.mattix.walkit
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** On a plain JVM the engine comes from the test fixtures' host build: a skin loads and draws. */
@@ -80,6 +84,60 @@ class HostLibraryTest {
             rt.setPointerModifiers(ctrl = true, shift = false)
             rt.setClassicRowMarks(RowMarks(listOf(RowMark(listOf("#.#", ".#."), "A"), RowMark(text = "B")), listOf(0, null, 1)))
             rt.setClassicRowMarks(RowMarks.NONE)
+        }
+    }
+
+    @Test
+    fun `dynamic windows, content slots, palette colors and key input work across JNI`() {
+        val multiFiles =
+            object : SkinFiles {
+                private val m =
+                    mapOf(
+                        "skin.xml" to
+                            """<WinampAbstractionLayer version="0.8"><include file="player.xml"/></WinampAbstractionLayer>""",
+                        "player.xml" to
+                            """<elements><color id="wasabi.list.background" value="18,34,56"/></elements>""" +
+                            """<container id="main" name="Main" default_visible="1"><layout id="normal" w="400" h="200">""" +
+                            """<component id="vid" x="0" y="0" w="180" h="120" param="guid:video"/>""" +
+                            """<browser id="br" x="200" y="10" w="190" h="180"/>""" +
+                            """</layout></container>""" +
+                            """<container id="panel" name=":componenttitle" dynamic="1" hold="@all@">""" +
+                            """<layout id="normal" w="240" h="140">""" +
+                            """<windowholder id="h" hold="@all@" x="8" y="20" w="-16" h="-28" relatw="1" relath="1"/>""" +
+                            """</layout></container>""",
+                    ).mapValues { it.value.toByteArray() }
+
+                override fun read(path: String): ByteArray? = m[SkinFiles.normalize(path)]
+
+                override fun names(): List<String> = m.keys.toList()
+            }
+
+        SkinRuntime(multiFiles, host, FakePlayer(), clock = { 0L }).use { rt ->
+            rt.load()
+            val main = checkNotNull(rt.mainWindow)
+
+            val slots = rt.windowContents(main)
+            assertEquals(2, slots.size)
+            assertEquals("video", slots[0].kind)
+            assertEquals("browser", slots[1].kind)
+            assertEquals(slots[0], rt.windowContent(main))
+            assertEquals(slots[0].rect, rt.windowContentRect(main))
+
+            assertEquals(Rgb((18 shl 16) or (34 shl 8) or 56), rt.skinColor("wasabi.list.background"))
+            assertNull(rt.skinColor("missing.color"))
+            assertEquals(24, rt.classicGenexColors().size)
+
+            val dyn = rt.openDynamicWindow("", "guid:ml", "Library")
+            assertNotNull(dyn)
+            val dynContent = rt.windowContent(dyn!!)
+            assertNotNull(dynContent)
+            assertEquals("ml", dynContent!!.kind)
+            assertTrue(rt.closeWindowById(dyn))
+            assertNull(rt.windowContent(dyn))
+
+            assertFalse(rt.keyDown("ctrl+a"))
+            assertFalse(rt.keyUp("escape"))
+            assertFalse(rt.keyChar("a"))
         }
     }
 }

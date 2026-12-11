@@ -852,6 +852,61 @@ pub fn rt_window_content<'l>(
     .resolve::<ThrowRuntimeExAndDefault>()
 }
 
+#[jni_mangle("nl.mattix.walkit.Native")]
+pub fn rt_window_contents<'l>(
+    mut env: EnvUnowned<'l>,
+    _class: JClass<'l>,
+    h: jlong,
+    id: jint,
+) -> JByteArray<'l> {
+    env.with_env(|env| {
+        let out = with_rt(env, h, |r| {
+            let list = r.rt.window_contents(WindowId(id as u32));
+            let mut out = Out::default();
+            out.i32(list.len() as i32);
+            for c in list {
+                out.i32(c.rect.left);
+                out.i32(c.rect.top);
+                out.i32(c.rect.width);
+                out.i32(c.rect.height);
+                out.string(&c.tag);
+                out.string(&c.guid);
+                out.string(&c.kind);
+            }
+            out
+        })?;
+        out.bytes(env)
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[jni_mangle("nl.mattix.walkit.Native")]
+pub fn rt_skin_color<'l>(
+    mut env: EnvUnowned<'l>,
+    _class: JClass<'l>,
+    h: jlong,
+    name: JString<'l>,
+) -> jint {
+    env.with_env(|env| {
+        let k = name.to_string();
+        with_rt(env, h, |r| r.rt.skin_color(&k).map_or(-1, |c| c.0 as jint))
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[jni_mangle("nl.mattix.walkit.Native")]
+pub fn rt_classic_genex_colors<'l>(
+    mut env: EnvUnowned<'l>,
+    _class: JClass<'l>,
+    h: jlong,
+) -> JIntArray<'l> {
+    env.with_env(|env| {
+        let colors = with_rt(env, h, |r| r.rt.classic_genex_colors().map(|c| c.0 as jint))?;
+        jints(env, &colors)
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
 /// The host closed its visualizer window: what a script had it show goes back into the skin.
 #[jni_mangle("nl.mattix.walkit.Native")]
 pub fn rt_visualizer_window_closed<'l>(mut env: EnvUnowned<'l>, _class: JClass<'l>, h: jlong) {

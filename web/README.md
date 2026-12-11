@@ -90,8 +90,9 @@ The runtime also:
 - names a classic frame: `setWindowTitle`;
 - says where the page draws its visualizer (`visRect`, a classic skin's `avs` window framed by
   `gen.bmp`, or a modern skin's AVS holder) or its own content inside a window
-  (`windowContentRect`, `windowContent` for `<windowholder>`, `<component>`, empty
-  `<componentbucket>`, or `<browser>`);
+  (`windowContentRect`, `windowContent`, `windowContents` for `<windowholder>`, `<component>`,
+  empty `<componentbucket>`, or `<browser>`), and reads palette colors to theme them (`skinColor`,
+  `classicGenexColors`);
 - says which window has the focus and gives it to another: `focusedWindow`, `focusWindow`, and
   which part has the keys, the playlist after a press on it: `focusedPart`; while the page has
   not the keyboard no window shows the focus, as Winamp's show themselves behind: `setAppActive`;

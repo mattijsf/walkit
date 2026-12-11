@@ -1011,6 +1011,62 @@ pub extern "C" fn wk_rt_window_content(id: i32, window: u32) -> i32 {
     1
 }
 
+/// All visible host content slots inside window `window`, one per line as
+/// `left\ttop\twidth\theight\ttag\tguid\tkind` in the result; returns the slot count.
+#[unsafe(no_mangle)]
+pub extern "C" fn wk_rt_window_contents(id: i32, window: u32) -> i32 {
+    let Some(list) = with_rt(id, |r| {
+        r.engine.window_contents(walkit::host::WindowId(window))
+    }) else {
+        return 0;
+    };
+    if list.is_empty() {
+        return 0;
+    }
+    let clean = |s: &str| s.replace(['\t', '\r', '\n'], " ");
+    let mut text = String::new();
+    for (i, c) in list.iter().enumerate() {
+        if i > 0 {
+            text.push('\n');
+        }
+        text.push_str(&format!(
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            c.rect.left,
+            c.rect.top,
+            c.rect.width,
+            c.rect.height,
+            clean(&c.tag),
+            clean(&c.guid),
+            clean(&c.kind),
+        ));
+    }
+    let n = list.len() as i32;
+    with_state(|s| s.result = text.into_bytes());
+    n
+}
+
+/// A named `<color>` element from the skin (tinted by the active color theme) as `0x00RRGGBB`,
+/// or -1 when not defined.
+#[unsafe(no_mangle)]
+pub extern "C" fn wk_rt_skin_color(id: i32, name: *const u8, name_len: usize) -> i32 {
+    let name = text(name, name_len);
+    with_rt(id, |r| {
+        r.engine.skin_color(&name).map_or(-1, |c| c.0 as i32)
+    })
+    .unwrap_or(-1)
+}
+
+/// The 24 `genex.bmp` palette colors (`0x00RRGGBB` little-endian `u32`s) into the result; 1 when ok.
+#[unsafe(no_mangle)]
+pub extern "C" fn wk_rt_classic_genex_colors(id: i32) -> i32 {
+    let Some(colors) = with_rt(id, |r| r.engine.classic_genex_colors()) else {
+        return 0;
+    };
+    let bytes = colors.iter().flat_map(|c| c.0.to_le_bytes()).collect();
+    with_state(|s| s.result = bytes);
+    1
+}
+
 /// The part of window `window` that docks to others, into the result as 4 little-endian i32s
 /// (left, top, width, height): its rect inside its skin's snap margins.
 #[unsafe(no_mangle)]

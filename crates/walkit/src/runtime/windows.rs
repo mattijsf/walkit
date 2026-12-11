@@ -342,9 +342,17 @@ impl SkinRuntime {
         self.window_content(id).map(|c| c.rect)
     }
 
-    /// Where a host draws its own content inside window `id` and what the skin asked to embed
-    /// there, or `None` when window `id` has no visible host content slot.
+    /// The first visible host content slot inside window `id` and what the skin asked to embed
+    /// there, or `None` when window `id` has none visible. See [`Self::window_contents`] when a
+    /// window may hold more than one slot at once.
     pub fn window_content(&mut self, id: WindowId) -> Option<crate::host::WindowContent> {
+        self.window_contents(id).into_iter().next()
+    }
+
+    /// All visible host content slots inside window `id` (in draw order) and what the skin asked
+    /// to embed in each: `<windowholder>`, `<component>` (excluding the built-in playlist view),
+    /// empty `<componentbucket>` (Thinger), and `<browser>`.
+    pub fn window_contents(&mut self, id: WindowId) -> Vec<crate::host::WindowContent> {
         fn clipped_rect(rt: &SkinRuntime, holder: ObjId, bounds: Rect) -> Option<Rect> {
             let mut r = rt.objects[holder].base.rect;
             let mut p = rt.objects[holder].base.parent;
@@ -355,10 +363,10 @@ impl SkinRuntime {
             r = r.cut_to(&bounds);
             (r.width > 0 && r.height > 0).then_some(r)
         }
-        fn find_holder(rt: &SkinRuntime, o: ObjId, bounds: Rect) -> Option<(ObjId, Rect)> {
+        fn collect_holders(rt: &SkinRuntime, o: ObjId, bounds: Rect, out: &mut Vec<(ObjId, Rect)>) {
             let obj = &rt.objects[o];
             if !obj.base.visible {
-                return None;
+                return;
             }
             let is_holder = match obj.base.tag.as_str() {
                 "component" | "windowholder" => {
@@ -370,18 +378,15 @@ impl SkinRuntime {
             };
             if is_holder {
                 if let Some(r) = clipped_rect(rt, o, bounds) {
-                    return Some((o, r));
+                    out.push((o, r));
                 }
-                return None;
+                return;
             }
             if obj.group.is_some() {
                 for &child in obj.children() {
-                    if let Some(found) = find_holder(rt, child, bounds) {
-                        return Some(found);
-                    }
+                    collect_holders(rt, child, bounds, out);
                 }
             }
-            None
         }
         fn holder_guid(rt: &SkinRuntime, holder: ObjId, layout: ObjId) -> String {
             let raw = ["hold", "param", "guid", "component"]
@@ -393,14 +398,20 @@ impl SkinRuntime {
                         .iter()
                         .find(|(key, _)| key == k)
                         .map(|(_, v)| v.as_str())
-                        .filter(|v| !v.trim().is_empty())
+                        .filter(|v| {
+                            let t = v.trim();
+                            !t.is_empty() && !t.eq_ignore_ascii_case("@all@")
+                        })
                 })
                 .or_else(|| {
                     rt.objects[layout]
                         .layout()
                         .and_then(|d| d.container)
                         .and_then(|c| rt.containers[c].attr("component"))
-                        .filter(|v| !v.trim().is_empty())
+                        .filter(|v| {
+                            let t = v.trim();
+                            !t.is_empty() && !t.eq_ignore_ascii_case("@all@")
+                        })
                 });
             let Some(raw) = raw else {
                 return String::new();
@@ -419,34 +430,42 @@ impl SkinRuntime {
         }
         self.ensure_layout();
         let idx = (id.0 as usize).wrapping_sub(1);
-        let &l = self.layouts_by_id.get(idx)?;
+        let Some(&l) = self.layouts_by_id.get(idx) else {
+            return Vec::new();
+        };
         if !self.windows().contains(&l) {
-            return None;
+            return Vec::new();
         }
         let (w, h) = self.layout_size(l);
         let bounds = Rect::new(0, 0, w, h);
-        let (holder, r) = find_holder(self, l, bounds)?;
-        let tag = self.objects[holder].base.tag.clone();
-        let guid = if tag == "componentbucket" || tag == "browser" {
-            String::new()
-        } else {
-            holder_guid(self, holder, l)
-        };
-        let kind = match (tag.as_str(), guid.as_str()) {
-            ("componentbucket", _) => "thinger",
-            ("browser", _) => "browser",
-            (_, super::LIBRARY_GUID) => "ml",
-            (_, super::VIDEO_GUID) => "video",
-            (_, super::AVS_GUID) => "avs",
-            _ => "",
-        }
-        .to_string();
-        Some(crate::host::WindowContent {
-            rect: self.stack_rect_in(l, r),
-            tag,
-            guid,
-            kind,
-        })
+        let mut holders = Vec::new();
+        collect_holders(self, l, bounds, &mut holders);
+        holders
+            .into_iter()
+            .map(|(holder, r)| {
+                let tag = self.objects[holder].base.tag.clone();
+                let guid = if tag == "componentbucket" || tag == "browser" {
+                    String::new()
+                } else {
+                    holder_guid(self, holder, l)
+                };
+                let kind = match (tag.as_str(), guid.as_str()) {
+                    ("componentbucket", _) => "thinger",
+                    ("browser", _) => "browser",
+                    (_, super::LIBRARY_GUID) => "ml",
+                    (_, super::VIDEO_GUID) => "video",
+                    (_, super::AVS_GUID) => "avs",
+                    _ => "",
+                }
+                .to_string();
+                crate::host::WindowContent {
+                    rect: self.stack_rect_in(l, r),
+                    tag,
+                    guid,
+                    kind,
+                }
+            })
+            .collect()
     }
 
     /// `id`'s size as it shows now, in layout pixels.

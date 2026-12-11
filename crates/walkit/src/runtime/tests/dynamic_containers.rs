@@ -341,3 +341,40 @@ fn window_content_identifies_ml_video_thinger_browser_and_skips_playlist_and_pop
     assert_eq!(web.rect.width, 290);
     assert_eq!(web.rect.height, 170);
 }
+
+#[test]
+fn window_contents_returns_all_visible_slots_and_skin_color_reads_named_colors() {
+    let mut rt = runtime(concat!(
+        r#"<elements><color id="wasabi.list.background" value="18,34,56"/>"#,
+        r#"<color id="wasabi.list.text" value="220,230,240"/></elements>"#,
+        r#"<container id="main" name="Main" default_visible="1"><layout id="normal" w="400" h="200">"#,
+        r#"<component id="vid" x="0" y="0" w="180" h="120" param="guid:video"/>"#,
+        r#"<component id="hidden" x="0" y="0" w="100" h="50" param="guid:avs" visible="0"/>"#,
+        r#"<group id="collapsed" x="0" y="0" w="100" h="0">"#,
+        r#"<component id="zero" x="0" y="0" w="100" h="50" param="guid:ml"/>"#,
+        r#"</group>"#,
+        r#"<browser id="br" x="200" y="10" w="190" h="180"/>"#,
+        r#"</layout></container>"#,
+    ));
+    rt.set_view_size(Some((800, 600)));
+    rt.load();
+    rt.ensure_layout();
+
+    let main = rt.main_window().expect("main window");
+    let slots = rt.window_contents(main);
+    assert_eq!(slots.len(), 2);
+    assert_eq!(slots[0].kind, "video");
+    assert_eq!(slots[0].rect, Rect::new(0, 0, 180, 120));
+    assert_eq!(slots[1].kind, "browser");
+    assert_eq!(slots[1].rect, Rect::new(200, 10, 190, 180));
+
+    assert_eq!(
+        rt.skin_color("wasabi.list.background"),
+        Some(crate::draw::Rgb(0x12_22_38))
+    );
+    assert_eq!(
+        rt.skin_color("wasabi.list.text"),
+        Some(crate::draw::Rgb(0xDC_E6_F0))
+    );
+    assert_eq!(rt.skin_color("does.not.exist"), None);
+}

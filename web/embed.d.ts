@@ -109,6 +109,12 @@ export interface Runtime {
   windowContentRect(window: number): Rect | null;
   /** Where the page draws its own content inside window `window` and what slot it is (`tag`, `guid`, `kind`), or null. */
   windowContent(window: number): (Rect & { tag: string; guid: string; kind: string }) | null;
+  /** All visible host content slots inside window `window` (in draw order). */
+  windowContents(window: number): (Rect & { tag: string; guid: string; kind: string })[];
+  /** A named `<color>` element from the skin (`0xRRGGBB`), tinted by the active color theme, or null. */
+  skinColor(name: string): number | null;
+  /** The 24 `genex.bmp` palette colors (`0xRRGGBB`) for classic ML and gen windows (`wa_dlg.h` order). */
+  classicGenexColors(): number[];
   /** Where the page draws its visualizer, or null when no window shows a place for it. */
   visRect(): Rect | null;
   mainWindow(): number | null;
