@@ -1372,6 +1372,60 @@ pub extern "C" fn wk_rt_select_theme(id: i32, name: *const u8, name_len: usize) 
         .unwrap_or(0)
 }
 
+/// The skin's color theme names, one per line in the result; 0 for an unknown runtime.
+#[unsafe(no_mangle)]
+pub extern "C" fn wk_rt_color_themes(id: i32) -> i32 {
+    let Some(themes) = with_rt(id, |r| r.engine.color_themes()) else {
+        return 0;
+    };
+    with_state(|s| s.result = themes.join("\n").into_bytes());
+    1
+}
+
+/// The active color theme name in the result, or 0 when the skin has none selected.
+#[unsafe(no_mangle)]
+pub extern "C" fn wk_rt_color_theme(id: i32) -> i32 {
+    let Some(Some(name)) = with_rt(id, |r| r.engine.color_theme().map(str::to_string)) else {
+        return 0;
+    };
+    with_state(|s| s.result = name.into_bytes());
+    1
+}
+
+/// Counts changes to the skin's Config items: compare to `skin_options().version`.
+#[unsafe(no_mangle)]
+pub extern "C" fn wk_rt_config_version(id: i32) -> i32 {
+    with_rt(id, |r| r.engine.config_version()).unwrap_or(0)
+}
+
+/// The options the skin's scripts list for Winamp's Options menu, packed by
+/// `walkit::packed::encode_options` in the result; 0 for an unknown runtime.
+#[unsafe(no_mangle)]
+pub extern "C" fn wk_rt_skin_options(id: i32) -> i32 {
+    let Some(options) = with_rt(id, |r| r.engine.skin_options()) else {
+        return 0;
+    };
+    let bytes = walkit::packed::encode_options(&options);
+    with_state(|s| s.result = bytes);
+    1
+}
+
+/// Flips the skin option (`item`, `attribute`) as a pick from Winamp's Options menu; 1 when flipped.
+#[unsafe(no_mangle)]
+pub extern "C" fn wk_rt_toggle_skin_option(
+    id: i32,
+    item: *const u8,
+    item_len: usize,
+    attribute: *const u8,
+    attribute_len: usize,
+) -> i32 {
+    let key = walkit::host::OptionKey {
+        item: text(item, item_len),
+        attribute: text(attribute, attribute_len),
+    };
+    with_rt(id, |r| r.engine.toggle_skin_option(&key) as i32).unwrap_or(0)
+}
+
 /// The windows stack in a view `w` x `h`, as a phone stacks them; 0 x 0 leaves each window at its size.
 #[unsafe(no_mangle)]
 pub extern "C" fn wk_rt_set_view(id: i32, w: i32, h: i32) -> i32 {

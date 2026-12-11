@@ -47,6 +47,7 @@
       .host-menu-sep { height: 1px; margin: 3px 6px; background: currentColor; opacity: 0.22; }
       .host-menu-sub { position: absolute; left: 100%; top: -4px; display: none; }
       .host-menu-sub.flip-left { left: auto; right: 100%; }
+      .host-menu.leaf { max-height: 70vh; overflow-y: auto; }
       .host-menu-item:hover > .host-menu-sub { display: block; }
       .host-label { font-size: 10px; opacity: 0.7; text-align: center; padding: 4px; }
       #hint { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0.6; pointer-events: none; }
@@ -86,6 +87,7 @@
       <button id="pause">Pause</button>
       <button id="stop">Stop</button>
       <span class="spacer">
+        <button id="options" hidden title="Skin options and color themes">Options</button>
         <button id="debug" aria-expanded="false">Debug</button>
         <a href="https://mattijsf.github.io/walkit/">Docs</a>
       </span>

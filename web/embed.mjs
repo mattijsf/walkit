@@ -297,7 +297,7 @@ const CHANGES = [
   "setPlaylistSelection", "scrollPlaylist", "scrollAt", "wheelPlaylist", "showPlaylistRow", "followPlaylistSong",
   "focusWindow", "setAppActive",
   "setListFontSize", "setClassicStyle",
-  "selectTheme", "player",
+  "selectTheme", "toggleSkinOption", "player",
 ];
 
 export class Skin {

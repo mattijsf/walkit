@@ -79,6 +79,24 @@ export interface PlayerState {
 }
 
 /** A skin running on the engine. Coordinates are viewport pixels. */
+/** Key identifying a toggleable option from `skinOptions()`. */
+export interface OptionKey {
+  item: string;
+  attribute: string;
+}
+
+/** One entry of a skin's Options menu tree. */
+export type OptionEntry =
+  | { kind: "toggle"; key: OptionKey; text: string; checked: boolean; radio: boolean }
+  | { kind: "separator" }
+  | { kind: "submenu"; text: string; entries: OptionEntry[] };
+
+/** The options a skin's scripts list for Winamp's Options menu. */
+export interface SkinOptions {
+  version: number;
+  entries: OptionEntry[];
+}
+
 export interface Runtime {
   setFree(on: boolean, width?: number, height?: number): void;
   setPlayerState(state: PlayerState): void;
@@ -175,6 +193,18 @@ export interface Runtime {
   setClassicStyle(version: "2.91" | "5.666"): boolean;
   /** A classic playlist's font size, pixels to the em (the style's at first); its rows follow. */
   setListFontSize(px: number): void;
+  /** The skin's color theme names, in skin order. */
+  colorThemes(): string[];
+  /** The active color theme name, or null. */
+  colorTheme(): string | null;
+  /** Wears the color theme named, matched ignoring case. */
+  selectTheme(name: string): void;
+  /** Counts changes to the skin's Config items: compare to `skinOptions().version`. */
+  configVersion(): number;
+  /** The options the skin's scripts list for Winamp's Options menu. */
+  skinOptions(): SkinOptions;
+  /** Flips an option (`key` from `skinOptions()`); true when flipped. */
+  toggleSkinOption(key: OptionKey): boolean;
 }
 
 /** A window on screen, bottom to top. */

@@ -11,7 +11,7 @@
 // `hostAction(action, param, from)` (from: `{rect: [x, y, w, h], point: [x, y] | null}` in the stack, or null), `player(cmd, arg)`, and `now()` in ms. Everything is optional; what is missing
 // answers nothing.
 
-import { decodeMenu } from "./frame.mjs";
+import { decodeMenu, decodeOptions } from "./frame.mjs";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -600,6 +600,37 @@ export class Runtime {
 
   selectTheme(name) {
     this.w.withString(name, (p, n) => this.w.x.wk_rt_select_theme(this.id, p, n));
+  }
+
+  /** The skin's color theme names, in skin order. */
+  colorThemes() {
+    if (!this.w.x.wk_rt_color_themes(this.id)) return [];
+    const text = this.w.result();
+    return text ? text.split("\n") : [];
+  }
+
+  /** The active color theme name, or null. */
+  colorTheme() {
+    return this.w.x.wk_rt_color_theme(this.id) ? this.w.result() : null;
+  }
+
+  /** Counts changes to the skin's Config items: compare to `skinOptions().version`. */
+  configVersion() {
+    return this.w.x.wk_rt_config_version(this.id);
+  }
+
+  /** The options the skin's scripts list for Winamp's Options menu: `{version, entries}`. */
+  skinOptions() {
+    if (!this.w.x.wk_rt_skin_options(this.id)) return { version: 0, entries: [] };
+    return decodeOptions(this.w.resultBytes());
+  }
+
+  /** Flips an option (`{item, attribute}` from `skinOptions()`); true when flipped. */
+  toggleSkinOption(key) {
+    if (!key) return false;
+    return this.w.withString(key.item ?? "", (ip, il) =>
+      this.w.withString(key.attribute ?? "", (ap, al) => this.w.x.wk_rt_toggle_skin_option(this.id, ip, il, ap, al) !== 0),
+    );
   }
 
   // the windows set out apart in a viewport w x h, moved by a drag and docked as on Winamp's

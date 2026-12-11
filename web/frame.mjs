@@ -228,6 +228,26 @@ class Reader {
     });
     return { items };
   }
+
+  optionEntries() {
+    return this.list(() => {
+      const kind = this.u8();
+      if (kind === 1) {
+        return {
+          kind: "toggle",
+          key: { item: this.string(), attribute: this.string() },
+          text: this.string(),
+          checked: this.bool(),
+          radio: this.bool(),
+        };
+      }
+      if (kind === 2) return { kind: "separator" };
+      if (kind === 3) {
+        return { kind: "submenu", text: this.string(), entries: this.optionEntries() };
+      }
+      throw new Error(`walkit packed options: entry kind ${kind}`);
+    });
+  }
 }
 
 /** The packed menu in `bytes`: `{items: [{kind, ...}]}`. */
@@ -235,6 +255,15 @@ export function decodeMenu(bytes) {
   const r = new Reader(bytes);
   r.header();
   return r.menu();
+}
+
+/** The packed skin options in `bytes`: `{version, entries: [{kind, ...}]}`. */
+export function decodeOptions(bytes) {
+  const r = new Reader(bytes);
+  r.header();
+  const version = r.i32();
+  const entries = r.optionEntries();
+  return { version, entries };
 }
 
 export const END_SHAPE = Object.freeze({ k: "endshape" });

@@ -39,7 +39,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::draw::{BitmapDef, DrawCmd, Gamma, Rect, Region, RegionImage};
-use crate::host::{MenuItem, SkinMenu, WindowId};
+use crate::host::{MenuItem, OptionEntry, OptionKey, SkinMenu, SkinOptions, WindowId};
 use crate::plan::WindowPlan;
 
 /// The version written after the magic.
@@ -114,6 +114,24 @@ pub fn encode_menu(menu: &SkinMenu) -> Vec<u8> {
 pub fn decode_menu(bytes: &[u8]) -> Option<SkinMenu> {
     let mut r = Reader::new(bytes)?;
     r.menu(0)
+}
+
+/// Packs `options` for a host across a language boundary: `version` (`i32`), then a count and
+/// each entry as a kind byte (1 toggle: item string, attribute string, text string, checked `u8`,
+/// radio `u8`; 2 separator; 3 submenu: text string, then its entries), with interned strings.
+pub fn encode_options(options: &SkinOptions) -> Vec<u8> {
+    let mut w = Writer::default();
+    w.i32(options.version);
+    w.option_entries(&options.entries);
+    w.finish()
+}
+
+/// Skin options read back from what [`encode_options`] wrote, or `None` when the bytes are not one.
+pub fn decode_options(bytes: &[u8]) -> Option<SkinOptions> {
+    let mut r = Reader::new(bytes)?;
+    let version = r.i32()?;
+    let entries = r.option_entries(0)?;
+    Some(SkinOptions { version, entries })
 }
 
 #[derive(Default)]
@@ -418,6 +436,33 @@ impl Writer {
         }
     }
 
+    fn option_entries(&mut self, entries: &[OptionEntry]) {
+        self.u32(entries.len() as u32);
+        for entry in entries {
+            match entry {
+                OptionEntry::Toggle {
+                    key,
+                    text,
+                    checked,
+                    radio,
+                } => {
+                    self.u8(1);
+                    self.string(&key.item);
+                    self.string(&key.attribute);
+                    self.string(text);
+                    self.u8(*checked as u8);
+                    self.u8(*radio as u8);
+                }
+                OptionEntry::Separator => self.u8(2),
+                OptionEntry::Submenu { text, entries } => {
+                    self.u8(3);
+                    self.string(text);
+                    self.option_entries(entries);
+                }
+            }
+        }
+    }
+
     fn finish(self) -> Vec<u8> {
         let mut out = Vec::with_capacity(self.body.len() + 64);
         out.extend_from_slice(b"WKDL");
@@ -516,6 +561,42 @@ impl<'a> Reader<'a> {
             });
         }
         Some(SkinMenu { items })
+    }
+
+    fn option_entries(&mut self, depth: u32) -> Option<Vec<OptionEntry>> {
+        if depth > MAX_MENU_DEPTH {
+            return None;
+        }
+        let n = self.u32()? as usize;
+        if n > MAX_MENU_ITEMS {
+            return None;
+        }
+        let mut entries = Vec::with_capacity(n.min(64));
+        for _ in 0..n {
+            entries.push(match self.u8()? {
+                1 => {
+                    let item = self.string()?.to_string();
+                    let attribute = self.string()?.to_string();
+                    let text = self.string()?.to_string();
+                    let checked = self.u8()? != 0;
+                    let radio = self.u8()? != 0;
+                    OptionEntry::Toggle {
+                        key: OptionKey { item, attribute },
+                        text,
+                        checked,
+                        radio,
+                    }
+                }
+                2 => OptionEntry::Separator,
+                3 => {
+                    let text = self.string()?.to_string();
+                    let entries = self.option_entries(depth + 1)?;
+                    OptionEntry::Submenu { text, entries }
+                }
+                _ => return None,
+            });
+        }
+        Some(entries)
     }
 }
 
@@ -677,6 +758,39 @@ mod tests {
         };
         assert_eq!(decode_menu(&encode_menu(&menu)), Some(menu));
         assert_eq!(decode_menu(b"nope"), None);
+    }
+
+    #[test]
+    fn options_read_back_as_they_were() {
+        let options = SkinOptions {
+            version: 7,
+            entries: vec![
+                OptionEntry::Toggle {
+                    key: OptionKey {
+                        item: "{0167cfd9-5d35-404a-8f03-80ed5b89dedf}".into(),
+                        attribute: "enlarge playlist".into(),
+                    },
+                    text: "Enlarge Playlist".into(),
+                    checked: true,
+                    radio: false,
+                },
+                OptionEntry::Separator,
+                OptionEntry::Submenu {
+                    text: "Drawers".into(),
+                    entries: vec![OptionEntry::Toggle {
+                        key: OptionKey {
+                            item: "{aaa}".into(),
+                            attribute: "open".into(),
+                        },
+                        text: "Open".into(),
+                        checked: false,
+                        radio: true,
+                    }],
+                },
+            ],
+        };
+        assert_eq!(decode_options(&encode_options(&options)), Some(options));
+        assert_eq!(decode_options(b"nope"), None);
     }
 
     use std::rc::Rc;

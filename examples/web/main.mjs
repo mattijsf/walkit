@@ -31,6 +31,7 @@ const wasabiInput = document.getElementById("wasabi");
 const wasabiBtn = document.getElementById("wasabi-btn");
 const wasabiClear = document.getElementById("wasabi-clear");
 const drawer = document.getElementById("drawer");
+const optionsButton = document.getElementById("options");
 const debugButton = document.getElementById("debug");
 const logEl = document.getElementById("log");
 const windowsInfo = document.getElementById("windows-info");
@@ -376,6 +377,14 @@ const walkit = await loadWalkit({
       parts.push(`@${x},${y} ${w}x${h}`);
     }
     emit("action", parts.join(" "));
+    if (action === "MENU" && /^(wa5:)?options$/i.test(param ?? "")) {
+      const anchor = from?.rect
+        ? { x: from.rect[0], y: from.rect[1] + from.rect[3] }
+        : from?.point
+          ? { x: from.point[0], y: from.point[1] }
+          : { x: 8, y: 8 };
+      queueMicrotask(() => showSkinOptionsMenu(anchor));
+    }
   },
   chooseFromMenu: (menu) => {
     if (pendingMenuChoice !== null) {
@@ -495,6 +504,7 @@ async function open(load, label = "skin") {
       skin.rt.openWindow("pledit");
     }
     emit("window", `opened ${file.name} (${skin.classic ? "classic" : "modern"})`);
+    updateOptionsButton();
     hint.style.display = "none";
     if (!skin.classic && !wasabi && missingWasabiTags.size > 0) {
       const tags = [...missingWasabiTags].slice(0, 2).join(", ");
@@ -1004,9 +1014,10 @@ function replayMenuChoice(gesture, item) {
   }
 }
 
-function buildMenuList(menu, gesture, palette, isSub = false) {
+function buildMenuList(menu, onPick, palette, isSub = false) {
   const list = document.createElement("div");
-  list.className = isSub ? "host-menu host-menu-sub" : "host-menu";
+  const hasSub = menu.items.some((it) => it.kind === "submenu");
+  list.className = [isSub ? "host-menu host-menu-sub" : "host-menu", hasSub ? "" : "leaf"].filter(Boolean).join(" ");
   list.style.background = palette.wndBg;
   list.style.color = palette.wndFg;
   list.addEventListener("pointerdown", (e) => e.stopPropagation());
@@ -1021,7 +1032,7 @@ function buildMenuList(menu, gesture, palette, isSub = false) {
     row.className = "host-menu-item";
     const check = document.createElement("span");
     check.className = "host-menu-check";
-    check.textContent = item.kind === "command" && item.checked ? "✓" : "";
+    check.textContent = item.kind === "command" && item.checked ? (item.radio ? "●" : "✓") : "";
     const label = document.createElement("span");
     label.className = "host-menu-label";
     label.textContent = item.text;
@@ -1030,15 +1041,19 @@ function buildMenuList(menu, gesture, palette, isSub = false) {
       const arrow = document.createElement("span");
       arrow.className = "host-menu-arrow";
       arrow.textContent = "▸";
-      const sub = buildMenuList(item.menu, gesture, palette, true);
+      const sub = buildMenuList(item.menu, onPick, palette, true);
       row.append(arrow, sub);
       row.addEventListener("mouseenter", () => {
         row.style.background = palette.selBg;
         row.style.color = palette.selFg;
         sub.classList.remove("flip-left");
+        sub.style.top = "-4px";
         const sr = sub.getBoundingClientRect();
         const st = stage.getBoundingClientRect();
         if (sr.right > st.right - 4) sub.classList.add("flip-left");
+        if (sr.bottom > st.bottom - 4) {
+          sub.style.top = `${Math.max(-sr.top + st.top + 4, -4 - (sr.bottom - (st.bottom - 4)))}px`;
+        }
       });
       row.addEventListener("mouseleave", () => {
         row.style.background = "";
@@ -1058,7 +1073,8 @@ function buildMenuList(menu, gesture, palette, isSub = false) {
       row.addEventListener("click", (e) => {
         e.stopPropagation();
         closePopupMenu();
-        replayMenuChoice(gesture, item);
+        if (item.onPick) item.onPick();
+        else onPick?.(item);
       });
     }
     list.append(row);
@@ -1066,19 +1082,107 @@ function buildMenuList(menu, gesture, palette, isSub = false) {
   return list;
 }
 
-function showPopupMenu(menu, gesture) {
+function showMenuAt(menu, anchor, onPick = null) {
   closePopupMenu();
+  if (!menu?.items?.length) return;
   const palette = lastPalette ?? { wndBg: "#26282e", wndFg: "#e8eaed", selBg: "#3b5998", selFg: "#ffffff" };
-  const el = buildMenuList(menu, gesture, palette, false);
-  el.style.left = `${gesture.x}px`;
-  el.style.top = `${gesture.y}px`;
+  const el = buildMenuList(menu, onPick, palette, false);
+  el.style.left = `${anchor.x}px`;
+  el.style.top = `${anchor.y}px`;
   stage.append(el);
   const maxX = Math.max(4, stage.clientWidth - el.offsetWidth - 4);
   const maxY = Math.max(4, stage.clientHeight - el.offsetHeight - 4);
-  el.style.left = `${Math.max(4, Math.min(gesture.x, maxX))}px`;
-  el.style.top = `${Math.max(4, Math.min(gesture.y, maxY))}px`;
+  el.style.left = `${Math.max(4, Math.min(anchor.x, maxX))}px`;
+  el.style.top = `${Math.max(4, Math.min(anchor.y, maxY))}px`;
   popupMenu = el;
 }
+
+function showPopupMenu(menu, gesture) {
+  showMenuAt(menu, gesture, (item) => replayMenuChoice(gesture, item));
+}
+
+function optionEntriesToMenu(entries) {
+  return {
+    items: entries.map((e) => {
+      if (e.kind === "separator") return { kind: "separator" };
+      if (e.kind === "submenu") {
+        return { kind: "submenu", text: e.text, menu: optionEntriesToMenu(e.entries) };
+      }
+      return {
+        kind: "command",
+        text: e.text,
+        checked: e.checked,
+        radio: e.radio,
+        disabled: false,
+        onPick: () => {
+          if (!skin) return;
+          skin.rt.toggleSkinOption(e.key);
+          skin.invalidate();
+          emit("action", `option ${JSON.stringify(e.text)}`);
+        },
+      };
+    }),
+  };
+}
+
+function buildSkinOptionsMenu() {
+  if (!skin) return null;
+  const options = skin.rt.skinOptions();
+  const items = optionEntriesToMenu(options.entries).items;
+  const themes = skin.rt.colorThemes();
+  const active = skin.rt.colorTheme();
+  const hasThemesEntry = items.some((it) => it.kind === "submenu" && /^color themes$/i.test(it.text));
+  if (themes.length > 0 && !hasThemesEntry) {
+    if (items.length > 0) items.push({ kind: "separator" });
+    items.push({
+      kind: "submenu",
+      text: "Color Themes",
+      menu: {
+        items: themes.map((name) => ({
+          kind: "command",
+          text: name,
+          checked: !!active && active.toLowerCase() === name.toLowerCase(),
+          radio: true,
+          disabled: false,
+          onPick: () => {
+            if (!skin) return;
+            skin.rt.selectTheme(name);
+            skin.invalidate();
+            emit("action", `theme ${JSON.stringify(name)}`);
+          },
+        })),
+      },
+    });
+  }
+  return items.length ? { items } : null;
+}
+
+function updateOptionsButton() {
+  if (!skin) {
+    optionsButton.hidden = true;
+    return;
+  }
+  const hasAny = skin.rt.skinOptions().entries.length > 0 || skin.rt.colorThemes().length > 0;
+  optionsButton.hidden = !hasAny;
+}
+
+function showSkinOptionsMenu(anchor) {
+  const menu = buildSkinOptionsMenu();
+  if (!menu) return;
+  emit("action", `options menu (${menu.items.length} items)`);
+  showMenuAt(menu, anchor);
+}
+
+optionsButton.addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (popupMenu) {
+    closePopupMenu();
+    return;
+  }
+  const br = optionsButton.getBoundingClientRect();
+  const sr = stage.getBoundingClientRect();
+  showSkinOptionsMenu({ x: Math.round(br.left - sr.left), y: Math.max(4, Math.round(br.bottom - sr.top + 4)) });
+});
 
 document.addEventListener("pointerdown", (e) => {
   if (popupMenu && !(e.target instanceof Element && e.target.closest(".host-menu"))) {
