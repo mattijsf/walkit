@@ -255,6 +255,7 @@ class Embed {
 // the runtime's calls that change what the skin shows: each wakes the next `tick`
 const CHANGES = [
   "setPlayerState", "setPlaylist", "setVis", "pointerDown", "pointerMove", "pointerHover", "pointerLeave", "pointerUp", "doubleTap",
+  "keyDown", "keyUp", "keyChar",
   "rightClick", "openWindow", "closeWindow", "openDynamicWindow", "closeWindowById", "placeWindow", "resizeWindow", "setWindowLayout",
   "setWindowScale", "setWindowTitle", "setFree", "setView", "setTimeRemaining", "setEqAuto",
   "setPlaylistSelection", "scrollPlaylist", "scrollAt", "wheelPlaylist", "showPlaylistRow", "followPlaylistSong",

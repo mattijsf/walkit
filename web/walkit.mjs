@@ -300,6 +300,21 @@ export class Runtime {
     this.w.x.wk_rt_pointer_leave(this.id);
   }
 
+  /** A key went down: notifies System.onKeyDown and the focused window's onKeyDown. */
+  keyDown(key) {
+    return this.w.withString(key, (p, n) => this.w.x.wk_rt_key_down(this.id, p, n)) !== 0;
+  }
+
+  /** A key went up: notifies the focused window's onKeyUp. */
+  keyUp(key) {
+    return this.w.withString(key, (p, n) => this.w.x.wk_rt_key_up(this.id, p, n)) !== 0;
+  }
+
+  /** A character was typed: notifies the focused window's onChar. */
+  keyChar(ch) {
+    return this.w.withString(ch, (p, n) => this.w.x.wk_rt_key_char(this.id, p, n)) !== 0;
+  }
+
   pointerUp(x, y) {
     this.w.x.wk_rt_pointer_up(this.id, x, y);
   }

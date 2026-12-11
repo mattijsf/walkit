@@ -349,6 +349,24 @@ internal object Native {
     @JvmStatic
     external fun rtPointerLeave(h: Long)
 
+    @JvmStatic
+    external fun rtKeyDown(
+        h: Long,
+        key: String,
+    ): Boolean
+
+    @JvmStatic
+    external fun rtKeyUp(
+        h: Long,
+        key: String,
+    ): Boolean
+
+    @JvmStatic
+    external fun rtKeyChar(
+        h: Long,
+        ch: String,
+    ): Boolean
+
     @JvmStatic external fun rtTooltip(h: Long): String
 
     @JvmStatic

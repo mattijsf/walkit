@@ -80,7 +80,8 @@ Besides drawing, the runtime:
 - shows the page's playlist selection, scrolls a playlist, brings a row into view and follows
   the song that plays, as Winamp's playlist does, classic or modern: `setPlaylistSelection`,
   `scrollPlaylist`, `playlistScroll`, `showPlaylistRow`, `followPlaylistSong`;
-- scrolls the list under the mouse wheel, wherever the skin shows one: `scrollAt`;
+- scrolls the list under the mouse wheel, or notifies a skin script's wheel handler: `scrollAt`;
+- forwards key presses and typed characters to skin scripts: `keyDown`, `keyUp`, `keyChar`;
 - says which cursor belongs at a point of a modern skin, over a divider between panes or a
   window's resize grip: `pointerShapeAt`;
 - keeps a classic skin's time direction and equalizer auto in step with the host's settings:

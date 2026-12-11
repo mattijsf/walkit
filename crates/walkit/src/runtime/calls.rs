@@ -123,8 +123,32 @@ impl SkinRuntime {
                     .and_then(|d| d.container)
                     .map(Handle::Container),
             ),
-            "getscale" => Value::Num(1.0),
-            "setscale" | "setdesktopalpha" | "center" => Value::Null,
+            "getscale" => Value::Num(f64::from(self.layout_scale(o))),
+            "setscale" => {
+                let s = arg(args, 0).as_double() as f32;
+                let clamped = if s.is_finite() {
+                    s.clamp(0.25, 8.0)
+                } else {
+                    1.0
+                };
+                if let Some(c) = self.objects[o].layout().and_then(|d| d.container) {
+                    let id = self.containers[c].id.clone();
+                    if (self.containers[c].scale - clamped).abs() > f32::EPSILON {
+                        self.set_window_scale(&id, clamped);
+                        self.dispatch(Handle::Gui(o), "onscale", &[Value::Num(f64::from(clamped))]);
+                    }
+                }
+                Value::Null
+            }
+            "center" => {
+                let (vw, vh) = self.viewport();
+                let (w, h) = self.layout_size(o);
+                let x = (vw - w) / 2;
+                let y = (vh - h) / 2;
+                self.layout_move_to(o, x, y, w, h);
+                Value::Null
+            }
+            "setdesktopalpha" => Value::Null,
             "beforeredock" => {
                 self.before_redock(o);
                 Value::Null
@@ -521,7 +545,20 @@ impl SkinRuntime {
             }
             "istransparencysafe" | "islayoutanimationsafe" => Value::Bool(true),
             "getguid" => Value::str(""),
-            "ismouseoverrect" => Value::Bool(false),
+            "ismouseover" => {
+                let x = arg(args, 0).as_int();
+                let y = arg(args, 1).as_int();
+                let r = self.laid_out(o);
+                Value::Bool(self.shows(o) && r.contains(x, y))
+            }
+            "ismouseoverrect" => {
+                let over = self.pointer.over.is_some_and(|(l, x, y)| {
+                    self.layout_object(o) == Some(l)
+                        && self.shows(o)
+                        && self.laid_out(o).contains(x, y)
+                });
+                Value::Bool(over)
+            }
             "isactive" => Value::Bool(true),
             _ => return None,
         })

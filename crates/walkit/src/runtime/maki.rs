@@ -54,6 +54,8 @@ pub(crate) enum Made {
     PopupMenu { entries: Vec<MenuEntry> },
     /// `new Map`: reads values from a greyscale bitmap.
     Map { bitmap: Option<String> },
+    /// `new Region`: bounding box built from bitmaps, maps or boolean ops.
+    Region { rect: crate::draw::Rect },
     /// `new List`: a plain list of values.
     List { items: Vec<Value> },
     /// The skin's settings.
@@ -174,6 +176,9 @@ impl SkinRuntime {
                 entries: Vec::new(),
             },
             "map" => Made::Map { bitmap: None },
+            "region" => Made::Region {
+                rect: crate::draw::Rect::EMPTY,
+            },
             "list" => Made::List { items: Vec::new() },
             "config" => Made::Config,
             "winampconfig" => Made::WinampConfig { groups: Vec::new() },
@@ -271,6 +276,7 @@ impl SkinRuntime {
                 Made::Timer { .. } => "Timer",
                 Made::PopupMenu { .. } => "PopupMenu",
                 Made::Map { .. } => "MakiMap",
+                Made::Region { .. } => "Region",
                 Made::List { .. } => "MakiList",
                 Made::Config => "ConfigObj",
                 Made::ConfigItem { .. } => "ConfigItemObj",
@@ -738,10 +744,105 @@ impl SkinRuntime {
                             .map(|s| s.1)
                             .unwrap_or(0),
                     ),
-                    "getregion" => Value::Null,
+                    "getregion" => {
+                        let rect = bitmap
+                            .as_deref()
+                            .map(|b| self.bitmap_region_bounds(b, None, false))
+                            .unwrap_or(crate::draw::Rect::EMPTY);
+                        let h = self.push_made(Made::Region { rect });
+                        Value::Obj(h)
+                    }
                     _ => return None,
                 }
             }
+            Made::Region { rect } => match name {
+                "getclassname" => Value::str("Region"),
+                "getid" => Value::str(""),
+                "getboundingboxx" => Value::Int(rect.left),
+                "getboundingboxy" => Value::Int(rect.top),
+                "getboundingboxw" => Value::Int(rect.width),
+                "getboundingboxh" => Value::Int(rect.height),
+                "offset" => {
+                    let dx = arg(args, 0).as_int();
+                    let dy = arg(args, 1).as_int();
+                    if let Made::Region { rect } = &mut self.made[i] {
+                        if rect.width > 0 && rect.height > 0 {
+                            rect.left += dx;
+                            rect.top += dy;
+                        }
+                    }
+                    Value::Null
+                }
+                "stretch" => {
+                    let s = arg(args, 0).as_double();
+                    if s.is_finite() && s >= 0.0 {
+                        if let Made::Region { rect } = &mut self.made[i] {
+                            rect.left = (f64::from(rect.left) * s).round() as i32;
+                            rect.top = (f64::from(rect.top) * s).round() as i32;
+                            rect.width = (f64::from(rect.width) * s).round().max(0.0) as i32;
+                            rect.height = (f64::from(rect.height) * s).round().max(0.0) as i32;
+                        }
+                    }
+                    Value::Null
+                }
+                "copy" => {
+                    let other = self.region_rect_of(&arg(args, 0));
+                    if let Made::Region { rect } = &mut self.made[i] {
+                        *rect = other;
+                    }
+                    Value::Null
+                }
+                "add" => {
+                    let other = self.region_rect_of(&arg(args, 0));
+                    if let Made::Region { rect } = &mut self.made[i] {
+                        *rect = union_rect(*rect, other);
+                    }
+                    Value::Null
+                }
+                "sub" => {
+                    let other = self.region_rect_of(&arg(args, 0));
+                    if let Made::Region { rect } = &mut self.made[i] {
+                        if other.width > 0
+                            && other.height > 0
+                            && other.left <= rect.left
+                            && other.top <= rect.top
+                            && other.right() >= rect.right()
+                            && other.bottom() >= rect.bottom()
+                        {
+                            *rect = crate::draw::Rect::EMPTY;
+                        }
+                    }
+                    Value::Null
+                }
+                "loadfrombitmap" => {
+                    let id = arg(args, 0).as_string();
+                    let bounds = self.bitmap_region_bounds(&id, None, false);
+                    if let Made::Region { rect } = &mut self.made[i] {
+                        *rect = bounds;
+                    }
+                    Value::Null
+                }
+                "loadfrommap" => {
+                    let map_bitmap = match arg(args, 0).as_object() {
+                        Some(Handle::Made(m)) => match self.made.get(m) {
+                            Some(Made::Map { bitmap }) => bitmap.clone(),
+                            _ => None,
+                        },
+                        _ => None,
+                    };
+                    let threshold = arg(args, 1).as_int().clamp(0, 255) as u8;
+                    let reverse = arg(args, 2).truthy();
+                    let bounds = map_bitmap
+                        .as_deref()
+                        .map(|b| self.bitmap_region_bounds(b, Some(threshold), reverse))
+                        .unwrap_or(crate::draw::Rect::EMPTY);
+                    if let Made::Region { rect } = &mut self.made[i] {
+                        *rect = bounds;
+                    }
+                    Value::Null
+                }
+                _ => return None,
+            },
             Made::List { items } => match name {
                 "getclassname" => Value::str("List"),
                 "getid" => Value::str(""),
@@ -1151,10 +1252,99 @@ impl SkinRuntime {
                 }
                 Value::Null
             }
-            "centerlayouts" => Value::Null,
+            "centerlayouts" => {
+                let (vw, vh) = self.viewport();
+                for l in self.containers[c].layouts.clone() {
+                    let (w, h) = self.layout_size(l);
+                    self.layout_move_to(l, (vw - w) / 2, (vh - h) / 2, w, h);
+                }
+                Value::Null
+            }
             _ => return None,
         })
     }
+
+    fn region_rect_of(&self, value: &Value) -> crate::draw::Rect {
+        match value.as_object() {
+            Some(Handle::Made(m)) => match self.made.get(m) {
+                Some(Made::Region { rect }) => *rect,
+                _ => crate::draw::Rect::EMPTY,
+            },
+            _ => crate::draw::Rect::EMPTY,
+        }
+    }
+
+    /// Bounding box of the pixels in bitmap `id` that belong to the region: non-transparent
+    /// pixels when `threshold` is `None`, or red channel vs `threshold` (inverted when `reverse`).
+    /// Falls back to `(0, 0, w, h)` when the host supplies image size but no pixels.
+    fn bitmap_region_bounds(
+        &mut self,
+        id: &str,
+        threshold: Option<u8>,
+        reverse: bool,
+    ) -> crate::draw::Rect {
+        let Some(def) = self.bitmap(id) else {
+            return crate::draw::Rect::EMPTY;
+        };
+        let Some((w, h)) = self.bitmap_size(&def.id) else {
+            return crate::draw::Rect::EMPTY;
+        };
+        if w <= 0 || h <= 0 {
+            return crate::draw::Rect::EMPTY;
+        }
+        let Some(pixels) = self.host.pixels(&def.file, def.x, def.y, w, h) else {
+            return crate::draw::Rect::new(0, 0, w, h);
+        };
+        if pixels.len() < (w as usize).saturating_mul(h as usize) {
+            return crate::draw::Rect::new(0, 0, w, h);
+        }
+        let mut min_x = w;
+        let mut min_y = h;
+        let mut max_x = -1;
+        let mut max_y = -1;
+        for y in 0..h {
+            let row = (y as usize) * (w as usize);
+            for x in 0..w {
+                let p = pixels[row + x as usize];
+                let hit = match threshold {
+                    None => (p >> 24) > 0,
+                    Some(t) => {
+                        let v = ((p >> 16) & 0xff) as u8;
+                        if reverse {
+                            v < t
+                        } else {
+                            v >= t
+                        }
+                    }
+                };
+                if hit {
+                    min_x = min_x.min(x);
+                    min_y = min_y.min(y);
+                    max_x = max_x.max(x);
+                    max_y = max_y.max(y);
+                }
+            }
+        }
+        if max_x < min_x || max_y < min_y {
+            crate::draw::Rect::EMPTY
+        } else {
+            crate::draw::Rect::new(min_x, min_y, max_x - min_x + 1, max_y - min_y + 1)
+        }
+    }
+}
+
+fn union_rect(a: crate::draw::Rect, b: crate::draw::Rect) -> crate::draw::Rect {
+    if a.width <= 0 || a.height <= 0 {
+        return b;
+    }
+    if b.width <= 0 || b.height <= 0 {
+        return a;
+    }
+    let left = a.left.min(b.left);
+    let top = a.top.min(b.top);
+    let right = a.right().max(b.right());
+    let bottom = a.bottom().max(b.bottom());
+    crate::draw::Rect::new(left, top, right - left, bottom - top)
 }
 
 /// `name` without a note in brackets at its end ("animate (disabled if ...)" to "animate").

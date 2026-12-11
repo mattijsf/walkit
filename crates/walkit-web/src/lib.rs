@@ -741,6 +741,27 @@ pub extern "C" fn wk_rt_pointer_leave(id: i32) -> i32 {
         .unwrap_or(0)
 }
 
+/// A key went down; 1 when a script handler ran.
+#[unsafe(no_mangle)]
+pub extern "C" fn wk_rt_key_down(id: i32, key: *const u8, key_len: usize) -> i32 {
+    let key = text(key, key_len);
+    with_rt(id, |r| i32::from(r.engine.key_down(&key))).unwrap_or(0)
+}
+
+/// A key went up; 1 when a script handler ran.
+#[unsafe(no_mangle)]
+pub extern "C" fn wk_rt_key_up(id: i32, key: *const u8, key_len: usize) -> i32 {
+    let key = text(key, key_len);
+    with_rt(id, |r| i32::from(r.engine.key_up(&key))).unwrap_or(0)
+}
+
+/// A character was typed; 1 when a script handler ran.
+#[unsafe(no_mangle)]
+pub extern "C" fn wk_rt_key_char(id: i32, ch: *const u8, ch_len: usize) -> i32 {
+    let ch = text(ch, ch_len);
+    with_rt(id, |r| i32::from(r.engine.key_char(&ch))).unwrap_or(0)
+}
+
 /// The finger lifts at a point of the stack.
 #[unsafe(no_mangle)]
 pub extern "C" fn wk_rt_pointer_up(id: i32, x: i32, y: i32) -> i32 {

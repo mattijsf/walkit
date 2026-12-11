@@ -1012,6 +1012,30 @@ impl SkinRuntime {
         Some(g)
     }
 
+    /// `System.newGroupAsLayout(id)`: a fresh instance of a groupdef created as a layout object.
+    pub(crate) fn instantiate_group_as_layout(&mut self, id: &str) -> Option<ObjId> {
+        if !self.group_defs.contains_key(&id.to_lowercase())
+            || self.objects.len() as i64 >= MAX_OBJECTS
+        {
+            return None;
+        }
+        let window_id = self.new_window_id();
+        let data = LayoutData::new(window_id);
+        let l = self.objects.len();
+        self.objects
+            .push(Obj::new("layout", Kind::Layout(Box::new(data)), true));
+        self.register_layout(l);
+        let spec = Rc::new(XmlNode {
+            name: "layout".into(),
+            attrs: vec![("id".into(), id.to_string())],
+            children: Vec::new(),
+            text: String::new(),
+        });
+        self.fill_group(l, &spec, Some(id));
+        self.relayout();
+        Some(l)
+    }
+
     /// Dynamic container template for a `TOGGLE` whose target has no static container: an exact
     /// dynamic template id, or (for component GUIDs / aliases) the best `hold="@all@"` template.
     pub(crate) fn dynamic_template_for_toggle(

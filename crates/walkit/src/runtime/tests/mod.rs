@@ -7,6 +7,7 @@ mod dynamic_containers;
 mod frames;
 mod free;
 mod hover;
+mod maki_extras;
 mod options;
 mod playlist_colors;
 mod playlist_menus;

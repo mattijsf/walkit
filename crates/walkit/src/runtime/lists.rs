@@ -1070,7 +1070,28 @@ impl SkinRuntime {
             Kind::ClassicWindow(crate::classic::ClassicWindow::Playlist) => {
                 self.scroll_classic_playlist(rows);
             }
-            _ => return false,
+            _ => {
+                if rows == 0 {
+                    return false;
+                }
+                let event = if rows < 0 {
+                    "onmousewheelup"
+                } else {
+                    "onmousewheeldown"
+                };
+                let args = [Value::Int(0), Value::Int(rows.abs())];
+                let mut cur = Some(o);
+                while let Some(id) = cur {
+                    if self
+                        .dispatch_for_result(Handle::Gui(id), event, &args)
+                        .truthy()
+                    {
+                        return true;
+                    }
+                    cur = self.objects[id].base.parent;
+                }
+                return false;
+            }
         }
         true
     }

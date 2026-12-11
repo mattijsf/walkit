@@ -1250,6 +1250,51 @@ pub fn rt_pointer_leave<'l>(mut env: EnvUnowned<'l>, _class: JClass<'l>, h: jlon
         .resolve::<ThrowRuntimeExAndDefault>();
 }
 
+/// A key went down; returns whether any script handler ran.
+#[jni_mangle("nl.mattix.walkit.Native")]
+pub fn rt_key_down<'l>(
+    mut env: EnvUnowned<'l>,
+    _class: JClass<'l>,
+    h: jlong,
+    key: JString<'l>,
+) -> jboolean {
+    env.with_env(|env| {
+        let k = key.to_string();
+        with_rt(env, h, |r| r.rt.key_down(&k) as jboolean)
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+/// A key went up; returns whether any script handler ran.
+#[jni_mangle("nl.mattix.walkit.Native")]
+pub fn rt_key_up<'l>(
+    mut env: EnvUnowned<'l>,
+    _class: JClass<'l>,
+    h: jlong,
+    key: JString<'l>,
+) -> jboolean {
+    env.with_env(|env| {
+        let k = key.to_string();
+        with_rt(env, h, |r| r.rt.key_up(&k) as jboolean)
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+/// A character was typed; returns whether any script handler ran.
+#[jni_mangle("nl.mattix.walkit.Native")]
+pub fn rt_key_char<'l>(
+    mut env: EnvUnowned<'l>,
+    _class: JClass<'l>,
+    h: jlong,
+    ch: JString<'l>,
+) -> jboolean {
+    env.with_env(|env| {
+        let c = ch.to_string();
+        with_rt(env, h, |r| r.rt.key_char(&c) as jboolean)
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
 /// The finger lifts at a point of window `window`, in that window's pixels.
 #[jni_mangle("nl.mattix.walkit.Native")]
 pub fn rt_pointer_up_in<'l>(

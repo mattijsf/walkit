@@ -72,6 +72,12 @@ export interface Runtime {
   tooltip(): string | null;
   /** A mouse has left the skin's windows. */
   pointerLeave(): void;
+  /** A key went down: notifies `System.onKeyDown` and the focused window's `onKeyDown`. */
+  keyDown(key: string): boolean;
+  /** A key went up: notifies the focused window's `onKeyUp`. */
+  keyUp(key: string): boolean;
+  /** A character was typed: notifies the focused window's `onChar`. */
+  keyChar(ch: string): boolean;
   pointerUp(x: number, y: number): void;
   doubleTap(x: number, y: number, seq?: number): void;
   rightClick(seq?: number): void;

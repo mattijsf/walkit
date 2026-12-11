@@ -522,6 +522,35 @@ stage.addEventListener("dblclick", (e) => {
 });
 stage.addEventListener("contextmenu", (e) => e.preventDefault());
 
+function formatKey(e) {
+  let k = e.key;
+  if (!k || k === "Control" || k === "Shift" || k === "Alt" || k === "Meta") return "";
+  if (k === " ") k = "space";
+  else if (k.startsWith("Arrow")) k = k.slice(5).toLowerCase();
+  else k = k.toLowerCase();
+  const mods = [];
+  if (e.ctrlKey) mods.push("ctrl");
+  if (e.altKey) mods.push("alt");
+  if (e.shiftKey && k.length > 1) mods.push("shift");
+  return mods.length ? `${mods.join("+")}+${k}` : k;
+}
+window.addEventListener("keydown", (e) => {
+  if (!skin) return;
+  if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (e.metaKey) return;
+  const key = formatKey(e);
+  if (!key) return;
+  const handled = skin.rt.keyDown(key);
+  if (e.key.length === 1 && !e.ctrlKey && !e.altKey) skin.rt.keyChar(e.key);
+  if (handled) e.preventDefault();
+});
+window.addEventListener("keyup", (e) => {
+  if (!skin) return;
+  if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  const key = formatKey(e);
+  if (key) skin.rt.keyUp(key);
+});
+
 new ResizeObserver(() => skin?.rt.setFree(true, stage.clientWidth, stage.clientHeight)).observe(stage);
 
 function openFallback(kind) {

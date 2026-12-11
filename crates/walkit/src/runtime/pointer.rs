@@ -22,6 +22,35 @@ const TITLE_BAR: &str = "wasabi.titlebar";
 const TITLE_BAR_TRAP: &str = "mousetrap";
 /// The edges a resize grip's `resize` names.
 const GRIP_EDGES: [&str; 4] = ["left", "right", "top", "bottom"];
+/// Maps a key name (e.g. `"a"`, `"ctrl+p"`, `"Escape"`, `"Enter"`) to a Windows virtual-key code.
+fn virtual_key_code(key: &str) -> i32 {
+    let base = key.rsplit('+').next().unwrap_or(key).trim();
+    match base.to_lowercase().as_str() {
+        "backspace" => 8,
+        "tab" => 9,
+        "enter" | "return" => 13,
+        "escape" | "esc" => 27,
+        "space" | " " => 32,
+        "pageup" => 33,
+        "pagedown" => 34,
+        "end" => 35,
+        "home" => 36,
+        "arrowleft" | "left" => 37,
+        "arrowup" | "up" => 38,
+        "arrowright" | "right" => 39,
+        "arrowdown" | "down" => 40,
+        "insert" => 45,
+        "delete" | "del" => 46,
+        _ => {
+            let mut chars = base.chars();
+            match (chars.next(), chars.next()) {
+                (Some(c), None) => c.to_ascii_uppercase() as i32,
+                _ => 0,
+            }
+        }
+    }
+}
+
 /// The actions whose state `action_state` reads.
 const STATE_ACTIONS: [&str; 3] = ["TOGGLE", "EQ_TOGGLE", "EQ_AUTO"];
 /// The events of a press or a move; an object a script watches only for others takes no touch beside it.
@@ -94,6 +123,8 @@ pub(crate) struct PointerState {
     entered: bool,
     /// The object the pointer is over with no button held, for a host with a mouse.
     pub(crate) hovered: Option<ObjId>,
+    /// Last known pointer position as `(layout, x, y)` in layout pixels; `None` after `pointer_leave`.
+    pub(crate) over: Option<(ObjId, i32, i32)>,
     /// Whether the host has a mouse: it said where the pointer is with no button held.
     mouse: bool,
     /// When the mouse came onto the hovered object, for its tooltip.
@@ -209,6 +240,57 @@ impl SkinRuntime {
         self.hover_at(None);
     }
 
+    /// A key went down: notifies `System.onKeyDown(key)` and the focused window's `onKeyDown`.
+    /// Returns whether any script handler ran.
+    pub fn key_down(&mut self, key: &str) -> bool {
+        if key.is_empty() {
+            return false;
+        }
+        let mut ran = 0;
+        let key_val = Value::string(key.to_string());
+        for s in 0..self.systems.len() {
+            if self.systems[s].started {
+                ran += self.dispatch(
+                    Handle::System(s),
+                    "onkeydown",
+                    std::slice::from_ref(&key_val),
+                );
+            }
+        }
+        if let Some(target) = self.focused.or_else(|| self.main_layout()) {
+            let code = virtual_key_code(key);
+            ran += self.dispatch(Handle::Gui(target), "onkeydown", &[Value::Int(code)]);
+        }
+        ran > 0
+    }
+
+    /// A key went up: notifies the focused window's `onKeyUp`. Returns whether any handler ran.
+    pub fn key_up(&mut self, key: &str) -> bool {
+        if key.is_empty() {
+            return false;
+        }
+        let Some(target) = self.focused.or_else(|| self.main_layout()) else {
+            return false;
+        };
+        let code = virtual_key_code(key);
+        self.dispatch(Handle::Gui(target), "onkeyup", &[Value::Int(code)]) > 0
+    }
+
+    /// A character was typed: notifies the focused window's `onChar`. Returns whether any handler ran.
+    pub fn key_char(&mut self, ch: &str) -> bool {
+        if ch.is_empty() {
+            return false;
+        }
+        let Some(target) = self.focused.or_else(|| self.main_layout()) else {
+            return false;
+        };
+        self.dispatch(
+            Handle::Gui(target),
+            "onchar",
+            &[Value::string(ch.to_string())],
+        ) > 0
+    }
+
     /// The object the pointer is over with no button held, after `pointer_hover`.
     fn hover_at(&mut self, at: Option<(i32, i32)>) {
         self.pointer.mouse = true;
@@ -218,9 +300,11 @@ impl SkinRuntime {
         if self.needs_layout {
             self.do_layout();
         }
+        self.pointer.over = None;
         let under = at.and_then(|(sx, sy)| {
             let l = self.pointer.aimed.or_else(|| self.window_under(sx, sy))?;
             let (x, y) = self.layout_point(l, sx, sy);
+            self.pointer.over = Some((l, x, y));
             self.hit_test(l, x, y).map(|o| (o, x, y))
         });
         let now = under.map(|(o, _, _)| o);
@@ -798,6 +882,7 @@ impl SkinRuntime {
         self.pointer.captured_scale = window.map_or(1.0, |l| self.layout_scale(l));
         let (x, y) = self.captured_local(sx, sy);
         self.last_pointer = (x, y);
+        self.pointer.over = window.map(|l| (l, x, y));
         self.captured = Some(target);
         if let Some(window) = self.layout_object(target) {
             // a classic stack stretched to fill the view keeps its size: its grip sizes nothing
@@ -883,6 +968,10 @@ impl SkinRuntime {
         }
         let (x, y) = self.captured_local(sx, sy);
         self.last_pointer = (x, y);
+        self.pointer.over = self
+            .captured
+            .and_then(|c| self.layout_object(c))
+            .map(|l| (l, x, y));
         if let Some(r) = self.pointer.resizing.clone() {
             self.drag_grip(&r, x, y);
         }

@@ -92,7 +92,10 @@ impl SkinRuntime {
                 self.new_dynamic_container(&arg(args, 0).as_string())
                     .map(Handle::Container),
             ),
-            "newgroupaslayout" => Value::Null,
+            "newgroupaslayout" => Value::of(
+                self.instantiate_group_as_layout(&arg(args, 0).as_string())
+                    .map(Handle::Gui),
+            ),
             // the compiler-made prologue wants 2..65535 here; Winamp answers with its version
             "getruntimeversion" => num(5.666),
             "getversionstring" | "getwinampversion" => Value::str("5.66"),
@@ -458,7 +461,6 @@ impl SkinRuntime {
             | "downloadurl"
             | "downloadmedia"
             | "setdownloadpath"
-            | "hidewindow"
             | "selectfile"
             | "selectfolder"
             | "selectfilestart"
@@ -467,13 +469,50 @@ impl SkinRuntime {
             | "setmenutransparency"
             | "systemmenu"
             | "windowmenu"
-            | "triggeraction"
             | "popupmenu" => Value::Null,
+            "triggeraction" => {
+                let source = match arg(args, 0).as_object() {
+                    Some(Handle::Gui(o)) => Some(o),
+                    Some(Handle::Container(c)) => self.containers.get(c).and_then(|ct| ct.current),
+                    _ => self.systems[s].group.or_else(|| self.main_layout()),
+                };
+                let act = arg(args, 1).as_string();
+                let param = arg(args, 2).as_string();
+                if let Some(o) = source {
+                    if !act.is_empty() {
+                        if param.is_empty() && act.contains(';') {
+                            self.run_action(o, &act);
+                        } else {
+                            let p = (!param.is_empty()).then_some(param.as_ref());
+                            self.action(o, &act, p, None);
+                        }
+                    }
+                }
+                Value::Null
+            }
             "isnamedwindowvisible" => {
                 Value::Bool(self.named_window_visible(&arg(args, 0).as_string()))
             }
             "showwindow" => {
-                self.show_host_window(&arg(args, 0).as_string());
+                let id = arg(args, 0).as_string();
+                Value::of(self.show_window_by_id(&id))
+            }
+            "hidewindow" => {
+                let container = match arg(args, 0).as_object() {
+                    Some(Handle::Container(c)) => Some(c),
+                    Some(Handle::Gui(o)) => self
+                        .layout_object(o)
+                        .and_then(|l| self.objects[l].layout().and_then(|d| d.container)),
+                    _ => None,
+                };
+                if let Some(c) = container {
+                    self.hide_window_container(c);
+                }
+                Value::Null
+            }
+            "hidenamedwindow" => {
+                let id = arg(args, 0).as_string();
+                self.hide_named_window(&id);
                 Value::Null
             }
             "isobjectvalid" => Value::Bool(match arg(args, 0).as_object() {
@@ -579,6 +618,50 @@ impl SkinRuntime {
         if self.host_actions {
             self.shown_for_skin.push(kind.clone());
             self.host.host_action("SHOW", Some(&kind), None);
+        }
+    }
+
+    /// `System.showWindow(id, ...)`: delegates host-owned windows via `show_host_window`;
+    /// otherwise opens the matching static container or clones a dynamic template and returns its
+    /// layout handle.
+    fn show_window_by_id(&mut self, id: &str) -> Option<Handle> {
+        let bare = id.trim().to_lowercase();
+        let bare = bare.strip_prefix("guid:").unwrap_or(&bare).to_string();
+        let kind = Self::window_kind(&bare);
+        if self.host_actions && super::HOST_WINDOWS.contains(&kind.as_str()) {
+            let host_owned = self.host.window_open(&kind).is_some();
+            self.show_host_window(id);
+            if host_owned {
+                return None;
+            }
+        }
+        let c = self.toggle_target(&bare).or_else(|| {
+            let template = self.dynamic_template_for_toggle(&bare, id)?;
+            let title = super::build::default_component_title(&bare);
+            self.instantiate_dynamic_container(&template, Some(&bare), title)
+        })?;
+        self.open_container(c);
+        self.ensure_layout();
+        self.containers[c].current.map(Handle::Gui)
+    }
+
+    /// `System.hideNamedWindow(id)`: hides or closes the container named by id, alias or GUID.
+    fn hide_named_window(&mut self, id: &str) {
+        let bare = id.trim().to_lowercase();
+        let bare = bare.strip_prefix("guid:").unwrap_or(&bare).to_string();
+        if let Some(c) = self.toggle_target(&bare) {
+            self.hide_window_container(c);
+        }
+    }
+
+    fn hide_window_container(&mut self, c: usize) {
+        if self.containers[c].closed || Some(c) == self.main_container() {
+            return;
+        }
+        if self.containers[c].dynamic {
+            self.close_dynamic_container(c);
+        } else {
+            self.show_container(c, false);
         }
     }
 }

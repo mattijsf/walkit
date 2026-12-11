@@ -582,6 +582,15 @@ public class SkinRuntime(
     /** A mouse or a pen has left the skin's windows. */
     public fun pointerLeave(): Unit = Native.rtPointerLeave(h())
 
+    /** A key went down: notifies `System.onKeyDown` and the focused window's `onKeyDown`. */
+    public fun keyDown(key: String): Boolean = Native.rtKeyDown(h(), key)
+
+    /** A key went up: notifies the focused window's `onKeyUp`. */
+    public fun keyUp(key: String): Boolean = Native.rtKeyUp(h(), key)
+
+    /** A character was typed: notifies the focused window's `onChar`. */
+    public fun keyChar(ch: String): Boolean = Native.rtKeyChar(h(), ch)
+
     /**
      * The tooltip to show beside the mouse now, or null: from 350 ms after the mouse came onto an
      * object, for 3 s, as Winamp shows it. Ask again at [nextDueAt].
