@@ -562,12 +562,17 @@ function buildOverlay(slot, winId) {
     el.append(canvas);
   } else if (slot.kind === "browser") {
     el.classList.add("host-browser");
+    const homeUrl = "https://mattijsf.github.io/walkit/";
     const bar = document.createElement("form");
     bar.className = "host-browser-bar";
+    const home = document.createElement("button");
+    home.type = "button";
+    home.textContent = "Home";
+    home.title = homeUrl;
     const input = document.createElement("input");
     input.type = "text";
     input.spellcheck = false;
-    input.value = "https://mattijsf.github.io/walkit/";
+    input.value = homeUrl;
     const go = document.createElement("button");
     go.type = "submit";
     go.textContent = "Go";
@@ -581,13 +586,14 @@ function buildOverlay(slot, winId) {
       input.value = url;
       frame.src = url;
     };
+    home.addEventListener("click", () => navigate(homeUrl));
     bar.addEventListener("submit", (e) => {
       e.preventDefault();
       navigate(input.value);
     });
-    bar.append(input, go);
+    bar.append(home, input, go);
     el.append(bar, frame);
-    navigate(input.value);
+    navigate(homeUrl);
   } else {
     el.classList.add("host-surface");
     const label = document.createElement("div");
