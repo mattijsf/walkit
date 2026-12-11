@@ -251,6 +251,33 @@ export function familyOf(font, families) {
  */
 export const emPixels = (size) => Math.round((size * 3) / 4);
 
+/**
+ * Windows GDI ascent and descent in whole pixels from a TrueType file's `head` + `OS/2` tables
+ * (`usWinAscent`, `usWinDescent`), matching `walkit::gdi::GdiLineMetrics::at`.
+ */
+export function gdiLineMetrics(bytes, size) {
+  if (!bytes || bytes.length < 12) return null;
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const numTables = v.getUint16(4, false);
+  let head = 0;
+  let os2 = 0;
+  for (let i = 0; i < numTables; i++) {
+    const o = 12 + i * 16;
+    if (o + 16 > bytes.length) break;
+    const tag = String.fromCharCode(bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]);
+    const off = v.getUint32(o + 8, false);
+    if (tag === "head") head = off;
+    else if (tag === "OS/2") os2 = off;
+  }
+  if (!head || !os2 || head + 20 > bytes.length || os2 + 78 > bytes.length) return null;
+  const upm = v.getUint16(head + 18, false);
+  if (!upm) return null;
+  const winAsc = v.getUint16(os2 + 74, false);
+  const winDesc = v.getUint16(os2 + 76, false);
+  const px = emPixels(size);
+  return [Math.ceil((winAsc * px) / upm), Math.ceil((winDesc * px) / upm)];
+}
+
 /** Draws frames. `families` maps a font file (normalized) or `id:<name>` to a CSS family. */
 export class Renderer {
   constructor(pictures, families) {

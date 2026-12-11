@@ -9,7 +9,7 @@ import { Walkit } from "./walkit.mjs";
 import { unpack, siblingName } from "./corpus.mjs";
 import { unzipAsync } from "./zip.mjs";
 import { decodePicture } from "./pictures.mjs";
-import { Pictures, Renderer, context2d, emPixels, normalize, familyOf, inSkinFolder } from "./render.mjs";
+import { Pictures, Renderer, context2d, emPixels, gdiLineMetrics, normalize, familyOf, inSkinFolder } from "./render.mjs";
 import { FrameReader } from "./frame.mjs";
 import { SkinCursors } from "./cursor.mjs";
 
@@ -158,6 +158,10 @@ async function loadModule() {
       return Math.round(measure.measureText(text).width);
     },
     lineMetrics: (font, size, bold) => {
+      const [id, file] = font ? font.split("|") : ["", ""];
+      const family = familyOf(font ? { id, file } : null, families);
+      const gdi = gdiLineMetrics(state.files?.get(family) ?? state.fonts?.get(family), size);
+      if (gdi) return gdi;
       measure.font = cssFont(font, size, bold);
       const m = measure.measureText("Hg");
       return m.fontBoundingBoxAscent ? [m.fontBoundingBoxAscent, m.fontBoundingBoxDescent] : null;

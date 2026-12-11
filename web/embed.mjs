@@ -20,7 +20,7 @@
 
 import { Walkit } from "./walkit.mjs";
 import { FrameReader } from "./frame.mjs";
-import { Pictures, Renderer, emPixels, normalize, inSkinFolder, familyOf, cmdRect } from "./render.mjs";
+import { Pictures, Renderer, emPixels, gdiLineMetrics, normalize, inSkinFolder, familyOf, cmdRect } from "./render.mjs";
 import { unzipAsync } from "./zip.mjs";
 import { SkinCursors } from "./cursor.mjs";
 
@@ -196,6 +196,10 @@ class Embed {
         }),
       lineMetrics: (font, size, bold) =>
         this.measured(`m${font}|${size}|${bold}`, () => {
+          const [id, file] = font ? font.split("|") : ["", ""];
+          const family = familyOf(font ? { id, file } : null, this.families);
+          const gdi = gdiLineMetrics(this.skinFiles.get(family) ?? this.fonts.get(family), size);
+          if (gdi) return gdi;
           this.measure.font = this.cssFont(font, size, bold);
           const m = this.measure.measureText("Hg");
           return m.fontBoundingBoxAscent ? [m.fontBoundingBoxAscent, m.fontBoundingBoxDescent] : null;
