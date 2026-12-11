@@ -223,3 +223,38 @@ fn where_a_drag_left_a_divider_is_kept_for_the_next_run() {
     next.load();
     assert_eq!(pane(&mut next, "b.btn"), (60, 0));
 }
+
+#[test]
+fn component_bucket_uses_first_entry_size_for_every_slot() {
+    use crate::draw::Rect;
+
+    let mut rt = runtime(concat!(
+        r#"<groupdef id="entry.0" windowtype="skin.config" w="72" h="14">"#,
+        r#"<togglebutton id="btn0" fitparent="1"/>"#,
+        r#"</groupdef>"#,
+        r#"<groupdef id="entry.1" windowtype="skin.config" w="98" h="18">"#,
+        r#"<togglebutton id="btn1" fitparent="1"/>"#,
+        r#"</groupdef>"#,
+        r#"<groupdef id="entry.2" windowtype="skin.config" w="98" h="18">"#,
+        r#"<togglebutton id="btn2" fitparent="1"/>"#,
+        r#"</groupdef>"#,
+        r#"<container id="main" name="t" default_visible="1"><layout id="normal" w="200" h="100">"#,
+        r#"<componentbucket id="my.bucket" x="0" y="0" w="72" h="90" vertical="1" spacing="0" wndtype="skin.config"/>"#,
+        r#"</layout></container>"#,
+    ));
+    rt.load();
+    rt.ensure_layout();
+
+    assert_eq!(
+        rt.object_info("btn0").unwrap().rect,
+        Rect::new(0, 0, 72, 14)
+    );
+    assert_eq!(
+        rt.object_info("btn1").unwrap().rect,
+        Rect::new(0, 14, 72, 14)
+    );
+    assert_eq!(
+        rt.object_info("btn2").unwrap().rect,
+        Rect::new(0, 28, 72, 14)
+    );
+}

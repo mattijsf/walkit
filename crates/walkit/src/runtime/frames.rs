@@ -397,8 +397,23 @@ impl SkinRuntime {
         self.bucket_place(o);
     }
 
+    /// The uniform slot size (`(w, h)`) a bucket gives every entry: the first entry's size.
+    /// Winamp's `ComponentBucket` lays every entry out in slots of the first entry's size
+    /// (so Bento's `bucket.entry.1..6` with `w="98" h="18"` draw at `bucket.entry.0`'s `72x14`).
+    fn bucket_slot_size(&mut self, o: ObjId) -> Option<(i32, i32)> {
+        let first = self.objects[o].children().first().copied()?;
+        let natural = self.intrinsic_size(first);
+        let b = &self.objects[first].base;
+        let w = b.w.or(natural.map(|s| s.0)).unwrap_or(0);
+        let h = b.h.or(natural.map(|s| s.1)).unwrap_or(0);
+        Some((w, h))
+    }
+
     fn bucket_length(&mut self, o: ObjId, c: ObjId) -> i32 {
         let vertical = self.bucket(o).vertical;
+        if let Some((w, h)) = self.bucket_slot_size(o) {
+            return if vertical { h } else { w };
+        }
         let natural = self.intrinsic_size(c);
         let b = &self.objects[c].base;
         if vertical {
@@ -430,10 +445,15 @@ impl SkinRuntime {
 
     fn bucket_place(&mut self, o: ObjId) {
         let b = self.bucket(o).clone();
+        let slot = self.bucket_slot_size(o);
         let mut at = b.left_margin - b.scroll;
         for c in self.objects[o].children().to_vec() {
             let len = self.bucket_length(o, c);
             let base = &mut self.objects[c].base;
+            if let Some((w, h)) = slot {
+                base.w = Some(w);
+                base.h = Some(h);
+            }
             if b.vertical {
                 base.x = Some(0);
                 base.y = Some(at);

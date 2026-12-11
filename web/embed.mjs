@@ -193,7 +193,7 @@ class Embed {
       textWidth: (text, font, size, bold) =>
         this.measured(`w${font}|${size}|${bold}|${text}`, () => {
           this.measure.font = this.cssFont(font, size, bold);
-          return Math.round(this.measure.measureText(text).width);
+          return Math.ceil(this.measure.measureText(text).width);
         }),
       lineMetrics: (font, size, bold) =>
         this.measured(`m${font}|${size}|${bold}`, () => {

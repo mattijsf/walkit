@@ -155,7 +155,7 @@ async function loadModule() {
     pixels: (file, x, y, w, h) => (state.pictures ? state.pictures.pixels(file, x, y, w, h) : null),
     textWidth: (text, font, size, bold) => {
       measure.font = cssFont(font, size, bold);
-      return Math.round(measure.measureText(text).width);
+      return Math.ceil(measure.measureText(text).width);
     },
     lineMetrics: (font, size, bold) => {
       const [id, file] = font ? font.split("|") : ["", ""];
