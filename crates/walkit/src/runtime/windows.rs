@@ -482,7 +482,9 @@ impl SkinRuntime {
         // apart, a window besides the main one keeps the size the host gives it, as one the
         // listener sized by its grip
         if self.free.on && Some(l) != self.main_layout() {
-            self.objects[l].layout_mut().expect("a layout").user_size = Some((width, height));
+            let d = self.objects[l].layout_mut().expect("a layout");
+            d.user_size = Some((width, height));
+            d.script_size = None;
         }
         self.resize_layout_to(l, width, height);
     }

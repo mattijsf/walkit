@@ -292,27 +292,67 @@ impl SkinRuntime {
         let lerp = |i: usize| {
             to[i].map(|t| (from[i] as f64 + (t - from[i]) as f64 * eased).round() as i32)
         };
-        let place = [b.x, b.y, b.w, b.h];
+        let layout_pos = self.objects[o].layout().map(|d| (d.view_x, d.view_y));
+        let b = &self.objects[o].base;
+        let place = if let Some((vx, vy)) = layout_pos {
+            [Some(vx), Some(vy), b.w, b.h]
+        } else {
+            [b.x, b.y, b.w, b.h]
+        };
         let was_zero = b.alpha() == 0;
         let paint = b.paint_key();
-        let b = &mut self.objects[o].base;
-        if let Some(v) = lerp(0) {
-            b.x = Some(v);
+        let nx = lerp(0);
+        let ny = lerp(1);
+        let nw = lerp(2);
+        let nh = lerp(3);
+        let na = lerp(4);
+        if let Some((vx, vy)) = layout_pos {
+            if let Some(v) = nw {
+                self.objects[o].base.w = Some(v);
+            }
+            if let Some(v) = nh {
+                self.objects[o].base.h = Some(v);
+            }
+            if nw.is_some() || nh.is_some() {
+                let (w, h) = self.layout_size(o);
+                if let Some(d) = self.objects[o].layout_mut() {
+                    d.script_size = Some((w, h));
+                }
+            }
+            if nx.is_some() || ny.is_some() {
+                let (w, h) = self.layout_size(o);
+                self.layout_move_to(o, nx.unwrap_or(vx), ny.unwrap_or(vy), w, h);
+            }
+            if let Some(v) = na {
+                self.objects[o].base.set_alpha(v.clamp(0, 255));
+            }
+        } else {
+            let b = &mut self.objects[o].base;
+            if let Some(v) = nx {
+                b.x = Some(v);
+            }
+            if let Some(v) = ny {
+                b.y = Some(v);
+            }
+            if let Some(v) = nw {
+                b.w = Some(v);
+            }
+            if let Some(v) = nh {
+                b.h = Some(v);
+            }
+            if let Some(v) = na {
+                b.set_alpha(v.clamp(0, 255));
+            }
         }
-        if let Some(v) = lerp(1) {
-            b.y = Some(v);
-        }
-        if let Some(v) = lerp(2) {
-            b.w = Some(v);
-        }
-        if let Some(v) = lerp(3) {
-            b.h = Some(v);
-        }
-        if let Some(v) = lerp(4) {
-            b.set_alpha(v.clamp(0, 255));
-        }
+        let new_place = if let Some(d) = self.objects[o].layout() {
+            let b = &self.objects[o].base;
+            [Some(d.view_x), Some(d.view_y), b.w, b.h]
+        } else {
+            let b = &self.objects[o].base;
+            [b.x, b.y, b.w, b.h]
+        };
         // a fade only repaints; the windows are laid out again only when something moved or resized
-        if [b.x, b.y, b.w, b.h] != place {
+        if new_place != place {
             self.relayout();
         } else if self.objects[o].base.paint_key() != paint {
             self.alpha_changed(o, was_zero);
@@ -327,14 +367,21 @@ impl SkinRuntime {
     /// Starts `o`'s slide to the targets set so far.
     pub(crate) fn go_to_target(&mut self, o: ObjId) {
         let now = self.now();
+        let (from_x, from_y, from_w, from_h) = if let Some(d) = self.objects[o].layout() {
+            let (vx, vy) = (d.view_x, d.view_y);
+            let (w, h) = self.layout_size(o);
+            (vx, vy, w, h)
+        } else {
+            let b = &self.objects[o].base;
+            (
+                b.x.unwrap_or(0),
+                b.y.unwrap_or(0),
+                b.w.unwrap_or(b.rect.width),
+                b.h.unwrap_or(b.rect.height),
+            )
+        };
         let b = &mut self.objects[o].base;
-        b.move_from = Some([
-            b.x.unwrap_or(0),
-            b.y.unwrap_or(0),
-            b.w.unwrap_or(b.rect.width),
-            b.h.unwrap_or(b.rect.height),
-            b.alpha(),
-        ]);
+        b.move_from = Some([from_x, from_y, from_w, from_h, b.alpha()]);
         b.move_to = Some(b.target);
         b.target = [None; 5];
         b.move_millis = (b.target_seconds * 1000.0) as i64;

@@ -284,6 +284,9 @@ pub struct LayoutData {
     pub max_h: i32,
     /// The size the listener gave the window by dragging its resize grip; `None` until then.
     pub user_size: Option<(i32, i32)>,
+    /// The size a script last gave the window via `Layout.resize` or target animation; `None`
+    /// until then or once the user resizes the window by its grip.
+    pub script_size: Option<(i32, i32)>,
     /// `desktopalpha="1"`: drawn with per-pixel transparency and no region.
     pub desktop_alpha: bool,
     /// `snapadjustleft`.
@@ -339,6 +342,7 @@ impl LayoutData {
             max_w: 0,
             max_h: 0,
             user_size: None,
+            script_size: None,
             desktop_alpha: false,
             snap_left: 0,
             snap_top: 0,

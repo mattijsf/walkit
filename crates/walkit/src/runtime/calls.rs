@@ -185,12 +185,19 @@ impl SkinRuntime {
                 );
                 if !self.maximizes(o, to) {
                     self.layout_move_to(o, to.left, to.top, to.width, to.height);
+                    if let Some(d) = self.objects[o].layout_mut() {
+                        d.script_size = Some((to.width, to.height));
+                    }
                     self.resize_layout_to(o, to.width, to.height);
                 }
                 Value::Null
             }
-            "getleft" => Value::Int(self.objects[o].layout().map(|d| d.view_x).unwrap_or(0)),
-            "gettop" => Value::Int(self.objects[o].layout().map(|d| d.view_y).unwrap_or(0)),
+            "getleft" | "getguix" => {
+                Value::Int(self.objects[o].layout().map(|d| d.view_x).unwrap_or(0))
+            }
+            "gettop" | "getguiy" => {
+                Value::Int(self.objects[o].layout().map(|d| d.view_y).unwrap_or(0))
+            }
             "getsnapadjustleft" => {
                 Value::Int(self.objects[o].layout().map(|d| d.snap_left).unwrap_or(0))
             }

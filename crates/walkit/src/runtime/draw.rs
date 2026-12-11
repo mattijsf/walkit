@@ -147,6 +147,10 @@ impl SkinRuntime {
         if !self.objects[layout].base.visible {
             return;
         }
+        let layout_alpha = self.objects[layout].base.alpha();
+        if layout_alpha <= 0 {
+            return;
+        }
         let desktop_alpha = self.objects[layout]
             .layout()
             .is_some_and(|d| d.desktop_alpha);
@@ -159,16 +163,21 @@ impl SkinRuntime {
         self.drawn_owners.clear();
         self.drawn_spans.clear();
         self.tracking_owners = true;
+        // an opaque non-desktopalpha window fills its canvas with black first; a translucent
+        // window (such as a fading notifier) omits it so no opaque black box remains behind it
+        let black = !desktop_alpha && layout_alpha == 255;
         match shape {
             None => {
-                if !desktop_alpha {
+                if black {
                     out.push(self.window_black(layout));
                 }
                 self.draw_object(layout, out);
             }
             Some(shape) => {
                 out.push(DrawCmd::WindowStart(shape));
-                out.push(self.window_black(layout));
+                if black {
+                    out.push(self.window_black(layout));
+                }
                 self.draw_object(layout, out);
                 out.push(DrawCmd::WindowEnd);
             }

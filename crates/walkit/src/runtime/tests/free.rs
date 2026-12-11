@@ -534,3 +534,165 @@ fn dragging_a_titlebar_mousetrap_over_a_top_resize_layer_moves_the_window() {
         assert_eq!(resized.height, after.height - 20);
     }
 }
+
+#[test]
+fn grid_sysregion_shapes_window_from_grid_bitmaps() {
+    use crate::draw::{DrawCmd, Region};
+
+    fn has_pic(r: &Region) -> bool {
+        match r {
+            Region::Pic(_) => true,
+            Region::Box(_) => false,
+            Region::Op {
+                base,
+                add,
+                keep,
+                cut,
+            } => {
+                base.as_deref().is_some_and(has_pic)
+                    || add.iter().any(has_pic)
+                    || keep.iter().any(has_pic)
+                    || cut.iter().any(has_pic)
+            }
+        }
+    }
+
+    let mut rt = runtime(concat!(
+        r#"<elements>"#,
+        r#"<bitmap id="g.l" file="n.png" x="0" y="0" w="10" h="40"/>"#,
+        r#"<bitmap id="g.m" file="n.png" x="10" y="0" w="20" h="40"/>"#,
+        r#"<bitmap id="g.r" file="n.png" x="30" y="0" w="10" h="40"/>"#,
+        r#"</elements>"#,
+        r#"<container id="main" name="Main" default_visible="1">"#,
+        r#"<layout id="normal" w="120" h="40">"#,
+        r#"<grid left="g.l" middle="g.m" right="g.r" fitparent="1" sysregion="1" rectrgn="0"/>"#,
+        r#"</layout></container>"#,
+    ));
+    rt.load();
+    rt.ensure_layout();
+    let main = rt.main_layout().expect("main layout");
+    let cmds = rt.draw_layout(main);
+    let Some(DrawCmd::WindowStart(shape)) = cmds.first() else {
+        panic!("expected shaped window start, got {cmds:?}");
+    };
+    assert!(
+        has_pic(shape),
+        "grid sysregion should shape from grid bitmaps, got {shape:?}"
+    );
+}
+
+#[test]
+fn fading_layout_omits_opaque_black_backdrop_and_clears_at_zero_alpha() {
+    use crate::draw::{DrawCmd, Rgb};
+    use crate::maki::{Handle, Value};
+
+    let mut rt = runtime(concat!(
+        r#"<elements><bitmap id="bg" file="n.png" x="0" y="0" w="100" h="40"/></elements>"#,
+        r#"<container id="main" name="Main" default_visible="1">"#,
+        r#"<layout id="normal" w="100" h="40">"#,
+        r#"<layer id="l" x="0" y="0" image="bg" sysregion="1"/>"#,
+        r#"</layout></container>"#,
+    ));
+    rt.load();
+    rt.ensure_layout();
+    let main = rt.main_layout().expect("main layout");
+
+    let has_black_fill = |cmds: &[DrawCmd]| {
+        cmds.iter()
+            .any(|c| matches!(c, DrawCmd::Fill { color: Rgb(0), .. }))
+    };
+
+    let full = rt.draw_layout(main);
+    assert!(has_black_fill(&full), "opaque layout keeps black backdrop");
+
+    rt.maki_call(Handle::Gui(main), "setalpha", &[Value::Int(128)]);
+    let fading = rt.draw_layout(main);
+    assert!(
+        !has_black_fill(&fading),
+        "translucent layout must not emit opaque black backdrop: {fading:?}"
+    );
+    assert!(
+        fading
+            .iter()
+            .any(|c| matches!(c, DrawCmd::Image { alpha: 128, .. })),
+        "translucent layout still draws its images at layout alpha"
+    );
+
+    rt.maki_call(Handle::Gui(main), "setalpha", &[Value::Int(0)]);
+    let hidden = rt.draw_layout(main);
+    assert!(
+        hidden.is_empty(),
+        "zero-alpha layout should draw nothing: {hidden:?}"
+    );
+}
+
+#[test]
+fn script_layout_resize_and_target_keep_size_and_position_in_free_mode() {
+    use crate::maki::{Handle, SystemObject, Value};
+
+    let mut rt = runtime(concat!(
+        r#"<container id="main" name="Main" default_visible="1"><layout id="normal" w="300" h="200"/></container>"#,
+        r#"<container id="notifier" name="Notifier" dynamic="1" default_visible="0">"#,
+        r#"<layout id="normal" w="128" h="80"/>"#,
+        r#"</container>"#,
+    ));
+    rt.load();
+    rt.set_presentation(&Presentation {
+        viewport: (1200, 760),
+        free_windows: true,
+        ..Presentation::default()
+    });
+    rt.ensure_layout();
+    rt.systems.push(SystemObject {
+        group: None,
+        param: String::new(),
+        script_id: "test".into(),
+        started: true,
+    });
+    let sys = Handle::System(rt.systems.len() - 1);
+
+    let Value::Obj(c) = rt
+        .maki_call(sys, "newdynamiccontainer", &[Value::str("notifier")])
+        .expect("dynamic notifier container")
+    else {
+        panic!("expected dynamic notifier container handle");
+    };
+    let Value::Obj(l) = rt
+        .maki_call(c, "getlayout", &[Value::str("normal")])
+        .expect("notifier normal layout")
+    else {
+        panic!("expected notifier normal layout handle");
+    };
+
+    // script resizes and positions the notifier before showing it (as Bento's notifier.maki does)
+    rt.maki_call(
+        l,
+        "resize",
+        &[
+            Value::Int(978),
+            Value::Int(678),
+            Value::Int(220),
+            Value::Int(80),
+        ],
+    );
+    rt.maki_call(l, "show", &[]);
+    rt.ensure_layout();
+
+    let Handle::Gui(lid) = l else {
+        panic!("expected gui layout handle");
+    };
+    assert_eq!(rt.window_rect_of(lid), Rect::new(978, 678, 220, 80));
+    assert_eq!(rt.maki_call(l, "getguix", &[]).unwrap().as_int(), 978);
+    assert_eq!(rt.maki_call(l, "getguiy", &[]).unwrap().as_int(), 678);
+    assert_eq!(rt.maki_call(l, "getguiw", &[]).unwrap().as_int(), 220);
+
+    // target animation moves and resizes the layout cleanly in free mode
+    rt.maki_call(l, "settargetx", &[Value::Int(900)]);
+    rt.maki_call(l, "settargety", &[Value::Int(670)]);
+    rt.maki_call(l, "settargetw", &[Value::Int(260)]);
+    rt.maki_call(l, "settargetspeed", &[Value::Num(0.0)]);
+    rt.maki_call(l, "gototarget", &[]);
+    rt.ensure_layout();
+
+    assert_eq!(rt.window_rect_of(lid), Rect::new(900, 670, 260, 80));
+}

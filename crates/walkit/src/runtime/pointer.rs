@@ -629,7 +629,9 @@ impl SkinRuntime {
             }
         }
         if Some(l) != self.main_layout() {
-            self.objects[l].layout_mut().expect("a layout").user_size = Some(size);
+            let d = self.objects[l].layout_mut().expect("a layout");
+            d.user_size = Some(size);
+            d.script_size = None;
         }
         if apart {
             let x = if r.edges.contains("left") {

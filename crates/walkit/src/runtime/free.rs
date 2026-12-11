@@ -292,7 +292,9 @@ impl SkinRuntime {
         if Some(l) == self.main_layout() {
             return None;
         }
-        let sized = self.objects[l].layout().and_then(|d| d.user_size);
+        let sized = self.objects[l]
+            .layout()
+            .and_then(|d| d.script_size.or(d.user_size));
         let b = &self.objects[l].base;
         let skin_w = b.attr("w").and_then(crate::gui::to_int_lenient);
         let skin_h = b.attr("h").and_then(crate::gui::to_int_lenient);
@@ -815,6 +817,7 @@ impl SkinRuntime {
                 let width = (s.width as f32 / self.layout_scale(target)).round() as i32;
                 let d = self.objects[target].layout_mut().expect("a layout");
                 d.user_size = Some((width, h));
+                d.script_size = None;
             }
         }
         if let Some(i) = s.z_at {

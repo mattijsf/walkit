@@ -780,7 +780,11 @@ impl SkinRuntime {
     pub(crate) fn layout_move_to(&mut self, l: ObjId, x: i32, y: i32, width: i32, height: i32) {
         self.place_layout_at(l, x, y);
         let (vw, vh) = self.viewport();
+        let free = self.free.on;
         let d = self.objects[l].layout_mut().expect("a layout");
+        if free {
+            d.free_placed = true;
+        }
         d.edge_x = edge_at(x, width, vw);
         d.edge_y = edge_at(y, height, vh);
         let at_edge = d.edge_x.is_some() || d.edge_y.is_some();
@@ -833,7 +837,9 @@ impl SkinRuntime {
             return None;
         }
         match &self.objects[o].kind {
-            Kind::Layer(_) | Kind::AnimatedLayer(..) => self.layer_own_region(o),
+            Kind::Layer(_) | Kind::AnimatedLayer(..) | Kind::Grid(_) | Kind::ProgressGrid(..) => {
+                self.layer_own_region(o)
+            }
             Kind::ClassicWindow(w) => {
                 let w = *w;
                 self.classic_region(o, w).or(Some(Region::Box(rect)))
