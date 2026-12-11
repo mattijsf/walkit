@@ -1433,6 +1433,8 @@ impl SkinRuntime {
                     if Some(c) == self.main_container() {
                         // the main window's close quits the player, which the host does
                         self.action(o, "CLOSE", None, None);
+                    } else if self.containers[c].dynamic {
+                        self.close_dynamic_container(c);
                     } else {
                         self.close_container(c);
                     }

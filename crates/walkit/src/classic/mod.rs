@@ -177,11 +177,13 @@ fn generated_xml() -> String {
             r#"<container id="library" name="Winamp Library" default_visible="0" default_x="{w}" default_y="0">"#,
             r#"<layout id="normal" w="{w}" h="{h}" minimum_w="{w}" minimum_h="{h}">"#,
             r#"<classicwindow id="classic.library" window="gen" x="0" y="0" w="0" h="0" relatw="1" relath="1"/>"#,
+            r#"<windowholder id="classic.library.holder" hold="guid:{ml}" x="11" y="20" w="-19" h="-34" relatw="1" relath="1"/>"#,
             r#"<layer id="classic.gen.sizer" resize="bottomright" x="-20" relatx="1" y="-20" relaty="1" w="20" h="20"/>"#,
             r#"</layout></container>"#,
             r#"<container id="video" name="Winamp Video" default_visible="0" default_x="0" default_y="{h}">"#,
             r#"<layout id="normal" w="{w}" h="{h2}" minimum_w="{w}" minimum_h="{h}">"#,
             r#"<classicwindow id="classic.video" window="video" x="0" y="0" w="0" h="0" relatw="1" relath="1"/>"#,
+            r#"<windowholder id="classic.video.holder" hold="guid:{video}" x="11" y="20" w="-19" h="-58" relatw="1" relath="1"/>"#,
             r#"<layer id="classic.video.sizer" resize="bottomright" x="-20" relatx="1" y="-20" relaty="1" w="20" h="20"/>"#,
             r#"</layout></container>"#,
             r#"<container id="avs" name="Visualization" default_visible="0" default_x="{w}" default_y="0">"#,
@@ -190,11 +192,19 @@ fn generated_xml() -> String {
             r#"<windowholder id="classic.avs.holder" hold="guid:{avs}" x="11" y="20" w="-19" h="-34" relatw="1" relath="1"/>"#,
             r#"<layer id="classic.gen.sizer" resize="bottomright" x="-20" relatx="1" y="-20" relaty="1" w="20" h="20"/>"#,
             r#"</layout></container>"#,
+            r#"<container id="gen" name=":componenttitle" dynamic="1" hold="@all@" default_x="{w}" default_y="0">"#,
+            r#"<layout id="normal" w="{w}" h="{h2}" minimum_w="{w}" minimum_h="{h}">"#,
+            r#"<classicwindow id="classic.gen" window="gen" x="0" y="0" w="0" h="0" relatw="1" relath="1"/>"#,
+            r#"<windowholder id="classic.gen.holder" hold="@all@" x="11" y="20" w="-19" h="-34" relatw="1" relath="1"/>"#,
+            r#"<layer id="classic.gen.sizer" resize="bottomright" x="-20" relatx="1" y="-20" relaty="1" w="20" h="20"/>"#,
+            r#"</layout></container>"#,
             r#"</WinampAbstractionLayer>"#
         ),
         w = w,
         h = h,
         h2 = h * 2,
+        ml = crate::runtime::LIBRARY_GUID,
+        video = crate::runtime::VIDEO_GUID,
         avs = crate::runtime::AVS_GUID
     )
 }

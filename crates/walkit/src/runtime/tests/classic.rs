@@ -3253,6 +3253,64 @@ fn the_visualizer_window_holds_the_hosts_visualizer_in_its_frame() {
 }
 
 #[test]
+fn classic_library_video_and_dynamic_gen_windows_expose_content_slots() {
+    let mut rt = classic();
+    apart(&mut rt);
+
+    assert!(rt.open_window("library"));
+    assert!(rt.open_window("video"));
+    rt.ensure_layout();
+
+    let lib = rt.window_of("library").expect("library window");
+    let lib_r = rt.window_rect(lib);
+    let lib_c = rt.window_content(lib).expect("library content");
+    assert_eq!(lib_c.kind, "ml");
+    assert_eq!(
+        lib_c.rect,
+        Rect::new(
+            lib_r.left + 11,
+            lib_r.top + 20,
+            lib_r.width - 19,
+            lib_r.height - 34
+        )
+    );
+
+    let vid = rt.window_of("video").expect("video window");
+    let vid_r = rt.window_rect(vid);
+    let vid_c = rt.window_content(vid).expect("video content");
+    assert_eq!(vid_c.kind, "video");
+    assert_eq!(
+        vid_c.rect,
+        Rect::new(
+            vid_r.left + 11,
+            vid_r.top + 20,
+            vid_r.width - 19,
+            vid_r.height - 58
+        )
+    );
+
+    let custom = rt
+        .open_dynamic_window("", "guid:{11111111-2222-3333-4444-555555555555}", "Lyrics")
+        .expect("dynamic gen window");
+    rt.place_window(custom, 560, 0);
+    rt.ensure_layout();
+    let cr = rt.window_rect(custom);
+    let cc = rt.window_content(custom).expect("dynamic gen content");
+    assert_eq!(cc.guid, "11111111-2222-3333-4444-555555555555");
+    assert_eq!(cc.kind, "");
+    assert_eq!(
+        cc.rect,
+        Rect::new(cr.left + 11, cr.top + 20, cr.width - 19, cr.height - 34)
+    );
+
+    // clicking the close button on a dynamic classic gen window closes it cleanly
+    rt.pointer_down(cr.right() - 7, cr.top + 7, 1);
+    rt.pointer_up(cr.right() - 7, cr.top + 7);
+    rt.ensure_layout();
+    assert!(rt.window_content(custom).is_none());
+}
+
+#[test]
 fn double_size_keeps_every_window_docked_there_and_back() {
     let mut rt = classic();
     for c in ["equalizer", "pledit", "avs"] {
