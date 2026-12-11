@@ -105,8 +105,10 @@ export interface Runtime {
   setWindowTitle(container: string, title: string): boolean;
   /** The part of a window that docks to others: its rect inside its skin's snap margins. */
   dockingRect(window: number): Rect | null;
-  /** Where the page draws its own content inside window `window` (its `<windowholder>` / `<component>` area), or null. */
+  /** Where the page draws its own content inside window `window` (its `<windowholder>`, `<component>`, empty `<componentbucket>`, or `<browser>` area), or null. */
   windowContentRect(window: number): Rect | null;
+  /** Where the page draws its own content inside window `window` and what slot it is (`tag`, `guid`, `kind`), or null. */
+  windowContent(window: number): (Rect & { tag: string; guid: string; kind: string }) | null;
   /** Where the page draws its visualizer, or null when no window shows a place for it. */
   visRect(): Rect | null;
   mainWindow(): number | null;

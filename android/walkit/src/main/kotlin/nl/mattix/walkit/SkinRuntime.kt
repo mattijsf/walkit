@@ -420,9 +420,21 @@ public class SkinRuntime(
      */
     public val visRect: Rect? get() = Native.rtVisRect(h()).takeIf { it.size == 4 }?.let { Rect(it[0], it[1], it[2], it[3]) }
 
-    /** Where the app draws its own content inside window [id] (its window holder), or null. */
+    /** Where the app draws its own content inside window [id] (its window holder, empty bucket, or browser), or null. */
     public fun windowContentRect(id: WindowId): Rect? =
         Native.rtWindowContentRect(h(), id.raw).takeIf { it.size == 4 }?.let { Rect(it[0], it[1], it[2], it[3]) }
+
+    /** Where the app draws its own content inside window [id] and what slot it is, or null. */
+    public fun windowContent(id: WindowId): WindowContent? {
+        val bytes = Native.rtWindowContent(h(), id.raw)
+        if (bytes.isEmpty()) return null
+        val r = PackedReader(bytes)
+        val rect = Rect(r.i32(), r.i32(), r.i32(), r.i32())
+        val tag = r.inlineString()
+        val guid = r.inlineString()
+        val kind = r.inlineString()
+        return WindowContent(rect, tag, guid, kind)
+    }
 
     /**
      * The app closed its visualizer window, which stands in for the skin's visualizer and video

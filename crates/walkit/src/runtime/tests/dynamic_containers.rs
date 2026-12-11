@@ -259,3 +259,85 @@ fn dynamic_containers_respect_live_cap() {
         "closing a dynamic window frees a slot"
     );
 }
+
+#[test]
+fn window_content_identifies_ml_video_thinger_browser_and_skips_playlist_and_populated_buckets() {
+    let mut rt = runtime(concat!(
+        r#"<groupdef id="drawer.item" w="20" h="20" windowtype="custom.strip"/>"#,
+        r#"<container id="main" name="Main" default_visible="1"><layout id="normal" w="200" h="40"/></container>"#,
+        r#"<container id="video" name="Video" default_visible="1"><layout id="normal" w="200" h="120">"#,
+        r#"<component id="vid" x="4" y="16" w="192" h="80" param="guid:{F0816D7B-FFFC-4343-80F2-E8199AA15CC3}"/>"#,
+        r#"</layout></container>"#,
+        r#"<container id="ml" name="Library" default_visible="1"><layout id="normal" w="200" h="120">"#,
+        r#"<component id="lib" x="6" y="18" w="188" h="90" param="guid:ml"/>"#,
+        r#"</layout></container>"#,
+        r#"<container id="pl" name="Playlist" default_visible="1"><layout id="normal" w="200" h="120">"#,
+        r#"<component id="plist" x="4" y="16" w="192" h="90" param="guid:pl"/>"#,
+        r#"</layout></container>"#,
+        r#"<container id="thinger" name="Thinger" default_visible="1"><layout id="normal" w="275" h="70">"#,
+        r#"<componentbucket id="Component list" x="15" y="10" w="245" h="34"/>"#,
+        r#"</layout></container>"#,
+        r#"<container id="strip" name="Strip" default_visible="1"><layout id="normal" w="200" h="40">"#,
+        r#"<componentbucket id="populated" wndtype="custom.strip" x="0" y="0" w="200" h="40"/>"#,
+        r#"</layout></container>"#,
+        r#"<container id="web" name="Browser" default_visible="1"><layout id="normal" w="300" h="200">"#,
+        r#"<browser id="br" x="5" y="20" w="290" h="170"/>"#,
+        r#"</layout></container>"#,
+    ));
+    rt.set_view_size(Some((800, 600)));
+    rt.set_free_windows(true);
+    rt.load();
+    for id in ["video", "ml", "pl", "thinger", "strip", "web"] {
+        assert!(rt.open_window(id), "open {id}");
+    }
+    rt.ensure_layout();
+
+    let by_container = |rt: &mut SkinRuntime, id: &str| {
+        rt.window_ids()
+            .into_iter()
+            .find(|&w| rt.window_info(w).container == id)
+            .unwrap_or_else(|| panic!("window for container {id}"))
+    };
+
+    let vid_w = by_container(&mut rt, "video");
+    let vid = rt.window_content(vid_w).expect("video content");
+    assert_eq!(vid.tag, "component");
+    assert_eq!(vid.kind, "video");
+    assert_eq!(vid.guid, "f0816d7b-fffc-4343-80f2-e8199aa15cc3");
+    assert_eq!(vid.rect.width, 192);
+    assert_eq!(vid.rect.height, 80);
+
+    let ml_w = by_container(&mut rt, "ml");
+    let ml = rt.window_content(ml_w).expect("ml content");
+    assert_eq!(ml.tag, "component");
+    assert_eq!(ml.kind, "ml");
+    assert_eq!(ml.guid, "6b0edf80-c9a5-11d3-9f26-00c04f39ffc6");
+
+    let pl_w = by_container(&mut rt, "pl");
+    assert!(
+        rt.window_content(pl_w).is_none(),
+        "built-in playlist view is drawn by walkit"
+    );
+
+    let thinger_w = by_container(&mut rt, "thinger");
+    let thinger = rt.window_content(thinger_w).expect("thinger content");
+    assert_eq!(thinger.tag, "componentbucket");
+    assert_eq!(thinger.kind, "thinger");
+    assert_eq!(thinger.guid, "");
+    assert_eq!(thinger.rect.width, 245);
+    assert_eq!(thinger.rect.height, 34);
+
+    let strip_w = by_container(&mut rt, "strip");
+    assert!(
+        rt.window_content(strip_w).is_none(),
+        "skin-populated componentbucket is drawn by walkit"
+    );
+
+    let web_w = by_container(&mut rt, "web");
+    let web = rt.window_content(web_w).expect("browser content");
+    assert_eq!(web.tag, "browser");
+    assert_eq!(web.kind, "browser");
+    assert_eq!(web.guid, "");
+    assert_eq!(web.rect.width, 290);
+    assert_eq!(web.rect.height, 170);
+}

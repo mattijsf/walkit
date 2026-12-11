@@ -826,6 +826,32 @@ pub fn rt_window_content_rect<'l>(
     .resolve::<ThrowRuntimeExAndDefault>()
 }
 
+#[jni_mangle("nl.mattix.walkit.Native")]
+pub fn rt_window_content<'l>(
+    mut env: EnvUnowned<'l>,
+    _class: JClass<'l>,
+    h: jlong,
+    id: jint,
+) -> JByteArray<'l> {
+    env.with_env(|env| {
+        let out = with_rt(env, h, |r| {
+            let mut out = Out::default();
+            if let Some(c) = r.rt.window_content(WindowId(id as u32)) {
+                out.i32(c.rect.left);
+                out.i32(c.rect.top);
+                out.i32(c.rect.width);
+                out.i32(c.rect.height);
+                out.string(&c.tag);
+                out.string(&c.guid);
+                out.string(&c.kind);
+            }
+            out
+        })?;
+        out.bytes(env)
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
 /// The host closed its visualizer window: what a script had it show goes back into the skin.
 #[jni_mangle("nl.mattix.walkit.Native")]
 pub fn rt_visualizer_window_closed<'l>(mut env: EnvUnowned<'l>, _class: JClass<'l>, h: jlong) {

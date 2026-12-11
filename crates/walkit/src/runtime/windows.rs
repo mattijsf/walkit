@@ -335,25 +335,87 @@ impl SkinRuntime {
         was_open
     }
 
-    /// Where a host draws its own content inside window `id` (the `<windowholder>` or
-    /// `<component>` area in viewport/stack pixels), or `None` when window `id` has none visible.
+    /// Where a host draws its own content inside window `id` (its `<windowholder>`, `<component>`,
+    /// empty `<componentbucket>`, or `<browser>` area in viewport/stack pixels), or `None` when
+    /// window `id` has none visible.
     pub fn window_content_rect(&mut self, id: WindowId) -> Option<Rect> {
-        fn find_holder(rt: &SkinRuntime, o: ObjId) -> Option<ObjId> {
+        self.window_content(id).map(|c| c.rect)
+    }
+
+    /// Where a host draws its own content inside window `id` and what the skin asked to embed
+    /// there, or `None` when window `id` has no visible host content slot.
+    pub fn window_content(&mut self, id: WindowId) -> Option<crate::host::WindowContent> {
+        fn clipped_rect(rt: &SkinRuntime, holder: ObjId, bounds: Rect) -> Option<Rect> {
+            let mut r = rt.objects[holder].base.rect;
+            let mut p = rt.objects[holder].base.parent;
+            while let Some(g) = p {
+                r = r.cut_to(&rt.objects[g].base.rect);
+                p = rt.objects[g].base.parent;
+            }
+            r = r.cut_to(&bounds);
+            (r.width > 0 && r.height > 0).then_some(r)
+        }
+        fn find_holder(rt: &SkinRuntime, o: ObjId, bounds: Rect) -> Option<(ObjId, Rect)> {
             let obj = &rt.objects[o];
             if !obj.base.visible {
                 return None;
             }
-            if super::HOLDER_TAGS.contains(&obj.base.tag.as_str()) {
-                return Some(o);
+            let is_holder = match obj.base.tag.as_str() {
+                "component" | "windowholder" => {
+                    !matches!(obj.kind, crate::gui::Kind::PlaylistView(_))
+                }
+                "componentbucket" => obj.children().is_empty(),
+                "browser" => true,
+                _ => false,
+            };
+            if is_holder {
+                if let Some(r) = clipped_rect(rt, o, bounds) {
+                    return Some((o, r));
+                }
+                return None;
             }
             if obj.group.is_some() {
                 for &child in obj.children() {
-                    if let Some(found) = find_holder(rt, child) {
+                    if let Some(found) = find_holder(rt, child, bounds) {
                         return Some(found);
                     }
                 }
             }
             None
+        }
+        fn holder_guid(rt: &SkinRuntime, holder: ObjId, layout: ObjId) -> String {
+            let raw = ["hold", "param", "guid", "component"]
+                .iter()
+                .find_map(|k| {
+                    rt.objects[holder]
+                        .base
+                        .attrs
+                        .iter()
+                        .find(|(key, _)| key == k)
+                        .map(|(_, v)| v.as_str())
+                        .filter(|v| !v.trim().is_empty())
+                })
+                .or_else(|| {
+                    rt.objects[layout]
+                        .layout()
+                        .and_then(|d| d.container)
+                        .and_then(|c| rt.containers[c].attr("component"))
+                        .filter(|v| !v.trim().is_empty())
+                });
+            let Some(raw) = raw else {
+                return String::new();
+            };
+            let first = raw.split(';').next().unwrap_or("").trim();
+            let lower = first.to_lowercase();
+            let stripped = lower
+                .strip_prefix("guid:")
+                .unwrap_or(&lower)
+                .trim_matches(['{', '}']);
+            if let Some(known) = super::toggle_guid(stripped) {
+                known.to_string()
+            } else {
+                stripped.to_string()
+            }
         }
         self.ensure_layout();
         let idx = (id.0 as usize).wrapping_sub(1);
@@ -361,12 +423,30 @@ impl SkinRuntime {
         if !self.windows().contains(&l) {
             return None;
         }
-        let holder = find_holder(self, l)?;
-        let r = self.laid_out_rect(holder);
-        if r.width <= 0 || r.height <= 0 {
-            return None;
+        let (w, h) = self.layout_size(l);
+        let bounds = Rect::new(0, 0, w, h);
+        let (holder, r) = find_holder(self, l, bounds)?;
+        let tag = self.objects[holder].base.tag.clone();
+        let guid = if tag == "componentbucket" || tag == "browser" {
+            String::new()
+        } else {
+            holder_guid(self, holder, l)
+        };
+        let kind = match (tag.as_str(), guid.as_str()) {
+            ("componentbucket", _) => "thinger",
+            ("browser", _) => "browser",
+            (_, super::LIBRARY_GUID) => "ml",
+            (_, super::VIDEO_GUID) => "video",
+            (_, super::AVS_GUID) => "avs",
+            _ => "",
         }
-        Some(self.stack_rect_in(l, r))
+        .to_string();
+        Some(crate::host::WindowContent {
+            rect: self.stack_rect_in(l, r),
+            tag,
+            guid,
+            kind,
+        })
     }
 
     /// `id`'s size as it shows now, in layout pixels.

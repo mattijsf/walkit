@@ -239,6 +239,12 @@ internal object Native {
         id: Int,
     ): IntArray
 
+    @JvmStatic
+    external fun rtWindowContent(
+        h: Long,
+        id: Int,
+    ): ByteArray
+
     @JvmStatic external fun rtVisualizerWindowClosed(h: Long)
 
     @JvmStatic external fun rtEdgePlacements(h: Long): Int

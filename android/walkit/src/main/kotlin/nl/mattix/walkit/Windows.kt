@@ -49,3 +49,15 @@ public data class ObjectInfo(
     val visible: Boolean,
     val className: String,
 )
+
+/**
+ * Where the host draws its own content inside a skin window ([SkinRuntime.windowContent]), and
+ * what slot the skin declared there ([tag], normalized [guid], and short [kind] such as `ml`,
+ * `video`, `avs`, `thinger`, `browser`).
+ */
+public data class WindowContent(
+    val rect: Rect,
+    val tag: String,
+    val guid: String,
+    val kind: String,
+)

@@ -437,12 +437,19 @@ export class Runtime {
     return { left, top, width, height };
   }
 
-  /** Where the page draws its own content inside window `window` (`<windowholder>` / `<component>`), or null. */
+  /** Where the page draws its own content inside window `window` (`<windowholder>`, `<component>`, empty `<componentbucket>`, or `<browser>`), or null. */
   windowContentRect(window) {
     if (!this.w.x.wk_rt_window_content_rect(this.id, window)) return null;
     const b = this.w.resultBytes();
     const [left, top, width, height] = new Int32Array(b.buffer, b.byteOffset, 4);
     return { left, top, width, height };
+  }
+
+  /** Where the page draws its own content inside window `window` and what slot it is (`tag`, `guid`, `kind`), or null. */
+  windowContent(window) {
+    if (!this.w.x.wk_rt_window_content(this.id, window)) return null;
+    const [left, top, width, height, tag, guid, kind] = this.w.result().split("\t");
+    return { left: +left, top: +top, width: +width, height: +height, tag, guid, kind };
   }
 
   /** The window that has the focus, or null. */

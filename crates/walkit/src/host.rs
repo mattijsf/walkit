@@ -238,6 +238,20 @@ pub struct ObjectInfo {
     pub class_name: String,
 }
 
+/// Where a host draws its own content inside a skin window ([`crate::SkinRuntime::window_content`]),
+/// and what the skin asked to embed there.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WindowContent {
+    /// The visible content area in viewport/stack pixels.
+    pub rect: Rect,
+    /// The XML tag that declared the slot (`component`, `windowholder`, `componentbucket`, or `browser`).
+    pub tag: String,
+    /// The normalized component GUID or identifier the slot asked for, or empty when none.
+    pub guid: String,
+    /// Short kind when recognized (`ml`, `video`, `avs`, `thinger`, `browser`), or empty for custom GUIDs.
+    pub kind: String,
+}
+
 /// A part of a skin that takes the keyboard by itself, as one of Winamp's own windows embedded in
 /// a skin does: a press on it gives it the keys, and a press elsewhere takes them back. What
 /// the keys do then is the part's, not the window's around it.

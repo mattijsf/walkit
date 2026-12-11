@@ -969,8 +969,9 @@ pub extern "C" fn wk_rt_vis_rect(id: i32) -> i32 {
     1
 }
 
-/// Where the host draws its own content inside window `window` (its `<windowholder>` /
-/// `<component>` area in the viewport), as 4 little-endian i32s in the result; 0 when none.
+/// Where the host draws its own content inside window `window` (its `<windowholder>`,
+/// `<component>`, empty `<componentbucket>`, or `<browser>` area in the viewport), as 4
+/// little-endian i32s in the result; 0 when none.
 #[unsafe(no_mangle)]
 pub extern "C" fn wk_rt_window_content_rect(id: i32, window: u32) -> i32 {
     let Some(Some(r)) = with_rt(id, |r| {
@@ -983,6 +984,30 @@ pub extern "C" fn wk_rt_window_content_rect(id: i32, window: u32) -> i32 {
         .flat_map(|v| v.to_le_bytes())
         .collect();
     with_state(|s| s.result = bytes);
+    1
+}
+
+/// Where the host draws its own content inside window `window` and what the skin asked to embed
+/// there: `left\ttop\twidth\theight\ttag\tguid\tkind` in the result; 0 when none.
+#[unsafe(no_mangle)]
+pub extern "C" fn wk_rt_window_content(id: i32, window: u32) -> i32 {
+    let Some(Some(c)) = with_rt(id, |r| {
+        r.engine.window_content(walkit::host::WindowId(window))
+    }) else {
+        return 0;
+    };
+    let clean = |s: &str| s.replace(['\t', '\r', '\n'], " ");
+    let text = format!(
+        "{}\t{}\t{}\t{}\t{}\t{}\t{}",
+        c.rect.left,
+        c.rect.top,
+        c.rect.width,
+        c.rect.height,
+        clean(&c.tag),
+        clean(&c.guid),
+        clean(&c.kind),
+    );
+    with_state(|s| s.result = text.into_bytes());
     1
 }
 
