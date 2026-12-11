@@ -64,12 +64,13 @@ they may call back into the engine.
 Besides drawing, the runtime:
 
 - places, opens and closes windows: `placeWindow`, `openWindow`, `closeWindow`,
-  `setWindowLayout`;
+  `openDynamicWindow`, `closeWindowById`, `setWindowLayout`;
 - scales a window: `setWindowScale(container, 2)` for Winamp's double size, any factor from
   0.25 to 8, and docked windows stay docked;
 - names a classic frame: `setWindowTitle`;
-- says where the page draws its visualizer: `visRect`, a classic skin's `avs` window framed by
-  `gen.bmp`, or a modern skin's AVS holder;
+- says where the page draws its visualizer (`visRect`, a classic skin's `avs` window framed by
+  `gen.bmp`, or a modern skin's AVS holder) or its own content inside a window
+  (`windowContentRect`, a window's `<windowholder>` or `<component>` rect);
 - says which window has the focus and gives it to another: `focusedWindow`, `focusWindow`, and
   which part has the keys, the playlist after a press on it: `focusedPart`; while the page has
   not the keyboard no window shows the focus, as Winamp's show themselves behind: `setAppActive`;
