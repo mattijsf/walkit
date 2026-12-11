@@ -560,6 +560,34 @@ function buildOverlay(slot, winId) {
     el.classList.add("host-surface");
     canvas = document.createElement("canvas");
     el.append(canvas);
+  } else if (slot.kind === "browser") {
+    el.classList.add("host-browser");
+    const bar = document.createElement("form");
+    bar.className = "host-browser-bar";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.spellcheck = false;
+    input.value = "https://mattijsf.github.io/walkit/";
+    const go = document.createElement("button");
+    go.type = "submit";
+    go.textContent = "Go";
+    const frame = document.createElement("iframe");
+    frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups");
+    frame.referrerPolicy = "no-referrer";
+    const navigate = (raw) => {
+      let url = raw.trim();
+      if (!url) return;
+      if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
+      input.value = url;
+      frame.src = url;
+    };
+    bar.addEventListener("submit", (e) => {
+      e.preventDefault();
+      navigate(input.value);
+    });
+    bar.append(input, go);
+    el.append(bar, frame);
+    navigate(input.value);
   } else {
     el.classList.add("host-surface");
     const label = document.createElement("div");
@@ -634,6 +662,14 @@ function syncWindowOverlays(w, palette, active, ordered) {
     } else if (slot.kind === "video" || slot.kind === "avs") {
       el.style.background = "#090a0d";
       el.style.color = palette.fg;
+    } else if (slot.kind === "browser") {
+      el.style.background = palette.wndBg;
+      el.style.color = palette.wndFg;
+      const input = el.querySelector(".host-browser-bar input");
+      if (input) {
+        input.style.background = palette.bg;
+        input.style.color = palette.fg;
+      }
     } else {
       el.style.background = palette.wndBg;
       el.style.color = palette.wndFg;
