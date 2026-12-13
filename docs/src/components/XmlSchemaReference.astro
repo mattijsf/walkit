@@ -1,0 +1,590 @@
+---
+import skinDocs from "../../../spec/skin-docs.json";
+import makiDocs from "../../../spec/maki-docs.json";
+
+const makiClassSet = new Set(makiDocs.classes.map((c) => c.name.toLowerCase()));
+const makiCanonical = new Map(makiDocs.classes.map((c) => [c.name.toLowerCase(), c.name]));
+
+const CATEGORY_ORDER = [
+  "Structure",
+  "Resources",
+  "Themes",
+  "Layout",
+  "Controls",
+  "Displays",
+  "Visuals",
+  "Input",
+  "Scripting",
+  "Components",
+];
+
+const CATEGORY_DESC: Record<string, string> = {
+  Structure: "Top-level document root, skin metadata, and XML file includes.",
+  Resources: "Named bitmaps, colors, fonts, cursors, and aliases declared inside <elements>.",
+  Themes: "Color theme presets (<gammaset>) and channel shifts (<gammagroup>).",
+  Layout: "Windows (<container>), faces (<layout>), reusable templates (<groupdef>), and split panes.",
+  Controls: "Interactive buttons, toggles, sliders, and menus wired to player actions.",
+  Displays: "Live song text, playback status icons, album art, spectrum visualizers, and EQ curves.",
+  Visuals: "Static layers, animated frame strips, 9-slice grids, shapes, and gradients.",
+  Input: "Text inputs, dropdowns, checkboxes, lists, trees, and scrollbars.",
+  Scripting: "Compiled MAKI bytecode attachments and group parameter overrides.",
+  Components: "Built-in Winamp window holders, theme lists, status bars, and Wasabi frames.",
+};
+
+function slugify(s: string): string {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+const byCat = new Map<string, typeof skinDocs.modern_elements>();
+for (const cat of CATEGORY_ORDER) byCat.set(cat, []);
+for (const el of skinDocs.modern_elements) {
+  const cat = el.category || "Structure";
+  if (!byCat.has(cat)) byCat.set(cat, []);
+  byCat.get(cat)!.push(el);
+}
+const categories = Array.from(byCat.entries()).filter(([, els]) => els.length > 0);
+const totalElements = skinDocs.modern_elements.length;
+const GUI_CATS = new Set(["Layout", "Controls", "Displays", "Visuals", "Input", "Components"]);
+---
+
+<div class="xs-root not-content" data-xml-schema>
+  <div class="xs-toolbar">
+    <input
+      type="search"
+      class="xs-search"
+      data-xs-search
+      placeholder={`Search ${totalElements} XML elements, attributes, actions, or MAKI classes (e.g. slider, relatw, SEEK)…`}
+      aria-label="Search Modern XML schema"
+    />
+    <span class="xs-count" data-xs-count>{totalElements} elements</span>
+    <a
+      class="xs-studio-btn"
+      href="/walkit/studio/?template=walkit-modern&mode=code&file=skin.xml"
+      target="_blank"
+      rel="noopener"
+    >
+      Try XML in walkit-studio ↗
+    </a>
+  </div>
+
+  <div class="xs-cats" role="tablist" aria-label="Filter by category">
+    <button type="button" class="xs-cat-btn is-active" data-xs-cat="all">
+      All ({totalElements})
+    </button>
+    {categories.map(([cat, els]) => (
+      <button type="button" class="xs-cat-btn" data-xs-cat={cat}>
+        {cat} ({els.length})
+      </button>
+    ))}
+  </div>
+
+  <div class="xs-quick-jumps">
+    <span>Jump to tables:</span>
+    <a href="#global-gui-attributes">Global GuiObject Attributes ({skinDocs.global_gui_attrs.length})</a>
+    <a href="#actions">Built-in Actions ({skinDocs.actions.length})</a>
+    <a href="#text-displays">&lt;text display&gt; Bindings ({skinDocs.text_displays.length})</a>
+    <a href="#component-guids">Component GUIDs ({skinDocs.component_guids.length})</a>
+  </div>
+
+  {categories.map(([cat, els]) => (
+    <section class="xs-section" data-xs-section={cat} id={`cat-${slugify(cat)}`}>
+      <header class="xs-sec-head">
+        <h2>{cat}</h2>
+        {CATEGORY_DESC[cat] && <p>{CATEGORY_DESC[cat]}</p>}
+      </header>
+
+      <div class="xs-cards">
+        {els.map((el) => {
+          const makiKey = (el.maki_class || "").toLowerCase();
+          const hasMakiLink = makiClassSet.has(makiKey);
+          const makiName = makiCanonical.get(makiKey) || el.maki_class;
+          const isGui = GUI_CATS.has(el.category) && el.tag !== "container" && el.tag !== "groupdef";
+          const searchBlob = [
+            el.tag,
+            el.title,
+            el.category,
+            el.maki_class,
+            el.summary,
+            ...(el.attrs || []).map((a) => `${a.name} ${a.type} ${a.desc}`),
+          ]
+            .join(" ")
+            .toLowerCase();
+
+          return (
+            <article
+              class="xs-card"
+              id={`tag-${slugify(el.tag)}`}
+              data-xs-card
+              data-xs-cat={cat}
+              data-xs-q={searchBlob}
+            >
+              <div class="xs-card-head">
+                <div class="xs-card-title">
+                  <a class="xs-tag-link" href={`#tag-${slugify(el.tag)}`}>
+                    <code>&lt;{el.tag}&gt;</code>
+                  </a>
+                  <span class="xs-human">{el.title}</span>
+                </div>
+                <div class="xs-badges">
+                  <span class="xs-pill">{el.category}</span>
+                  {el.maki_class && (
+                    hasMakiLink ? (
+                      <a
+                        class="xs-maki-pill"
+                        href={`/walkit/skinning/modern/maki-reference/#${encodeURIComponent(makiName)}`}
+                        title={`View MAKI ${makiName} methods and events`}
+                      >
+                        MAKI: {makiName} →
+                      </a>
+                    ) : (
+                      <span class="xs-maki-pill is-static">MAKI: {el.maki_class}</span>
+                    )
+                  )}
+                </div>
+              </div>
+
+              <p class="xs-summary">{el.summary}</p>
+
+              {el.attrs && el.attrs.length > 0 && (
+                <div class="xs-table-wrap">
+                  <table class="xs-table">
+                    <thead>
+                      <tr>
+                        <th>Attribute</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {el.attrs.map((a) => (
+                        <tr>
+                          <td><code>{a.name}</code></td>
+                          <td><code class="xs-type">{a.type}</code></td>
+                          <td>{a.desc}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {isGui && (
+                <p class="xs-gui-note">
+                  Also inherits all <a href="#global-gui-attributes">Global GuiObject attributes</a> (<code>x</code>, <code>y</code>, <code>w</code>, <code>h</code>, <code>relat*</code>, <code>visible</code>, <code>alpha</code>, <code>ghost</code>, <code>move</code>, <code>resize</code>, <code>tooltip</code>, …).
+                </p>
+              )}
+
+              {el.example && (
+                <pre class="xs-example"><code>{el.example}</code></pre>
+              )}
+
+              {el.tips && el.tips.length > 0 && (
+                <ul class="xs-tips">
+                  {el.tips.map((t) => (
+                    <li>{t}</li>
+                  ))}
+                </ul>
+              )}
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  ))}
+
+  <section class="xs-ref-section" id="global-gui-attributes">
+    <h2>Global <code>GuiObject</code> Attributes ({skinDocs.global_gui_attrs.length})</h2>
+    <p class="xs-ref-intro">
+      Every visual widget inside a <code>&lt;layout&gt;</code> or <code>&lt;group&gt;</code> accepts these positioning, visibility, pointer, and config-binding attributes.
+    </p>
+    <div class="xs-table-wrap">
+      <table class="xs-table">
+        <thead>
+          <tr>
+            <th>Attribute</th>
+            <th>Type</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          {skinDocs.global_gui_attrs.map((a) => (
+            <tr>
+              <td><code>{a.name}</code></td>
+              <td><code class="xs-type">{a.type}</code></td>
+              <td>{a.desc}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="xs-ref-section" id="actions">
+    <h2>Built-in Actions (<code>action="..."</code>) ({skinDocs.actions.length})</h2>
+    <p class="xs-ref-intro">
+      Wire buttons, toggles, and sliders straight to Winamp's player engine without writing any MAKI script.
+    </p>
+    <div class="xs-table-wrap">
+      <table class="xs-table">
+        <thead>
+          <tr>
+            <th>Action</th>
+            <th>What it does</th>
+          </tr>
+        </thead>
+        <tbody>
+          {skinDocs.actions.map((a) => (
+            <tr>
+              <td><code>{a.name}</code></td>
+              <td>{a.desc}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="xs-ref-section" id="text-displays">
+    <h2>Live <code>&lt;text display="..."&gt;</code> Bindings ({skinDocs.text_displays.length})</h2>
+    <p class="xs-ref-intro">
+      Set <code>display="..."</code> on a <code>&lt;text&gt;</code> widget to mirror live playback metadata automatically.
+    </p>
+    <div class="xs-table-wrap">
+      <table class="xs-table">
+        <thead>
+          <tr>
+            <th>Display value</th>
+            <th>What it shows</th>
+          </tr>
+        </thead>
+        <tbody>
+          {skinDocs.text_displays.map((d) => (
+            <tr>
+              <td><code>{d.name}</code></td>
+              <td>{d.desc}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="xs-ref-section" id="component-guids">
+    <h2>Standard Component GUIDs</h2>
+    <p class="xs-ref-intro">
+      Pass these GUIDs to <code>&lt;windowholder hold="guid:&#123;...&#125;" /&gt;</code> or <code>&lt;container component="guid:&#123;...&#125;" /&gt;</code> to embed built-in Winamp panels.
+    </p>
+    <div class="xs-table-wrap">
+      <table class="xs-table">
+        <thead>
+          <tr>
+            <th>Component</th>
+            <th>GUID</th>
+          </tr>
+        </thead>
+        <tbody>
+          {skinDocs.component_guids.map((g) => (
+            <tr>
+              <td>{g.name}</td>
+              <td><code>{g.guid}</code></td>
+            </tr>
+          ))}
+          <tr>
+            <td>Custom Options Menu (<code>CUSTOM_OPTIONSMENU_ITEMS</code>)</td>
+            <td><code>&#123;1828D28F-78DD-4647-8532-EBA504B8FC04&#125;</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script is:inline>
+(() => {
+  document.querySelectorAll("[data-xml-schema]").forEach((root) => {
+    if (root.dataset.ready) return;
+    root.dataset.ready = "1";
+
+    const searchInput = root.querySelector("[data-xs-search]");
+    const countEl = root.querySelector("[data-xs-count]");
+    const catBtns = Array.from(root.querySelectorAll("[data-xs-cat].xs-cat-btn"));
+    const sections = Array.from(root.querySelectorAll("[data-xs-section]"));
+    const cards = Array.from(root.querySelectorAll("[data-xs-card]"));
+
+    let activeCat = "all";
+
+    function applyFilter() {
+      const q = (searchInput.value || "").trim().toLowerCase();
+      let shown = 0;
+
+      for (const card of cards) {
+        const matchCat = activeCat === "all" || card.dataset.xsCat === activeCat;
+        const matchQ = !q || (card.dataset.xsQ || "").includes(q);
+        const vis = matchCat && matchQ;
+        card.hidden = !vis;
+        if (vis) shown++;
+      }
+
+      for (const sec of sections) {
+        const anyVisible = !!sec.querySelector("[data-xs-card]:not([hidden])");
+        sec.hidden = !anyVisible;
+      }
+
+      countEl.textContent = `${shown} of ${cards.length} elements`;
+    }
+
+    catBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeCat = btn.dataset.xsCat || "all";
+        catBtns.forEach((b) => b.classList.toggle("is-active", b === btn));
+        applyFilter();
+      });
+    });
+
+    searchInput.addEventListener("input", applyFilter);
+  });
+})();
+</script>
+
+<style>
+  .xs-root {
+    margin: 1rem 0 2rem;
+    font-size: 0.87rem;
+  }
+  .xs-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    background: var(--sl-color-bg-nav);
+  }
+  .xs-search {
+    flex: 1;
+    min-width: 240px;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 0.35rem;
+    padding: 0.4rem 0.65rem;
+    font-size: 0.84rem;
+  }
+  .xs-count {
+    font-family: var(--sl-font-mono);
+    font-size: 0.76rem;
+    color: var(--sl-color-gray-3);
+  }
+  .xs-studio-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.36rem 0.75rem;
+    border-radius: 0.35rem;
+    background: #0d9488;
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .xs-studio-btn:hover {
+    background: #0f766e;
+    color: #ffffff;
+  }
+  .xs-cats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.75rem;
+  }
+  .xs-cat-btn {
+    border: 1px solid var(--sl-color-gray-5);
+    background: var(--sl-color-bg-nav);
+    color: var(--sl-color-gray-2);
+    border-radius: 999px;
+    padding: 0.24rem 0.65rem;
+    font-size: 0.77rem;
+    cursor: pointer;
+  }
+  .xs-cat-btn:hover { border-color: #2dd4bf; }
+  .xs-cat-btn.is-active {
+    background: rgba(13, 148, 136, 0.18);
+    border-color: #2dd4bf;
+    color: #2dd4bf;
+    font-weight: 600;
+  }
+  :global([data-theme="light"]) .xs-cat-btn.is-active {
+    background: rgba(13, 148, 136, 0.12);
+    border-color: #0f766e;
+    color: #0f766e;
+  }
+  .xs-quick-jumps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0.75rem 0 1.25rem;
+    font-size: 0.8rem;
+    color: var(--sl-color-gray-3);
+  }
+  .xs-quick-jumps a {
+    color: #2dd4bf;
+    text-decoration: none;
+  }
+  :global([data-theme="light"]) .xs-quick-jumps a { color: #0f766e; }
+  .xs-quick-jumps a:hover { text-decoration: underline; }
+
+  .xs-section, .xs-ref-section {
+    margin-top: 2rem;
+  }
+  .xs-sec-head h2, .xs-ref-section h2 {
+    margin: 0 0 0.25rem !important;
+    font-size: 1.25rem;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+    padding-bottom: 0.35rem;
+  }
+  .xs-sec-head p, .xs-ref-intro {
+    margin: 0.3rem 0 0.85rem !important;
+    color: var(--sl-color-gray-2);
+    font-size: 0.86rem;
+  }
+  .xs-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+  .xs-card {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    background: var(--sl-color-bg-nav);
+    padding: 0.85rem 1rem;
+    scroll-margin-top: 4.5rem;
+  }
+  .xs-card:target {
+    border-color: #2dd4bf;
+    box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.22);
+  }
+  .xs-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+  }
+  .xs-card-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.55rem;
+  }
+  .xs-tag-link {
+    text-decoration: none;
+  }
+  .xs-tag-link code {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: #2dd4bf;
+    background: rgba(13, 148, 136, 0.14);
+    padding: 0.12rem 0.45rem;
+    border-radius: 0.3rem;
+  }
+  :global([data-theme="light"]) .xs-tag-link code {
+    color: #0f766e;
+    background: rgba(13, 148, 136, 0.1);
+  }
+  .xs-human {
+    font-weight: 600;
+    color: var(--sl-color-text);
+  }
+  .xs-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+  }
+  .xs-pill {
+    font-size: 0.72rem;
+    padding: 0.12rem 0.45rem;
+    border-radius: 999px;
+    border: 1px solid var(--sl-color-gray-5);
+    color: var(--sl-color-gray-3);
+  }
+  .xs-maki-pill {
+    font-family: var(--sl-font-mono);
+    font-size: 0.72rem;
+    padding: 0.14rem 0.5rem;
+    border-radius: 999px;
+    background: rgba(59, 130, 246, 0.15);
+    border: 1px solid rgba(96, 165, 250, 0.35);
+    color: #93c5fd;
+    text-decoration: none;
+  }
+  :global([data-theme="light"]) .xs-maki-pill {
+    background: rgba(37, 99, 235, 0.1);
+    color: #1d4ed8;
+  }
+  .xs-maki-pill:hover:not(.is-static) {
+    text-decoration: underline;
+  }
+  .xs-summary {
+    margin: 0.2rem 0 0.6rem !important;
+    color: var(--sl-color-gray-2);
+    line-height: 1.5;
+  }
+  .xs-table-wrap {
+    overflow-x: auto;
+    margin: 0.45rem 0;
+  }
+  .xs-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.81rem;
+  }
+  .xs-table th, .xs-table td {
+    text-align: left;
+    padding: 0.38rem 0.6rem;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+    vertical-align: top;
+  }
+  .xs-table th {
+    font-size: 0.73rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--sl-color-gray-3);
+    background: var(--sl-color-bg);
+  }
+  .xs-table td code {
+    font-family: var(--sl-font-mono);
+    font-size: 0.79rem;
+  }
+  .xs-type {
+    color: #fbbf24;
+    white-space: nowrap;
+  }
+  :global([data-theme="light"]) .xs-type { color: #b45309; }
+  .xs-gui-note {
+    margin: 0.45rem 0 0 !important;
+    font-size: 0.78rem;
+    color: var(--sl-color-gray-3);
+  }
+  .xs-gui-note a { color: #2dd4bf; }
+  :global([data-theme="light"]) .xs-gui-note a { color: #0f766e; }
+  .xs-example {
+    margin: 0.55rem 0 0 !important;
+    padding: 0.55rem 0.75rem !important;
+    border-radius: 0.35rem;
+    background: #0f131a !important;
+    border: 1px solid var(--sl-color-gray-5) !important;
+    font-family: var(--sl-font-mono);
+    font-size: 0.77rem;
+    color: #dce4ee;
+    overflow-x: auto;
+  }
+  .xs-tips {
+    margin: 0.45rem 0 0 !important;
+    padding-left: 1.15rem;
+    font-size: 0.79rem;
+    color: var(--sl-color-gray-3);
+  }
+</style>

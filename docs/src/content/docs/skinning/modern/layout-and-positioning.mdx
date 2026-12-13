@@ -1,0 +1,134 @@
+---
+title: Layout & Positioning
+description: Relative coordinates, 9-slice grids, reusable groupdefs, and resizable windows in Winamp modern skins.
+---
+
+import SkinPlayground from "../../../../components/SkinPlayground.astro";
+import CoordVisualizer from "../../../../components/CoordVisualizer.astro";
+
+Classic Winamp skins are fixed-size bitmaps (always 275x116 for the main window). Modern skins can resize, anchor controls to the right or bottom edge, and reuse component groups across multiple windows.
+
+## The coordinate rules
+
+Every widget inside a `<layout>` or `<group>` uses four attributes: `x`, `y`, `w`, `h`. By default they are pixels from the parent's top-left corner.
+
+Add `relatx="1"`, `relaty="1"`, `relatw="1"`, or `relath="1"` to make that axis relative to the parent's width or height:
+
+- `x="-24" relatx="1"` -> `parent_width - 24` (pinned 24 px from the right edge)
+- `y="-18" relaty="1"` -> `parent_height - 18` (pinned 18 px from the bottom edge)
+- `w="0" relatw="1"` -> `parent_width + 0` (100% of parent width)
+- `w="-20" relatw="1"` -> `parent_width - 20` (100% width minus 20 px)
+
+That last one trips people up at first: `relatw="1"` does not multiply `w` as a percentage; it *adds* the parent's width to `w`. Try dragging the parent sliders and toggling `relat*` below to see how Winamp resolves the box:
+
+<CoordVisualizer />
+
+## Slicing a 9-slice `<grid>`
+
+If you stretch a single rounded-rectangle PNG to make a resizable window, the corners stretch and blur. Instead, slice one PNG into 9 `<bitmap>` IDs in `<elements>` and hand them to `<grid>`.
+
+The four corners stay crisp at their pixel size. The top, bottom, left, right, and middle stretch to fill whatever size the layout currently has.
+
+## Reusable parts with `<groupdef>`
+
+When you want the same title bar or button cluster in multiple layouts (for instance `normal` and `shade`), define it once with `<groupdef id="my.titlebar">` and drop `<group id="my.titlebar" ... />` wherever you need it.
+
+## Try it: a resizable 9-slice window
+
+Drag the bottom-right corner of the live window below to see how the title text stays pinned on the left, the close button stays pinned to the right (`x="-28" relatx="1"`), and the 9-slice `<grid>` stretches without blurring its corners. Click **Edit in walkit-studio ↗** to tweak `minimum_w` / `w` or slice your own 9-slice image with the built-in 9-Slice XML Generator.
+
+<SkinPlayground
+  title="Example 2: 9-Slice Grid & Relative Layout"
+  filename="layout-grid.wal"
+  height={200}
+  xml={`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<WinampAbstractionLayer version="1.35">
+  <skininfo>
+    <version>1.0</version>
+    <name>Layout Demo</name>
+    <author>You</author>
+  </skininfo>
+
+  <elements>
+    <color id="ink" value="225,232,238" />
+    <color id="accent" value="45,212,191" />
+    <color id="muted" value="110,120,132" />
+
+    <!-- Slice a 24x24 panel image into 9 parts (8px corners) -->
+    <bitmap id="p.tl" file="images/panel.png" x="0"  y="0"  w="8" h="8" />
+    <bitmap id="p.t"  file="images/panel.png" x="8"  y="0"  w="8" h="8" />
+    <bitmap id="p.tr" file="images/panel.png" x="16" y="0"  w="8" h="8" />
+    <bitmap id="p.l"  file="images/panel.png" x="0"  y="8"  w="8" h="8" />
+    <bitmap id="p.m"  file="images/panel.png" x="8"  y="8"  w="8" h="8" />
+    <bitmap id="p.r"  file="images/panel.png" x="16" y="8"  w="8" h="8" />
+    <bitmap id="p.bl" file="images/panel.png" x="0"  y="16" w="8" h="8" />
+    <bitmap id="p.b"  file="images/panel.png" x="8"  y="16" w="8" h="8" />
+    <bitmap id="p.br" file="images/panel.png" x="16" y="16" w="8" h="8" />
+
+    <bitmap id="btn.n" file="images/btn-normal.png" />
+    <bitmap id="btn.h" file="images/btn-hover.png" />
+    <bitmap id="btn.d" file="images/btn-down.png" />
+  </elements>
+
+  <groupdef id="chrome.titlebar">
+    <text
+      id="title"
+      x="10" y="6" w="-44" relatw="1" h="16"
+      default="RESIZABLE WINDOW"
+      font="Arial" fontsize="11" bold="1"
+      color="accent"
+    />
+    <button
+      id="close"
+      x="-28" relatx="1" y="4" w="24" h="20"
+      image="btn.n" hoverimage="btn.h" downimage="btn.d"
+      action="CLOSE" tooltip="Close"
+    />
+  </groupdef>
+
+  <container id="main" name="Main Window" default_visible="1">
+    <layout id="normal" w="300" h="140" minimum_w="200" minimum_h="90" maximum_w="460" maximum_h="260">
+      <grid
+        id="bg"
+        x="0" y="0" w="0" h="0" relatw="1" relath="1"
+        topleft="p.tl" top="p.t" topright="p.tr"
+        left="p.l" middle="p.m" right="p.r"
+        bottomleft="p.bl" bottom="p.b" bottomright="p.br"
+      />
+
+      <group id="chrome.titlebar" x="0" y="0" w="0" h="28" relatw="1" />
+
+      <text
+        id="hint"
+        x="12" y="38" w="-24" relatw="1" h="20"
+        default="Drag the bottom-right corner to resize"
+        font="Arial" fontsize="12" color="ink"
+      />
+      <text
+        id="track"
+        x="12" y="62" w="-24" relatw="1" h="18"
+        display="songname" ticker="1"
+        font="Arial" fontsize="12" color="muted"
+      />
+
+      <!-- Invisible 14x14 resize handle pinned to bottom-right -->
+      <rect
+        id="grip.visual"
+        x="-12" relatx="1" y="-12" relaty="1" w="8" h="8"
+        filled="1" color="accent"
+      />
+      <layer
+        id="grip"
+        x="-16" relatx="1" y="-16" relaty="1" w="16" h="16"
+        resize="bottomright"
+      />
+    </layout>
+  </container>
+</WinampAbstractionLayer>`}
+/>
+
+## Things to watch out for
+
+- **A `<group>` needs its own `w` and `h`.** If you write `<group id="chrome.titlebar" x="0" y="0" />` without `w` and `h`, its size is `0x0` and everything inside it gets clipped away.
+- **Keep resize handles on top.** Put `<layer resize="bottomright" />` near the end of your `<layout>` so another layer doesn't steal pointer events from it.
+- **Give `<layout>` a `background` or `<grid>`/`<rect>` covering `0,0`.** Otherwise mouse clicks on empty transparent pixels pass straight through to the desktop!

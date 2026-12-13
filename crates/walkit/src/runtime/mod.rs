@@ -13,6 +13,7 @@ mod draw_kinds;
 mod events;
 mod frames;
 mod free;
+pub mod inspect;
 pub(crate) mod layout;
 mod lists;
 mod maki;
@@ -252,6 +253,7 @@ pub struct SkinRuntime {
     /// The windows set out apart, when the host asks for that.
     pub(crate) free: free::FreeState,
     focused: Option<ObjId>,
+    pub(crate) held_keys: HashSet<i32>,
     /// The part of the focused window that has the keyboard, since a press on it.
     pub(crate) focused_part: Option<crate::host::FocusedPart>,
     /// Whether another app has the keyboard, as the host said: then no window shows the focus.
@@ -479,6 +481,7 @@ impl SkinRuntime {
             placed: HashMap::new(),
             free: free::FreeState::default(),
             focused: None,
+            held_keys: HashSet::new(),
             focused_part: None,
             app_inactive: false,
             shown_before: HashSet::new(),

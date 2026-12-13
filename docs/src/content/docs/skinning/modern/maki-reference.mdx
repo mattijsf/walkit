@@ -1,0 +1,28 @@
+---
+title: MAKI Schema & API Reference
+description: Complete schema-generated API reference for all 54 MAKI classes, 867 methods and events, GUIDs, inheritance chains, and XML cross-links.
+tableOfContents: false
+---
+
+import MakiApiReference from "../../../../components/MakiApiReference.astro";
+
+Every class, GUID, inheritance chain, method signature, and event below is generated directly from `spec/maki-docs.json`, the exact same schema powering autocomplete and hover documentation inside <a href="/walkit/studio/?template=walkit-modern&mode=code" target="_blank" rel="noopener">walkit-studio ↗</a>.
+
+## Language basics
+
+MAKI is statically typed, case-insensitive for identifiers and method names, and compiled from `.m` source to `.maki` bytecode (which `walkit-studio` compiles automatically on Build and Export).
+
+- **Primitive types:** `int`, `float`, `double`, `boolean`, `String`
+- **Globals:** Declare widget references at the top of the file without initializers (`Global Button playBtn;`), then bind them inside `System.onScriptLoaded()`.
+- **Functions:** Forward-declare custom functions before calling or defining them: `Function setBands(int value);`
+- **Control flow:** `if (...) { ... } else { ... }`, `while (...) { ... }`, `for (init; cond; step) { ... }`, `return ...;`
+- **Dynamic objects:** Create with `new Timer;` or `new PopupMenu;` and free with `delete obj;` when done.
+- **Standard ranges:** Alpha `0..255`, Volume `0..255`, Seek slider `0..255` (while `System.getPosition()` / `seekTo()` use milliseconds), EQ bands `0..9` with values `-127..127` (`0` is flat).
+
+New to MAKI? Walk through [MAKI Scripting](/walkit/skinning/modern/maki-scripting/) first.
+
+## Interactive Class & API Browser
+
+Browse all 54 `std.mi` classes, jump along inheritance chains, follow cross-links back to the [XML Schema Reference](/walkit/skinning/modern/xml-reference/), or search across all 867 methods and events.
+
+<MakiApiReference />

@@ -1,0 +1,118 @@
+---
+title: Anatomy of a .wal Skin
+description: How a Winamp 5 Modern skin (.wal) is put together, including archive layout, skin.xml hierarchy, and your first live skin.
+---
+
+import SkinPlayground from "../../../../components/SkinPlayground.astro";
+
+A Winamp modern skin (`.wal`) is just a standard `.zip` file renamed to `.wal`, with a `skin.xml` file sitting at the top level.
+
+Nothing in it is compiled except MAKI scripts (`.maki`). Every window, button, slider, font, color theme, and layout rule is plain XML and PNGs.
+
+## What goes inside a `.wal`
+
+A typical modern skin looks like this when you unzip it:
+
+```text
+my-skin.wal (zip archive)
+├── skin.xml              # Entry point Winamp reads first
+├── xml/
+│   ├── elements.xml      # Bitmaps, colors, fonts
+│   ├── player.xml        # Main window container and layouts
+│   └── eq.xml            # Equalizer window
+├── images/
+│   ├── background.png
+│   └── buttons.png
+├── scripts/
+│   └── drawer.maki       # Compiled MAKI bytecode
+└── fonts/
+    └── myfont.ttf
+```
+
+Only `skin.xml` is required. Subfolders like `xml/`, `images/`, and `scripts/` are conventions that keep larger skins tidy; `skin.xml` pulls in other XML files with `<include file="xml/player.xml" />`.
+
+## How the XML tree fits together
+
+Every Modern skin builds the same four-level tree:
+
+```text
+<WinampAbstractionLayer>
+├── <skininfo>       Name, author, version, screenshot
+├── <elements>       Named bitmaps, fonts, colors, and <gammaset> themes
+├── <groupdef>       Reusable widget groups (like a shared titlebar or button cluster)
+└── <container>      One top-level window (Main, Equalizer, Playlist, Video)
+    └── <layout>     One view of that window (normal, shade, compact)
+        ├── <layer>, <grid>, <rect>     Backgrounds, frames, non-interactive art
+        ├── <button>, <togglebutton>    Clickable controls wired to built-in actions
+        ├── <slider>                    Seek, volume, balance, EQ bands
+        ├── <text>, <vis>, <eqvis>      Live player readouts and visualizers
+        ├── <group>                     Instances of a <groupdef>
+        └── <script>                    Compiled .maki bytecode attached to this scope
+```
+
+Widgets never point straight at PNG filenames. You name every file once inside `<elements>` (with an `id`), and every widget references that `id`. That is what lets color themes (`gammagroup`) and `walkit`'s `@2x` high-density extension work without touching layout code.
+
+To see this tree on a real skin, <a href="/walkit/studio/?template=walkit-modern" target="_blank" rel="noopener">open Walkit Modern in walkit-studio ↗</a> (or drop `Winamp Modern.wal` onto the window), turn on **Pick** (or middle-click any button), and inspect its XML tag, resolved coordinates, connected bitmaps, and any MAKI scripts listening to it.
+
+## Your first skin
+
+Here is a complete, valid `skin.xml` that Winamp 5 and `walkit` both load. Inspect the live preview and source code below, then click **Edit in walkit-studio ↗** to tweak the text or colors in a new tab and export a `.wal` file you can drop into Winamp 5 or the <a href="/walkit/demo/" target="_blank" rel="noopener">live web demo ↗</a>.
+
+<SkinPlayground
+  title="Example 1: Hello, Winamp"
+  filename="hello-winamp.wal"
+  height={150}
+  xml={`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<WinampAbstractionLayer version="1.35">
+  <skininfo>
+    <version>1.0</version>
+    <name>Hello Winamp</name>
+    <author>You</author>
+  </skininfo>
+
+  <elements>
+    <color id="bg" value="24,27,32" />
+    <color id="border" value="45,212,191" />
+    <color id="ink" value="230,235,240" />
+  </elements>
+
+  <container id="main" name="Main Window" default_visible="1">
+    <layout id="normal" w="280" h="100">
+      <rect id="bg.fill" x="0" y="0" w="0" h="0" relatw="1" relath="1" filled="1" color="bg" />
+      <rect id="bg.edge" x="0" y="0" w="0" h="0" relatw="1" relath="1" filled="0" color="border" />
+      <text
+        id="greeting"
+        x="16" y="24" w="248" h="24"
+        default="Hello, Winamp!"
+        font="Arial" fontsize="18" bold="1"
+        color="ink"
+      />
+      <text
+        id="sub"
+        x="16" y="54" w="248" h="20"
+        display="songname"
+        font="Arial" fontsize="13"
+        color="border"
+        ticker="1"
+      />
+    </layout>
+  </container>
+</WinampAbstractionLayer>`}
+/>
+
+Notice two things right away:
+- `w="0" h="0" relatw="1" relath="1"` tells Winamp "fill 100% of the parent's width and height." We will unpack relative coordinates in the next guide.
+- `<text display="songname" ticker="1" />` automatically pulls the playing track title from the host player and scrolls it when it overflows.
+
+## Packing a `.wal` by hand
+
+When you build a skin in a folder on disk, the most common mistake is zipping the folder itself instead of its contents.
+
+If `unzip -l my-skin.wal` shows `my-skin/skin.xml`, Winamp will ignore it. `skin.xml` must sit at the root:
+
+```bash
+cd my-skin/
+zip -r ../my-skin.wal .
+```
+
+On Windows, select all files *inside* the folder (Ctrl+A), right-click -> Send to -> Compressed (zipped) folder, and rename `.zip` to `.wal`.

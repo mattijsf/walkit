@@ -1,0 +1,667 @@
+---
+interface Props {
+  mode?: "all" | "vis" | "pl" | "rgn";
+}
+const { mode = "all" } = Astro.props;
+const showTabs = mode === "all";
+const showVis = mode === "all" || mode === "vis";
+const showPl = mode === "all" || mode === "pl";
+const showRgn = mode === "all" || mode === "rgn";
+---
+<div class="cc-root not-content" data-classic-config data-cc-mode={mode}>
+  {showTabs && (
+    <div class="cc-tabs">
+      <button type="button" class="cc-tab is-active" data-cc-tab="vis">viscolor.txt (Visualizer)</button>
+      <button type="button" class="cc-tab" data-cc-tab="pl">pledit.txt (Playlist)</button>
+      <button type="button" class="cc-tab" data-cc-tab="rgn">region.txt (Cutouts)</button>
+    </div>
+  )}
+
+  <!-- viscolor.txt panel -->
+  <div class="cc-panel" data-cc-panel="vis" style={showVis && (mode === "all" || mode === "vis") ? undefined : "display:none"}>
+    <div class="cc-grid">
+      <div class="cc-controls">
+        <div class="cc-presets">
+          <span>Presets:</span>
+          <button type="button" class="cc-btn" data-vis-preset="classic">Classic Green</button>
+          <button type="button" class="cc-btn" data-vis-preset="teal">Walkit Teal</button>
+          <button type="button" class="cc-btn" data-vis-preset="amber">Hi-Fi Amber</button>
+          <button type="button" class="cc-btn" data-vis-preset="neon">Synthwave</button>
+        </div>
+        <div class="cc-pickers">
+          <label>Background (0) <input type="color" data-vis-col="bg" value="#000000" /></label>
+          <label>Dot Grid (1) <input type="color" data-vis-col="dots" value="#182129" /></label>
+          <label>Bar Top (2) <input type="color" data-vis-col="top" value="#ef3110" /></label>
+          <label>Bar Mid (9) <input type="color" data-vis-col="mid" value="#f7f700" /></label>
+          <label>Bar Bottom (17) <input type="color" data-vis-col="bot" value="#188308" /></label>
+          <label>Peak Cap (23) <input type="color" data-vis-col="peak" value="#969696" /></label>
+          <label>Oscilloscope (18–22) <input type="color" data-vis-col="osc" value="#ffffff" /></label>
+        </div>
+        <div class="cc-vis-preview">
+          <canvas data-vis-canvas width="304" height="64"></canvas>
+          <span class="cc-cap">Live 76×16 classic spectrum (4×) + oscilloscope preview</span>
+        </div>
+      </div>
+
+      <div class="cc-out-col">
+        <div class="cc-out-head">
+          <span>viscolor.txt (24 lines)</span>
+          <div class="cc-head-btns">
+            <button type="button" class="cc-btn" data-cc-copy="vis">Copy</button>
+            <a class="cc-btn cc-btn-studio" data-cc-studio="vis" href="/walkit/studio/?template=walkit-classic&mode=code&file=viscolor.txt" target="_blank" rel="noopener">Edit in walkit-studio ↗</a>
+          </div>
+        </div>
+        <div class="cc-code-view" data-vis-out></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- pledit.txt panel -->
+  <div class="cc-panel" data-cc-panel="pl" style={mode === "pl" ? undefined : "display:none"}>
+    <div class="cc-grid">
+      <div class="cc-controls">
+        <div class="cc-pickers">
+          <label>Normal text <input type="color" data-pl-col="Normal" value="#00ff00" /></label>
+          <label>Current track <input type="color" data-pl-col="Current" value="#ffffff" /></label>
+          <label>Background <input type="color" data-pl-col="NormalBG" value="#000000" /></label>
+          <label>Selected row <input type="color" data-pl-col="SelectedBG" value="#0000c6" /></label>
+          <label>Font name <input type="text" class="cc-text" data-pl-font value="Arial" /></label>
+        </div>
+        <div class="cc-pl-preview" data-pl-preview>
+          <div class="cc-pl-row">1. DJ Mike Llama - Llama Whippin' Intro<span>0:05</span></div>
+          <div class="cc-pl-row is-current">2. Walkit Studio - Modern Skin Workshop<span>3:44</span></div>
+          <div class="cc-pl-row is-selected">3. Nullsoft - Winamp 5 Groove<span>2:55</span></div>
+          <div class="cc-pl-row">4. Classic Tracker - 44kHz Stereo<span>4:12</span></div>
+        </div>
+      </div>
+
+      <div class="cc-out-col">
+        <div class="cc-out-head">
+          <span>pledit.txt</span>
+          <div class="cc-head-btns">
+            <button type="button" class="cc-btn" data-cc-copy="pl">Copy</button>
+            <a class="cc-btn cc-btn-studio" data-cc-studio="pl" href="/walkit/studio/?template=walkit-classic&mode=code&file=pledit.txt" target="_blank" rel="noopener">Edit in walkit-studio ↗</a>
+          </div>
+        </div>
+        <div class="cc-code-view" data-pl-out></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- region.txt panel -->
+  <div class="cc-panel" data-cc-panel="rgn" style={mode === "rgn" ? undefined : "display:none"}>
+    <div class="cc-grid">
+      <div class="cc-controls">
+        <div class="cc-presets">
+          <span>Presets:</span>
+          <button type="button" class="cc-btn" data-rgn-preset="chamfer">Chamfered</button>
+          <button type="button" class="cc-btn" data-rgn-preset="hole">Inner Hole</button>
+          <button type="button" class="cc-btn" data-rgn-preset="split">Two Panels</button>
+          <button type="button" class="cc-btn" data-rgn-preset="hex">Hexagon</button>
+          <button type="button" class="cc-btn" data-rgn-newpoly>+ New Polygon</button>
+          <button type="button" class="cc-btn" data-rgn-preset="clear">Clear</button>
+          <button type="button" class="cc-btn" data-rgn-undo>Undo Pt</button>
+        </div>
+        <div class="cc-vis-preview">
+          <svg data-rgn-svg viewBox="0 0 275 116" style="width:100%;max-width:360px;height:auto;cursor:crosshair;border-radius:4px;border:1px solid #334155;background:repeating-conic-gradient(#1f2937 0% 25%, #111827 0% 50%) 50% / 12px 12px;"></svg>
+          <span class="cc-cap">Click canvas to add vertices (any arbitrary polygon!) · Checkerboard = transparent cutout</span>
+        </div>
+      </div>
+
+      <div class="cc-out-col">
+        <div class="cc-out-head">
+          <span>region.txt ([Normal])</span>
+          <div class="cc-head-btns">
+            <button type="button" class="cc-btn" data-cc-copy="rgn">Copy</button>
+            <a class="cc-btn cc-btn-studio" data-cc-studio="rgn" href="/walkit/studio/?template=walkit-classic&mode=code&file=region.txt" target="_blank" rel="noopener">Edit in walkit-studio ↗</a>
+          </div>
+        </div>
+        <textarea class="cc-code" data-rgn-out readonly rows="10"></textarea>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .cc-root {
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 10px;
+    background: var(--sl-color-bg-nav);
+  }
+  .cc-head-btns {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .cc-btn-studio {
+    background: #0d9488 !important;
+    border-color: #0d9488 !important;
+    color: #ffffff !important;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .cc-btn-studio:hover {
+    background: #0f766e !important;
+    border-color: #0f766e !important;
+  }
+    overflow: hidden;
+    margin: 1.25rem 0;
+  }
+  .cc-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.65rem 0.9rem;
+    border-bottom: 1px solid var(--sl-color-hairline);
+    background: var(--sl-color-bg);
+  }
+  .cc-tab {
+    border: 1px solid var(--sl-color-hairline);
+    background: transparent;
+    color: var(--sl-color-gray-2);
+    padding: 0.3rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .cc-tab.is-active {
+    background: #0d9488;
+    border-color: #0d9488;
+    color: #fff;
+  }
+  .cc-panel {
+    padding: 1rem;
+  }
+  .cc-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: 1rem;
+  }
+  @media (max-width: 820px) {
+    .cc-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .cc-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .cc-presets {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.8rem;
+    color: var(--sl-color-gray-3);
+  }
+  .cc-btn {
+    border: 1px solid var(--sl-color-hairline);
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+    padding: 0.25rem 0.55rem;
+    border-radius: 5px;
+    font-size: 0.76rem;
+    cursor: pointer;
+  }
+  .cc-btn:hover {
+    border-color: #2dd4bf;
+  }
+  .cc-pickers {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 0.5rem;
+    font-size: 0.78rem;
+  }
+  .cc-pickers label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding: 0.3rem 0.5rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 6px;
+    background: var(--sl-color-bg);
+  }
+  .cc-text {
+    width: 86px;
+    background: var(--sl-color-bg-nav);
+    color: var(--sl-color-text);
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 4px;
+    padding: 0.15rem 0.35rem;
+    font-size: 0.78rem;
+  }
+  .cc-vis-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    align-items: flex-start;
+  }
+  .cc-vis-preview canvas {
+    width: 100%;
+    max-width: 340px;
+    height: auto;
+    image-rendering: pixelated;
+    border: 1px solid #263040;
+    border-radius: 6px;
+  }
+  .cc-cap {
+    font-size: 0.74rem;
+    color: var(--sl-color-gray-3);
+  }
+  .cc-pl-preview {
+    border: 1px solid #263040;
+    border-radius: 6px;
+    padding: 0.5rem;
+    font-size: 0.82rem;
+    line-height: 1.65;
+  }
+  .cc-pl-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.1rem 0.4rem;
+    border-radius: 3px;
+  }
+  .cc-out-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .cc-out-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: ui-monospace, monospace;
+    font-size: 0.78rem;
+    color: var(--sl-color-gray-3);
+  }
+  .cc-code,
+  .cc-code-view {
+    width: 100%;
+    font-family: ui-monospace, monospace;
+    font-size: 0.74rem;
+    line-height: 1.5;
+    background: #161b22;
+    color: #e6edf3;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 0.55rem 0.65rem;
+    box-sizing: border-box;
+  }
+  .cc-code {
+    resize: vertical;
+  }
+  .cc-code-view {
+    max-height: 250px;
+    overflow: auto;
+    user-select: text;
+  }
+  :global([data-theme="light"]) .cc-code,
+  :global([data-theme="light"]) .cc-code-view {
+    background: #f6f8fa;
+    color: #1f2328;
+    border-color: #d0d7de;
+  }
+  :global(.cc-line) {
+    display: grid;
+    grid-template-columns: 1.6rem 14px minmax(0, 1fr);
+    align-items: center;
+    gap: 0.35rem;
+    white-space: pre;
+  }
+  :global(.cc-ln) {
+    text-align: right;
+    color: #64748b;
+    user-select: none;
+    font-size: 0.68rem;
+  }
+  :global(.cc-sw) {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    border: 1px solid rgba(148, 163, 184, 0.55);
+    display: inline-block;
+  }
+</style>
+
+<script is:inline>
+  (() => {
+    function hexToRgb(hex) {
+      const h = hex.replace("#", "");
+      return [
+        parseInt(h.slice(0, 2), 16) || 0,
+        parseInt(h.slice(2, 4), 16) || 0,
+        parseInt(h.slice(4, 6), 16) || 0
+      ];
+    }
+    function lerpRgb(a, b, t) {
+      return [
+        Math.round(a[0] + (b[0] - a[0]) * t),
+        Math.round(a[1] + (b[1] - a[1]) * t),
+        Math.round(a[2] + (b[2] - a[2]) * t)
+      ];
+    }
+    const PRESETS = {
+      classic: { bg: "#000000", dots: "#182129", top: "#ef3110", mid: "#e7c618", bot: "#24b424", peak: "#969696", osc: "#ffffff" },
+      teal: { bg: "#0c1017", dots: "#1e293b", top: "#5eead4", mid: "#14b8a6", bot: "#0f766e", peak: "#f8fafc", osc: "#38bdf8" },
+      amber: { bg: "#120d08", dots: "#2e2014", top: "#fef08a", mid: "#f59e0b", bot: "#b45309", peak: "#fffbeb", osc: "#fbbf24" },
+      neon: { bg: "#0d0818", dots: "#261844", top: "#f472b6", mid: "#a855f7", bot: "#3b82f6", peak: "#f8fafc", osc: "#38bdf8" }
+    };
+
+    document.querySelectorAll("[data-classic-config]").forEach((root) => {
+      if (root.dataset.ready) return;
+      root.dataset.ready = "1";
+
+      const tabs = root.querySelectorAll("[data-cc-tab]");
+      const panels = root.querySelectorAll("[data-cc-panel]");
+      tabs.forEach((t) => t.addEventListener("click", () => {
+        const key = t.dataset.ccTab;
+        tabs.forEach((b) => b.classList.toggle("is-active", b.dataset.ccTab === key));
+        panels.forEach((p) => { p.style.display = p.dataset.ccPanel === key ? "" : "none"; });
+      }));
+
+      // viscolor.txt state
+      const visInputs = {};
+      root.querySelectorAll("[data-vis-col]").forEach((el) => { visInputs[el.dataset.visCol] = el; });
+      const visOut = root.querySelector("[data-vis-out]");
+      const canvas = root.querySelector("[data-vis-canvas]");
+      const ctx = canvas.getContext("2d");
+      let rows = [];
+
+      function buildVisRows() {
+        const bg = hexToRgb(visInputs.bg.value);
+        const dots = hexToRgb(visInputs.dots.value);
+        const top = hexToRgb(visInputs.top.value);
+        const mid = hexToRgb(visInputs.mid.value);
+        const bot = hexToRgb(visInputs.bot.value);
+        const peak = hexToRgb(visInputs.peak.value);
+        const osc = hexToRgb(visInputs.osc.value);
+
+        rows = [bg, dots];
+        for (let i = 0; i < 16; i++) {
+          const t = i / 15;
+          rows.push(t < 0.5 ? lerpRgb(top, mid, t * 2) : lerpRgb(mid, bot, (t - 0.5) * 2));
+        }
+        for (let i = 0; i < 5; i++) {
+          rows.push(lerpRgb(osc, bg, i * 0.14));
+        }
+        rows.push(peak);
+
+        let visRaw = "";
+        const comments = [
+          "0: background", "1: grid dots", "2: spectrum top", "", "", "", "", "", "",
+          "9: spectrum mid", "", "", "", "", "", "", "", "17: spectrum bottom",
+          "18: osc 1", "19: osc 2", "20: osc 3", "21: osc 4", "22: osc 5", "23: peak cap"
+        ];
+        visRaw = rows.map((r, i) => `${r[0]},${r[1]},${r[2]}${comments[i] ? " // " + comments[i] : ""}`).join("\n");
+        visOut.dataset.raw = visRaw;
+        renderColorGutter(visOut, visRaw);
+      }
+
+      function escapeHtml(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function detectLineColor(line) {
+        const hex = line.match(/#([0-9a-fA-F]{6})\b/);
+        if (hex) return `#${hex[1]}`;
+        const rgb = line.match(/^\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\b/);
+        if (rgb) {
+          const [r, g, b] = [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
+          if (r <= 255 && g <= 255 && b <= 255) return `rgb(${r},${g},${b})`;
+        }
+        return null;
+      }
+
+      function renderColorGutter(container, text) {
+        const lines = text.replace(/\n$/, "").split("\n");
+        container.innerHTML = lines
+          .map((line, i) => {
+            const col = detectLineColor(line);
+            const sw = col
+              ? `<span class="cc-sw" style="background:${col}" title="${col}"></span>`
+              : `<span></span>`;
+            return `<div class="cc-line"><span class="cc-ln">${i + 1}</span>${sw}<span>${escapeHtml(line)}</span></div>`;
+          })
+          .join("");
+      }
+
+      const syncStudioLink = (kind, file, text) => {
+        const link = root.querySelector(`[data-cc-studio="${kind}"]`);
+        if (!link) return;
+        const key = `classic_${kind}`;
+        try {
+          localStorage.setItem(
+            "walkit_studio_handoff_" + key,
+            JSON.stringify({
+              template: "walkit-classic",
+              mode: "code",
+              file,
+              fileContent: text,
+            }),
+          );
+          link.href = `/walkit/studio/?handoff=${encodeURIComponent(key)}&template=walkit-classic&mode=code&file=${encodeURIComponent(file)}`;
+        } catch {
+          // ignore storage quota errors
+        }
+      };
+
+      root.querySelectorAll("[data-vis-preset]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = PRESETS[btn.dataset.visPreset];
+          Object.keys(p).forEach((k) => { if (visInputs[k]) visInputs[k].value = p[k]; });
+          buildVisRows();
+          syncStudioLink("vis", "viscolor.txt", visOut.dataset.raw || "");
+        });
+      });
+      Object.values(visInputs).forEach((el) => el.addEventListener("input", () => {
+        buildVisRows();
+        syncStudioLink("vis", "viscolor.txt", visOut.dataset.raw || "");
+      }));
+      buildVisRows();
+      syncStudioLink("vis", "viscolor.txt", visOut.dataset.raw || "");
+
+      const peaks = new Array(19).fill(0);
+      let phase = 0;
+      function drawVis() {
+        phase += 0.06;
+        const sc = 4;
+        const [br, bgc, bb] = rows[0];
+        ctx.fillStyle = `rgb(${br},${bgc},${bb})`;
+        ctx.fillRect(0, 0, 76 * sc, 16 * sc);
+
+        const [dr, dg, db] = rows[1];
+        ctx.fillStyle = `rgb(${dr},${dg},${db})`;
+        for (let y = 1; y < 16; y += 2) {
+          for (let x = 0; x < 76; x += 2) {
+            ctx.fillRect(x * sc, y * sc, sc, sc);
+          }
+        }
+
+        // 19 classic spectrum bars (3px wide + 1px gap)
+        for (let b = 0; b < 19; b++) {
+          const val = Math.max(1, Math.min(15, Math.round(
+            7 + 5 * Math.sin(phase * 1.4 + b * 0.55) + 3 * Math.cos(phase * 2.1 - b * 0.35)
+          )));
+          if (val >= peaks[b]) peaks[b] = val;
+          else peaks[b] = Math.max(0, peaks[b] - 0.14);
+
+          for (let h = 0; h < val; h++) {
+            const rowIdx = 17 - h;
+            const c = rows[rowIdx];
+            ctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
+            ctx.fillRect(b * 4 * sc, (15 - h) * sc, 3 * sc, sc);
+          }
+          const pk = Math.min(15, Math.round(peaks[b]));
+          const pc = rows[23];
+          ctx.fillStyle = `rgb(${pc[0]},${pc[1]},${pc[2]})`;
+          ctx.fillRect(b * 4 * sc, (15 - pk) * sc, 3 * sc, sc);
+        }
+        requestAnimationFrame(drawVis);
+      }
+      requestAnimationFrame(drawVis);
+
+      // pledit.txt state
+      const plInputs = {};
+      root.querySelectorAll("[data-pl-col]").forEach((el) => { plInputs[el.dataset.plCol] = el; });
+      const plFont = root.querySelector("[data-pl-font]");
+      const plPreview = root.querySelector("[data-pl-preview]");
+      const plOut = root.querySelector("[data-pl-out]");
+
+      function renderPl() {
+        const normal = plInputs.Normal.value.toUpperCase();
+        const current = plInputs.Current.value.toUpperCase();
+        const bg = plInputs.NormalBG.value.toUpperCase();
+        const sel = plInputs.SelectedBG.value.toUpperCase();
+        const font = plFont.value || "Arial";
+
+        plPreview.style.background = bg;
+        plPreview.style.color = normal;
+        plPreview.style.fontFamily = `${font}, sans-serif`;
+        plPreview.querySelectorAll(".cc-pl-row").forEach((r) => {
+          r.style.color = r.classList.contains("is-current") ? current : normal;
+          r.style.background = r.classList.contains("is-selected") ? sel : "transparent";
+        });
+
+        const plRaw = `[Text]\nNormal=${normal}\nCurrent=${current}\nNormalBG=${bg}\nSelectedBG=${sel}\nFont=${font}\n`;
+        plOut.dataset.raw = plRaw;
+        renderColorGutter(plOut, plRaw);
+        syncStudioLink("pl", "pledit.txt", plRaw);
+      }
+      Object.values(plInputs).forEach((el) => el.addEventListener("input", renderPl));
+      plFont.addEventListener("input", renderPl);
+      renderPl();
+
+      // region.txt state: supports arbitrary polygons, multi-polygon splits & even-odd holes
+      const rgnSvg = root.querySelector("[data-rgn-svg]");
+      const rgnOut = root.querySelector("[data-rgn-out]");
+      const RGN_PRESETS = {
+        chamfer: [[[10, 0], [265, 0], [275, 10], [275, 106], [265, 116], [10, 116], [0, 106], [0, 10]]],
+        hole: [
+          [[8, 0], [267, 0], [275, 8], [275, 108], [267, 116], [8, 116], [0, 108], [0, 8]],
+          [[108, 24], [167, 24], [167, 66], [108, 66]],
+        ],
+        split: [
+          [[4, 0], [106, 0], [106, 116], [4, 116], [0, 112], [0, 4]],
+          [[112, 0], [271, 0], [275, 4], [275, 112], [271, 116], [112, 116]],
+        ],
+        hex: [[[138, 0], [270, 26], [270, 90], [138, 116], [5, 90], [5, 26]]],
+        clear: [[]],
+      };
+      let rgnPolys = RGN_PRESETS.hole.map((p) => p.map((pt) => [...pt]));
+
+      const CLASSIC_MINI_PLAYER = `
+        <rect x="0" y="0" width="275" height="116" fill="#18202c" />
+        <rect x="0" y="0" width="275" height="14" fill="#232e3f" />
+        <text x="137" y="10" text-anchor="middle" fill="#94a3b8" font-size="7" font-family="ui-monospace, monospace">WINAMP</text>
+        <rect x="22" y="22" width="79" height="39" fill="#090d13" />
+        <text x="48" y="37" fill="#2dd4bf" font-size="12" font-weight="700" font-family="ui-monospace, monospace">01:42</text>
+        <rect x="26" y="47" width="70" height="10" fill="#0d9488" opacity="0.55" />
+        <rect x="111" y="24" width="154" height="13" fill="#090d13" />
+        <rect x="107" y="57" width="68" height="10" fill="#0f172a" />
+        <rect x="16" y="72" width="248" height="10" fill="#0f172a" />
+        <rect x="86" y="73" width="28" height="8" fill="#2dd4bf" />
+        <rect x="16" y="88" width="114" height="18" fill="#263244" />
+        <rect x="136" y="89" width="22" height="16" fill="#263244" />
+        <rect x="164" y="89" width="75" height="15" fill="#263244" />
+      `;
+      const clipId = "cc-rgn-clip-" + Math.random().toString(36).slice(2, 8);
+
+      function renderRgn() {
+        const nonEmpty = rgnPolys.filter((p) => p.length > 0);
+        const closed = nonEmpty.filter((p) => p.length >= 3);
+        const openLines = nonEmpty.filter((p) => p.length < 3);
+
+        const pathD = closed
+          .map((pts) => "M " + pts.map(([x, y]) => `${x} ${y}`).join(" L ") + " Z")
+          .join(" ");
+        const clippedPlayer = pathD
+          ? `<defs><clipPath id="${clipId}" clip-rule="evenodd"><path d="${pathD}" /></clipPath></defs>` +
+            `<g clip-path="url(#${clipId})">${CLASSIC_MINI_PLAYER}</g>` +
+            `<path d="${pathD}" fill="rgba(13,148,136,0.16)" fill-rule="evenodd" stroke="#2dd4bf" stroke-width="1.6" />`
+          : `<g opacity="0.22">${CLASSIC_MINI_PLAYER}</g>`;
+        const openHtml = openLines
+          .map((pts) => `<polyline points="${pts.map(([x, y]) => `${x},${y}`).join(" ")}" fill="none" stroke="#2dd4bf" stroke-width="1.6" />`)
+          .join("");
+        const dotsHtml = nonEmpty
+          .flatMap((pts) => pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.8" fill="#fbbf24" />`))
+          .join("");
+        rgnSvg.innerHTML = clippedPlayer + openHtml + dotsHtml;
+
+        if (!closed.length) {
+          rgnOut.value = "; Click at least 3 points on the 275×116 canvas to trace a custom cutout polygon.\n";
+          syncStudioLink("rgn", "region.txt", rgnOut.value);
+          return;
+        }
+        const counts = closed.map((p) => p.length).join(", ");
+        const flat = closed.flatMap((p) => p.map(([x, y]) => `${x},${y}`)).join(", ");
+        rgnOut.value = `[Normal]\nNumPoints=${counts}\nPointList=${flat}\n`;
+        syncStudioLink("rgn", "region.txt", rgnOut.value);
+      }
+
+      rgnSvg.addEventListener("click", (e) => {
+        const rect = rgnSvg.getBoundingClientRect();
+        const x = Math.max(0, Math.min(275, Math.round(((e.clientX - rect.left) / rect.width) * 275)));
+        const y = Math.max(0, Math.min(116, Math.round(((e.clientY - rect.top) / rect.height) * 116)));
+        if (!rgnPolys.length) rgnPolys.push([]);
+        rgnPolys[rgnPolys.length - 1].push([x, y]);
+        renderRgn();
+      });
+
+      root.querySelector("[data-rgn-newpoly]")?.addEventListener("click", () => {
+        if (!rgnPolys.length || rgnPolys[rgnPolys.length - 1].length > 0) {
+          rgnPolys.push([]);
+        }
+      });
+
+      root.querySelectorAll("[data-rgn-preset]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = RGN_PRESETS[btn.dataset.rgnPreset] || RGN_PRESETS.cube;
+          rgnPolys = p.map((poly) => poly.map((pt) => [...pt]));
+          renderRgn();
+        });
+      });
+      root.querySelector("[data-rgn-undo]")?.addEventListener("click", () => {
+        const last = rgnPolys[rgnPolys.length - 1];
+        if (last && last.length) last.pop();
+        else if (rgnPolys.length > 1) rgnPolys.pop();
+        renderRgn();
+      });
+      renderRgn();
+
+      root.querySelectorAll("[data-cc-studio]").forEach((link) => {
+        link.addEventListener("click", () => {
+          const k = link.dataset.ccStudio;
+          if (k === "vis") syncStudioLink("vis", "viscolor.txt", visOut.dataset.raw || "");
+          else if (k === "pl") syncStudioLink("pl", "pledit.txt", plOut.dataset.raw || "");
+          else if (k === "rgn") syncStudioLink("rgn", "region.txt", rgnOut.value || "");
+        });
+      });
+
+      root.querySelectorAll("[data-cc-copy]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const k = btn.dataset.ccCopy;
+          const text = k === "vis" ? (visOut.dataset.raw || "") : k === "pl" ? (plOut.dataset.raw || "") : rgnOut.value;
+          try {
+            await navigator.clipboard.writeText(text);
+          } catch {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+          }
+          const orig = btn.textContent;
+          btn.textContent = "Copied";
+          setTimeout(() => { btn.textContent = orig; }, 1200);
+        });
+      });
+    });
+  })();
+</script>

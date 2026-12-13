@@ -1,0 +1,447 @@
+---
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#15181e" />
+    <link rel="icon" type="image/svg+xml" href="/walkit/studio-favicon.svg" />
+    <link rel="apple-touch-icon" href="/walkit/studio-icon-192.png" />
+    <title>walkit-studio | Winamp Skin Workbench</title>
+    <style>
+      html,
+      body {
+        color-scheme: dark;
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        overscroll-behavior: none;
+        background: #15181e;
+        color: #dce4ee;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-touch-callout: none;
+      }
+
+      #walkit_studio_canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        outline: none;
+        touch-action: none;
+      }
+
+      #cm_overlay {
+        position: fixed;
+        z-index: 5;
+        display: none;
+        box-sizing: border-box;
+        overflow: hidden;
+        background: #0f1116;
+        border-top: 1px solid #262c38;
+      }
+
+      #loading_overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: #15181e;
+        transition: opacity 0.2s ease;
+      }
+
+      #loading_overlay.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .brand {
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        color: #5ce0b8;
+      }
+
+      .status {
+        font-size: 13px;
+        color: #9aa7b8;
+      }
+
+      .spinner {
+        width: 24px;
+        height: 24px;
+        border: 2.5px solid #2a313d;
+        border-top-color: #5ce0b8;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+
+      .error-box {
+        max-width: min(560px, calc(100vw - 32px));
+        box-sizing: border-box;
+        padding: 14px 18px;
+        border-radius: 8px;
+        background: #38161a;
+        border: 1px solid #da4c54;
+        color: #ff9fa4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        white-space: pre-wrap;
+        overflow-x: auto;
+        display: none;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="walkit_studio_canvas"></canvas>
+    <div id="cm_overlay"></div>
+
+    <div id="loading_overlay">
+      <img src="/walkit/studio-favicon.svg" alt="" width="56" height="56" style="border-radius: 12px;" />
+      <div class="spinner" id="loading_spinner"></div>
+      <div class="brand">walkit-studio</div>
+      <div class="status" id="loading_status">Loading walkit-studio WebAssembly workbench…</div>
+      <div class="error-box" id="error_box"></div>
+    </div>
+
+    <script is:inline>
+      // Deferred promise resolved as soon as the Vite-bundled CodeMirror 6 module loads
+      window.__walkitCMInitPromise = new Promise((resolve) => {
+        window.__resolveWalkitCMInit = resolve;
+      });
+    </script>
+
+    <script>
+      import { initWalkitCodeMirror } from "../scripts/studio-codemirror.mjs";
+      if (window.__resolveWalkitCMInit) {
+        window.__resolveWalkitCMInit(initWalkitCodeMirror);
+      } else {
+        window.__walkitCMInitPromise = Promise.resolve(initWalkitCodeMirror);
+      }
+    </script>
+
+    <script is:inline type="module">
+      const statusEl = document.getElementById("loading_status");
+      const overlayEl = document.getElementById("loading_overlay");
+      const spinnerEl = document.getElementById("loading_spinner");
+      const errorEl = document.getElementById("error_box");
+      const cmOverlayEl = document.getElementById("cm_overlay");
+
+      // -----------------------------------------------------------------------
+      // IndexedDB Session Persistence (survives reloads & browser crashes,
+      // handles multi-MB binary skins where localStorage would overflow)
+      const DB_NAME = "walkit_studio_db";
+      const STORE_NAME = "sessions";
+      const SESSION_KEY = "current";
+
+      function openSessionDb() {
+        return new Promise((resolve, reject) => {
+          if (!("indexedDB" in window)) {
+            resolve(null);
+            return;
+          }
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              db.createObjectStore(STORE_NAME);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      window.__walkitSession = {
+        async save(name, template, mode, activeFile, zipBytes) {
+          try {
+            const db = await openSessionDb();
+            if (!db) return;
+            const copy = new Uint8Array(zipBytes);
+            await new Promise((resolve, reject) => {
+              const tx = db.transaction(STORE_NAME, "readwrite");
+              tx.objectStore(STORE_NAME).put(
+                {
+                  name: name || "skin.wal",
+                  template: template || "",
+                  mode: mode || "inspect",
+                  activeFile: activeFile || "",
+                  zipBytes: copy,
+                  savedAt: Date.now(),
+                },
+                SESSION_KEY
+              );
+              tx.oncomplete = () => resolve();
+              tx.onerror = () => reject(tx.error);
+            });
+          } catch (e) {
+            console.warn("walkit-studio session save skipped:", e);
+          }
+        },
+        async load() {
+          try {
+            const db = await openSessionDb();
+            if (!db) return null;
+            return await new Promise((resolve, reject) => {
+              const tx = db.transaction(STORE_NAME, "readonly");
+              const req = tx.objectStore(STORE_NAME).get(SESSION_KEY);
+              req.onsuccess = () => resolve(req.result || null);
+              req.onerror = () => reject(req.error);
+            });
+          } catch (e) {
+            console.warn("walkit-studio session load skipped:", e);
+            return null;
+          }
+        },
+        async clear() {
+          try {
+            const db = await openSessionDb();
+            if (!db) return;
+            await new Promise((resolve, reject) => {
+              const tx = db.transaction(STORE_NAME, "readwrite");
+              tx.objectStore(STORE_NAME).delete(SESSION_KEY);
+              tx.oncomplete = () => resolve();
+              tx.onerror = () => reject(tx.error);
+            });
+          } catch (e) {
+            console.warn("walkit-studio session clear skipped:", e);
+          }
+        },
+      };
+
+      // -----------------------------------------------------------------------
+      // HTTP-Safe Clipboard Bridge & `navigator.clipboard` Polyfill
+      // Over plain HTTP LAN (e.g. http://192.168.x.x:4321), browsers omit
+      // `navigator.clipboard`, causing eframe's Cmd/Ctrl+C and Copy buttons to
+      // silently no-op. Polyfilling `navigator.clipboard.writeText` + capturing
+      // the live `copy`/`cut` ClipboardEvent makes ALL egui text selection and
+      // copy buttons work natively in Firefox, Chrome, and Safari.
+      let activeClipboardEvent = null;
+      for (const evName of ["copy", "cut"]) {
+        window.addEventListener(
+          evName,
+          (ev) => {
+            activeClipboardEvent = ev;
+            queueMicrotask(() => {
+              if (activeClipboardEvent === ev) activeClipboardEvent = null;
+            });
+          },
+          true
+        );
+      }
+
+      function writeClipboardNow(text) {
+        if (typeof text !== "string" || text.length === 0) return Promise.resolve();
+        // 1. Inside a live copy/cut event: write synchronously to clipboardData (works on HTTP LAN in all browsers!)
+        if (activeClipboardEvent && activeClipboardEvent.clipboardData) {
+          try {
+            activeClipboardEvent.clipboardData.setData("text/plain", text);
+            return Promise.resolve();
+          } catch (_) {}
+        }
+        // 2. Native Async Clipboard API when available (HTTPS / localhost)
+        if (nativeClipboard && nativeClipboard.writeText) {
+          return nativeClipboard.writeText(text).catch(() => {
+            fallbackExecCopy(text);
+          });
+        }
+        // 3. Synchronous execCommand("copy") fallback for button clicks over plain HTTP LAN
+        fallbackExecCopy(text);
+        return Promise.resolve();
+      }
+
+      const nativeClipboard = navigator.clipboard || null;
+      if (!nativeClipboard) {
+        try {
+          Object.defineProperty(navigator, "clipboard", {
+            configurable: true,
+            value: {
+              writeText: (text) => writeClipboardNow(text),
+              readText: () => Promise.resolve(""),
+            },
+          });
+        } catch (e) {
+          console.warn("Could not polyfill navigator.clipboard:", e);
+        }
+      }
+
+      window.__walkitClipboard = {
+        writeText(text) {
+          writeClipboardNow(text);
+        },
+      };
+
+      function fallbackExecCopy(text) {
+        try {
+          const prevFocus = document.activeElement;
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.top = "-9999px";
+          ta.style.left = "-9999px";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+          if (prevFocus && typeof prevFocus.focus === "function") {
+            prevFocus.focus();
+          }
+        } catch (e) {
+          console.warn("clipboard fallback copy failed:", e);
+        }
+      }
+
+      function showError(err) {
+        spinnerEl.style.display = "none";
+        statusEl.textContent = "Failed to start walkit-studio";
+        errorEl.style.display = "block";
+        errorEl.textContent = String(err && err.stack ? err.stack : err);
+        console.error("walkit-studio boot error:", err);
+      }
+
+      async function boot() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          let template = params.get("template") || undefined;
+          let mode = params.get("mode") || undefined;
+          let file = params.get("file") || undefined;
+          const skinUrl = params.get("url") || params.get("skin") || undefined;
+          const handoffKey = params.get("handoff") || undefined;
+          const resetSession = params.get("reset") === "1";
+
+          let skinName = undefined;
+          let skinBytes = undefined;
+          let fileContent = undefined;
+
+          if (resetSession) {
+            await window.__walkitSession.clear();
+          }
+
+          if (handoffKey) {
+            try {
+              const raw = localStorage.getItem("walkit_studio_handoff_" + handoffKey);
+              if (raw) {
+                const payload = JSON.parse(raw);
+                if (payload && typeof payload.b64 === "string") {
+                  const bin = atob(payload.b64);
+                  const arr = new Uint8Array(bin.length);
+                  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+                  skinName = payload.name || "example.wal";
+                  skinBytes = arr;
+                }
+                if (payload && typeof payload.template === "string" && !template) {
+                  template = payload.template;
+                }
+                if (payload && typeof payload.fileContent === "string") {
+                  fileContent = payload.fileContent;
+                }
+                if (payload && !mode && payload.mode) mode = payload.mode;
+                if (payload && !file && payload.file) file = payload.file;
+              }
+            } catch (e) {
+              console.warn("walkit-studio handoff load skipped:", e);
+            }
+          }
+
+          statusEl.textContent = "Loading walkit engine & egui WebGL2 workbench…";
+          const wasmPromise = (async () => {
+            const wasmMod = await import("/walkit/studio-pkg/walkit_studio.js");
+            await wasmMod.default({
+              module_or_path: "/walkit/studio-pkg/walkit_studio_bg.wasm",
+            });
+            return wasmMod;
+          })();
+
+          const fetchPromise = skinBytes
+            ? Promise.resolve()
+            : skinUrl
+            ? (async () => {
+                statusEl.textContent = `Fetching ${skinUrl}…`;
+                const res = await fetch(skinUrl);
+                if (!res.ok) {
+                  throw new Error(`Failed to fetch skin (${res.status} ${res.statusText}): ${skinUrl}`);
+                }
+                const buf = await res.arrayBuffer();
+                const cleanPath = skinUrl.split("?")[0].split("#")[0];
+                const seg = cleanPath.substring(cleanPath.lastIndexOf("/") + 1);
+                skinName = decodeURIComponent(seg || "skin.wal");
+                skinBytes = new Uint8Array(buf);
+              })()
+            : !template && !resetSession
+              ? (async () => {
+                  const saved = await window.__walkitSession.load();
+                  if (saved && saved.zipBytes && saved.zipBytes.length > 0) {
+                    statusEl.textContent = `Restoring previous session (${saved.name})…`;
+                    skinName = saved.name;
+                    skinBytes = new Uint8Array(saved.zipBytes);
+                    if (!mode && saved.mode) mode = saved.mode;
+                    if (!file && saved.activeFile) file = saved.activeFile;
+                  }
+                })()
+              : Promise.resolve();
+
+          const [wasmMod, initWalkitCodeMirror] = await Promise.all([
+            wasmPromise,
+            window.__walkitCMInitPromise,
+            fetchPromise,
+          ]);
+
+          // Mount CodeMirror 6 IDE overlay wired directly to Rust AST/schema exports
+          initWalkitCodeMirror(cmOverlayEl, wasmMod);
+
+          statusEl.textContent = "Mounting walkit-studio…";
+          // Prevent browser middle-click autoscroll on the studio canvas so middle-press opens the live skin context menu cleanly
+          const canvasEl = document.getElementById("walkit_studio_canvas");
+          if (canvasEl) {
+            canvasEl.addEventListener("mousedown", (e) => {
+              if (e.button === 1) e.preventDefault();
+            });
+            canvasEl.addEventListener("auxclick", (e) => {
+              if (e.button === 1) e.preventDefault();
+            });
+          }
+          await wasmMod.start_walkit_studio_with_options(
+            "walkit_studio_canvas",
+            template,
+            mode,
+            file,
+            skinName,
+            skinBytes,
+            fileContent
+          );
+
+          overlayEl.classList.add("hidden");
+          setTimeout(() => overlayEl.remove(), 250);
+        } catch (err) {
+          showError(err);
+        }
+      }
+
+      boot();
+    </script>
+  </body>
+</html>

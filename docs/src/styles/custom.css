@@ -1,0 +1,27 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Clear visual distinction for external links and walkit-studio CTAs */
+
+.sl-markdown-content a[href^="http"]:not([class])::after {
+  content: " ↗";
+  font-size: 0.8em;
+  opacity: 0.78;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.studio-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.6rem 1.1rem;
+  border-radius: 8px;
+  background: #0d9488;
+  color: #ffffff !important;
+  font-weight: 600;
+  text-decoration: none !important;
+}
+
+.studio-cta:hover {
+  background: #0f766e;
+  color: #ffffff !important;
+}

@@ -1,0 +1,157 @@
+---
+---
+<div class="coord-viz not-content" id="coord-viz">
+  <div class="cv-bar">
+    <strong>Interactive Coordinate &amp; Relative Sizing Lab</strong>
+    <span class="cv-formula"></span>
+  </div>
+  <div class="cv-grid">
+    <div class="cv-controls">
+      <label>Parent W <input type="range" class="cv-pw" min="180" max="340" value="280" /></label>
+      <label>Parent H <input type="range" class="cv-ph" min="90" max="180" value="120" /></label>
+      <div class="cv-row">
+        <label>x <input type="number" class="cv-x" value="-30" /></label>
+        <label class="cv-chk"><input type="checkbox" class="cv-rx" checked /> <code>relatx="1"</code></label>
+      </div>
+      <div class="cv-row">
+        <label>y <input type="number" class="cv-y" value="10" /></label>
+        <label class="cv-chk"><input type="checkbox" class="cv-ry" /> <code>relaty="1"</code></label>
+      </div>
+      <div class="cv-row">
+        <label>w <input type="number" class="cv-w" value="22" /></label>
+        <label class="cv-chk"><input type="checkbox" class="cv-rw" /> <code>relatw="1"</code></label>
+      </div>
+      <div class="cv-row">
+        <label>h <input type="number" class="cv-h" value="20" /></label>
+        <label class="cv-chk"><input type="checkbox" class="cv-rh" /> <code>relath="1"</code></label>
+      </div>
+      <pre class="cv-xml"></pre>
+    </div>
+    <div class="cv-stage">
+      <div class="cv-parent">
+        <div class="cv-child">Widget</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+(() => {
+  const root = document.getElementById("coord-viz");
+  if (!root) return;
+  const q = (s) => root.querySelector(s);
+  const pw = q(".cv-pw"), ph = q(".cv-ph");
+  const x = q(".cv-x"), y = q(".cv-y"), w = q(".cv-w"), h = q(".cv-h");
+  const rx = q(".cv-rx"), ry = q(".cv-ry"), rw = q(".cv-rw"), rh = q(".cv-rh");
+  const parent = q(".cv-parent"), child = q(".cv-child");
+  const formula = q(".cv-formula"), xml = q(".cv-xml");
+
+  const update = () => {
+    const PW = +pw.value, PH = +ph.value;
+    const X = +x.value || 0, Y = +y.value || 0, W = +w.value || 0, H = +h.value || 0;
+    const fx = rx.checked ? PW + X : X;
+    const fy = ry.checked ? PH + Y : Y;
+    const fw = rw.checked ? PW + W : W;
+    const fh = rh.checked ? PH + H : H;
+
+    parent.style.width = `${PW}px`;
+    parent.style.height = `${PH}px`;
+    child.style.left = `${fx}px`;
+    child.style.top = `${fy}px`;
+    child.style.width = `${Math.max(0, fw)}px`;
+    child.style.height = `${Math.max(0, fh)}px`;
+
+    formula.textContent = `Resolved: (${fx}, ${fy}) ${fw}×${fh} inside ${PW}×${PH}`;
+    const attrs = [
+      `x="${X}"`, rx.checked ? `relatx="1"` : "",
+      `y="${Y}"`, ry.checked ? `relaty="1"` : "",
+      `w="${W}"`, rw.checked ? `relatw="1"` : "",
+      `h="${H}"`, rh.checked ? `relath="1"` : "",
+    ].filter(Boolean).join(" ");
+    xml.textContent = `<button id="btn" ${attrs} />`;
+  };
+
+  [pw, ph, x, y, w, h, rx, ry, rw, rh].forEach((el) => el.addEventListener("input", update));
+  update();
+})();
+</script>
+
+<style>
+  .coord-viz {
+    margin: 1.25rem 0;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    overflow: hidden;
+    background: var(--sl-color-bg-nav);
+    font-size: 0.82rem;
+  }
+  .cv-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--sl-color-gray-6);
+    border-bottom: 1px solid var(--sl-color-gray-5);
+  }
+  .cv-formula { font-family: var(--sl-font-mono); color: #2dd4bf; font-size: 0.76rem; }
+  .cv-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+  @media (max-width: 780px) { .cv-grid { grid-template-columns: 1fr; } }
+  .cv-controls {
+    padding: 0.75rem;
+    border-right: 1px solid var(--sl-color-gray-5);
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+  .cv-row { display: flex; align-items: center; gap: 0.75rem; }
+  .cv-row label:first-child { display: flex; align-items: center; gap: 0.35rem; }
+  .cv-controls input[type="number"] {
+    width: 68px;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 0.25rem;
+    padding: 0.15rem 0.35rem;
+    font-family: var(--sl-font-mono);
+  }
+  .cv-chk { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.76rem; }
+  .cv-xml {
+    margin: 0.35rem 0 0;
+    padding: 0.45rem;
+    background: var(--sl-color-bg);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.3rem;
+    font-size: 0.72rem;
+    overflow-x: auto;
+  }
+  .cv-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    min-height: 210px;
+    background: #111317;
+    background-image: radial-gradient(#262a31 1px, transparent 1px);
+    background-size: 16px 16px;
+  }
+  .cv-parent {
+    position: relative;
+    background: #1e2126;
+    border: 1px solid #4b5563;
+    overflow: hidden;
+  }
+  .cv-child {
+    position: absolute;
+    background: #0d948855;
+    border: 1px solid #2dd4bf;
+    color: #ccfbf1;
+    font-size: 0.7rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+</style>

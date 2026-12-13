@@ -1,0 +1,4798 @@
+[
+  {
+    "name": "Object",
+    "guid": "516549710d874a5191e3a6b53235f3e7",
+    "parent": null,
+    "methods": [
+      {
+        "name": "getclassname",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "getid",
+        "arity": 0,
+        "ret": "String"
+      }
+    ],
+    "events": [
+      {
+        "name": "onnotify",
+        "arity": 4,
+        "ret": "int"
+      }
+    ]
+  },
+  {
+    "name": "System",
+    "guid": "d6f50f6493fa49b793f1ba66efae3e98",
+    "parent": "Object",
+    "methods": [
+      {
+        "name": "getcontainer",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "newdynamiccontainer",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "newgroup",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "newgroupaslayout",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "getnumcontainers",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "enumcontainer",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "enumembedguid",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "getwac",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "messagebox",
+        "arity": 4,
+        "ret": "int"
+      },
+      {
+        "name": "getplayitemstring",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "getplayitemlength",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getplayitemmetadatastring",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "getmetadatastring",
+        "arity": 2,
+        "ret": "String"
+      },
+      {
+        "name": "getplayitemdisplaytitle",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "getcurrenttrackrating",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "setcurrenttrackrating",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getextfamily",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "getdecodername",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "playfile",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getalbumart",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "downloadmedia",
+        "arity": 4,
+        "ret": "void"
+      },
+      {
+        "name": "downloadurl",
+        "arity": 3,
+        "ret": "void"
+      },
+      {
+        "name": "getdownloadpath",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "setdownloadpath",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "enqueuefile",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getleftvumeter",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getrightvumeter",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getvolume",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "setvolume",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "play",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "stop",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "pause",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "next",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "previous",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "eject",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "seekto",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getposition",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "seteqband",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "seteqpreamp",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "seteq",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "geteqband",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "geteqpreamp",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "geteq",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getmouseposx",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getmouseposy",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "integertostring",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "stringtointeger",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "floattostring",
+        "arity": 2,
+        "ret": "String"
+      },
+      {
+        "name": "stringtofloat",
+        "arity": 1,
+        "ret": "float"
+      },
+      {
+        "name": "integertolongtime",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "integertotime",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "datetotime",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "datetolongtime",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "formatdate",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "formatlongdate",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "getdateyear",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getdatemonth",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getdateday",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getdatedow",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getdatedoy",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getdatehour",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getdatemin",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getdatesec",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getdatedst",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getdate",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "strmid",
+        "arity": 3,
+        "ret": "String"
+      },
+      {
+        "name": "strleft",
+        "arity": 2,
+        "ret": "String"
+      },
+      {
+        "name": "strright",
+        "arity": 2,
+        "ret": "String"
+      },
+      {
+        "name": "strsearch",
+        "arity": 2,
+        "ret": "int"
+      },
+      {
+        "name": "strlen",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "strupper",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "strlower",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "urlencode",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "urldecode",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "parseatf",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "removepath",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "getpath",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "getextension",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "gettoken",
+        "arity": 3,
+        "ret": "String"
+      },
+      {
+        "name": "sin",
+        "arity": 1,
+        "ret": "double"
+      },
+      {
+        "name": "cos",
+        "arity": 1,
+        "ret": "double"
+      },
+      {
+        "name": "tan",
+        "arity": 1,
+        "ret": "double"
+      },
+      {
+        "name": "asin",
+        "arity": 1,
+        "ret": "double"
+      },
+      {
+        "name": "acos",
+        "arity": 1,
+        "ret": "double"
+      },
+      {
+        "name": "atan",
+        "arity": 1,
+        "ret": "double"
+      },
+      {
+        "name": "atan2",
+        "arity": 2,
+        "ret": "double"
+      },
+      {
+        "name": "pow",
+        "arity": 2,
+        "ret": "double"
+      },
+      {
+        "name": "sqr",
+        "arity": 1,
+        "ret": "double"
+      },
+      {
+        "name": "log10",
+        "arity": 1,
+        "ret": "double"
+      },
+      {
+        "name": "ln",
+        "arity": 1,
+        "ret": "double"
+      },
+      {
+        "name": "sqrt",
+        "arity": 1,
+        "ret": "double"
+      },
+      {
+        "name": "random",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "setprivatestring",
+        "arity": 3,
+        "ret": "void"
+      },
+      {
+        "name": "setprivateint",
+        "arity": 3,
+        "ret": "void"
+      },
+      {
+        "name": "getprivatestring",
+        "arity": 3,
+        "ret": "String"
+      },
+      {
+        "name": "getprivateint",
+        "arity": 3,
+        "ret": "int"
+      },
+      {
+        "name": "setpublicstring",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "setpublicint",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "getpublicstring",
+        "arity": 2,
+        "ret": "String"
+      },
+      {
+        "name": "getpublicint",
+        "arity": 2,
+        "ret": "int"
+      },
+      {
+        "name": "getparam",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "getscriptgroup",
+        "arity": 0,
+        "ret": "Object"
+      },
+      {
+        "name": "getviewportwidth",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getviewportwidthfromguiobject",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getviewportwidthfrompoint",
+        "arity": 2,
+        "ret": "int"
+      },
+      {
+        "name": "getmonitorwidth",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getmonitorwidthfrompoint",
+        "arity": 2,
+        "ret": "int"
+      },
+      {
+        "name": "getmonitorwidthfromguiobject",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getviewportheight",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getviewportheightfromguiobject",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getviewportheightfrompoint",
+        "arity": 2,
+        "ret": "int"
+      },
+      {
+        "name": "getmonitorheight",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getmonitorheightfrompoint",
+        "arity": 2,
+        "ret": "int"
+      },
+      {
+        "name": "getmonitorheightfromguiobject",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getmonitorleft",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getmonitorleftfromguiobject",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getmonitorleftfrompoint",
+        "arity": 2,
+        "ret": "int"
+      },
+      {
+        "name": "getmonitortop",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getmonitortopfromguiobject",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getmonitortopfrompoint",
+        "arity": 2,
+        "ret": "int"
+      },
+      {
+        "name": "getviewportleft",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getviewportleftfromguiobject",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getviewportleftfrompoint",
+        "arity": 2,
+        "ret": "int"
+      },
+      {
+        "name": "getviewporttop",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getviewporttopfromguiobject",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getviewporttopfrompoint",
+        "arity": 2,
+        "ret": "int"
+      },
+      {
+        "name": "debugstring",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "ddesend",
+        "arity": 3,
+        "ret": "void"
+      },
+      {
+        "name": "getcurappleft",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getcurapptop",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getcurappwidth",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getcurappheight",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "isappactive",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "getskinname",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "switchskin",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "isloadingskin",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "lockui",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "unlockui",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "getmainbrowser",
+        "arity": 0,
+        "ret": "Object"
+      },
+      {
+        "name": "popmainbrowser",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "navigateurl",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "navigateurlbrowser",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "isobjectvalid",
+        "arity": 1,
+        "ret": "boolean"
+      },
+      {
+        "name": "integer",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "frac",
+        "arity": 1,
+        "ret": "double"
+      },
+      {
+        "name": "gettimeofday",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "setmenutransparency",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getstatus",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "iskeydown",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "setclipboardtext",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "chr",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "translate",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "getstring",
+        "arity": 2,
+        "ret": "String"
+      },
+      {
+        "name": "getlanguageid",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "selectfile",
+        "arity": 3,
+        "ret": "String"
+      },
+      {
+        "name": "selectfolder",
+        "arity": 3,
+        "ret": "String"
+      },
+      {
+        "name": "systemmenu",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "windowmenu",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "triggeraction",
+        "arity": 3,
+        "ret": "void"
+      },
+      {
+        "name": "showwindow",
+        "arity": 3,
+        "ret": "Object"
+      },
+      {
+        "name": "hidewindow",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "hidenamedwindow",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "isnamedwindowvisible",
+        "arity": 1,
+        "ret": "boolean"
+      },
+      {
+        "name": "setatom",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "getatom",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "invokedebugger",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "hasvideosupport",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "isvideo",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "isvideofullscreen",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getidealvideowidth",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getidealvideoheight",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "isminimized",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "minimizeapplication",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "restoreapplication",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "activateapplication",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "getplaylistlength",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getplaylistindex",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "clearplaylist",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "isdesktopalphaavailable",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "istransparencyavailable",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "getsonginfotext",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "getsonginfotexttranslated",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "getvisband",
+        "arity": 2,
+        "ret": "int"
+      },
+      {
+        "name": "getruntimeversion",
+        "arity": 0,
+        "ret": "double"
+      },
+      {
+        "name": "iswa2componentvisible",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "hidewa2component",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "isproversion",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "getwinampversion",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "getbuildnumber",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getfilesize",
+        "arity": 1,
+        "ret": "int"
+      }
+    ],
+    "events": [
+      {
+        "name": "onscriptloaded",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onscriptunloading",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onquit",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onsetxuiparam",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "onkeydown",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onaccelerator",
+        "arity": 3,
+        "ret": "void"
+      },
+      {
+        "name": "oncreatelayout",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onshowlayout",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onhidelayout",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onviewportchanged",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "onstop",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onplay",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onpause",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onresume",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "ontitlechange",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "ontitle2change",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onurlchange",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "oninfochange",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onstatusmsg",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "oneqbandchanged",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "oneqpreampchanged",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "oneqchanged",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "oneqfreqchanged",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onvolumechanged",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onseek",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "oncurrenttrackrated",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "ondownloadfinished",
+        "arity": 3,
+        "ret": "void"
+      },
+      {
+        "name": "onmousemove",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "onlookforcomponent",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "onopenurl",
+        "arity": 1,
+        "ret": "boolean"
+      },
+      {
+        "name": "ongetcancelcomponent",
+        "arity": 2,
+        "ret": "boolean"
+      },
+      {
+        "name": "onshownotification",
+        "arity": 0,
+        "ret": "int"
+      }
+    ]
+  },
+  {
+    "name": "Container",
+    "guid": "e90dc47b840d4ae7b02c040bd275f7fc",
+    "parent": "Object",
+    "methods": [
+      {
+        "name": "setxmlparam",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "getlayout",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "getnumlayouts",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "enumlayout",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "switchtolayout",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "show",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "hide",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "close",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "toggle",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "isdynamic",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "setname",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getname",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "getguid",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "getcurlayout",
+        "arity": 0,
+        "ret": "Object"
+      }
+    ],
+    "events": [
+      {
+        "name": "onswitchtolayout",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onbeforeswitchtolayout",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "onhidelayout",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onshowlayout",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onaddcontent",
+        "arity": 3,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "Wac",
+    "guid": "00c074a0fea249a0be8dfabbdb161640",
+    "parent": "Object",
+    "methods": [
+      {
+        "name": "getguid",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "getname",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "sendcommand",
+        "arity": 4,
+        "ret": "int"
+      },
+      {
+        "name": "show",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "hide",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "isvisible",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "setstatusbar",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getstatusbar",
+        "arity": 0,
+        "ret": "boolean"
+      }
+    ],
+    "events": [
+      {
+        "name": "onnotify",
+        "arity": 3,
+        "ret": "void"
+      },
+      {
+        "name": "onshow",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onhide",
+        "arity": 0,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "List",
+    "guid": "b2023ab5434d4ba1beae59637503f3c6",
+    "parent": "Object",
+    "methods": [
+      {
+        "name": "additem",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "removeitem",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "enumitem",
+        "arity": 1,
+        "ret": "Any"
+      },
+      {
+        "name": "finditem",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "finditem2",
+        "arity": 2,
+        "ret": "int"
+      },
+      {
+        "name": "getnumitems",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "removeall",
+        "arity": 0,
+        "ret": "void"
+      }
+    ],
+    "events": []
+  },
+  {
+    "name": "BitList",
+    "guid": "87c65778e74349fe85f909cc532afd56",
+    "parent": "Object",
+    "methods": [
+      {
+        "name": "getitem",
+        "arity": 1,
+        "ret": "boolean"
+      },
+      {
+        "name": "setitem",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "setsize",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getsize",
+        "arity": 0,
+        "ret": "int"
+      }
+    ],
+    "events": []
+  },
+  {
+    "name": "Map",
+    "guid": "38603665461b42a7aa75d83f6667bf73",
+    "parent": "Object",
+    "methods": [
+      {
+        "name": "getvalue",
+        "arity": 2,
+        "ret": "int"
+      },
+      {
+        "name": "getargbvalue",
+        "arity": 3,
+        "ret": "int"
+      },
+      {
+        "name": "inregion",
+        "arity": 2,
+        "ret": "boolean"
+      },
+      {
+        "name": "loadmap",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getwidth",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getheight",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getregion",
+        "arity": 0,
+        "ret": "Object"
+      }
+    ],
+    "events": []
+  },
+  {
+    "name": "PopupMenu",
+    "guid": "f4787af4b2bb4ef79cfbe74ba9bea88d",
+    "parent": "Object",
+    "methods": [
+      {
+        "name": "addsubmenu",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "addcommand",
+        "arity": 4,
+        "ret": "void"
+      },
+      {
+        "name": "addseparator",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "popatxy",
+        "arity": 2,
+        "ret": "int"
+      },
+      {
+        "name": "popatmouse",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getnumcommands",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "checkcommand",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "disablecommand",
+        "arity": 2,
+        "ret": "void"
+      }
+    ],
+    "events": []
+  },
+  {
+    "name": "Region",
+    "guid": "3a370c023cbf439f84f186885bcf1e36",
+    "parent": "Object",
+    "methods": [
+      {
+        "name": "add",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "sub",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "offset",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "stretch",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "copy",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "loadfrommap",
+        "arity": 3,
+        "ret": "void"
+      },
+      {
+        "name": "loadfrombitmap",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getboundingboxx",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getboundingboxy",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getboundingboxw",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getboundingboxh",
+        "arity": 0,
+        "ret": "int"
+      }
+    ],
+    "events": []
+  },
+  {
+    "name": "Timer",
+    "guid": "5d0c5bb67de14b1fa70f8d1659941941",
+    "parent": "Object",
+    "methods": [
+      {
+        "name": "setdelay",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getdelay",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "start",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "stop",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "isrunning",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "getskipped",
+        "arity": 0,
+        "ret": "int"
+      }
+    ],
+    "events": [
+      {
+        "name": "ontimer",
+        "arity": 0,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "FeedWatcher",
+    "guid": "a5376fa14e94411a83f605ec5eea5f0a",
+    "parent": "Object",
+    "methods": [
+      {
+        "name": "setfeed",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "releasefeed",
+        "arity": 0,
+        "ret": "void"
+      }
+    ],
+    "events": [
+      {
+        "name": "onfeedchange",
+        "arity": 1,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "GuiObject",
+    "guid": "4ee3e199c6364bec97cd78bc9c8628b0",
+    "parent": "Object",
+    "methods": [
+      {
+        "name": "show",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "hide",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "isvisible",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "setalpha",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getalpha",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "setenabled",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getenabled",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "resize",
+        "arity": 4,
+        "ret": "void"
+      },
+      {
+        "name": "ismouseover",
+        "arity": 2,
+        "ret": "boolean"
+      },
+      {
+        "name": "getleft",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "gettop",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getwidth",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getheight",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "settargetx",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "settargety",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "settargetw",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "settargeth",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "settargeta",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "settargetspeed",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "gototarget",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "canceltarget",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "reversetarget",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "isgoingtotarget",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "setxmlparam",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "getxmlparam",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "init",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "bringtofront",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "bringtoback",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "bringabove",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "bringbelow",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getguix",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getguiy",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getguiw",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getguih",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getguirelatx",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getguirelaty",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getguirelatw",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getguirelath",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "isactive",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "getparent",
+        "arity": 0,
+        "ret": "Object"
+      },
+      {
+        "name": "getparentlayout",
+        "arity": 0,
+        "ret": "Object"
+      },
+      {
+        "name": "gettopparent",
+        "arity": 0,
+        "ret": "Object"
+      },
+      {
+        "name": "runmodal",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "endmodal",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "findobject",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "findobjectxy",
+        "arity": 2,
+        "ret": "Object"
+      },
+      {
+        "name": "getname",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "clienttoscreenx",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "clienttoscreeny",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "clienttoscreenw",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "clienttoscreenh",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "screentoclientx",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "screentoclienty",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "screentoclientw",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "screentoclienth",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getautowidth",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getautoheight",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "setfocus",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "ismouseoverrect",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "getinterface",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "sendaction",
+        "arity": 6,
+        "ret": "int"
+      }
+    ],
+    "events": [
+      {
+        "name": "onsetvisible",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onleftbuttonup",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "onleftbuttondown",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "onrightbuttonup",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "onrightbuttondown",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "onrightbuttondblclk",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "onleftbuttondblclk",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "onmousewheelup",
+        "arity": 2,
+        "ret": "int"
+      },
+      {
+        "name": "onmousewheeldown",
+        "arity": 2,
+        "ret": "int"
+      },
+      {
+        "name": "onmousemove",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "onenterarea",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onleavearea",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onenable",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onresize",
+        "arity": 4,
+        "ret": "void"
+      },
+      {
+        "name": "ontargetreached",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onstartup",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onchar",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onaccelerator",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "ondragenter",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "ondragover",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "ondragleave",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onkeydown",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onkeyup",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "ongetfocus",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onkillfocus",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onaction",
+        "arity": 7,
+        "ret": "int"
+      }
+    ]
+  },
+  {
+    "name": "Group",
+    "guid": "45be95e520724191935cbb5ff9f117fd",
+    "parent": "GuiObject",
+    "methods": [
+      {
+        "name": "getobject",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "getnumobjects",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "enumobject",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "getmouseposx",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getmouseposy",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "islayout",
+        "arity": 0,
+        "ret": "boolean"
+      }
+    ],
+    "events": [
+      {
+        "name": "oncreateobject",
+        "arity": 1,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "Layout",
+    "guid": "60906d4e537e482eb004cc9461885672",
+    "parent": "Group",
+    "methods": [
+      {
+        "name": "getscale",
+        "arity": 0,
+        "ret": "double"
+      },
+      {
+        "name": "setscale",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "setdesktopalpha",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getdesktopalpha",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "getcontainer",
+        "arity": 0,
+        "ret": "Object"
+      },
+      {
+        "name": "center",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "snapadjust",
+        "arity": 4,
+        "ret": "void"
+      },
+      {
+        "name": "getsnapadjusttop",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getsnapadjustright",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getsnapadjustleft",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getsnapadjustbottom",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "setredrawonresize",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "beforeredock",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "redock",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "istransparencysafe",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "islayoutanimationsafe",
+        "arity": 0,
+        "ret": "boolean"
+      }
+    ],
+    "events": [
+      {
+        "name": "ondock",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onundock",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onscale",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onmove",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onendmove",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onuserresize",
+        "arity": 4,
+        "ret": "void"
+      },
+      {
+        "name": "onmouseenterlayout",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onmouseleavelayout",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onsnapadjustchanged",
+        "arity": 0,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "WindowHolder",
+    "guid": "403abcc06f224bd68ba410c829932547",
+    "parent": "GuiObject",
+    "methods": [
+      {
+        "name": "setregionfrommap",
+        "arity": 3,
+        "ret": "void"
+      },
+      {
+        "name": "setregion",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getcontent",
+        "arity": 0,
+        "ret": "Object"
+      },
+      {
+        "name": "getguid",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "getcomponentname",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "getwac",
+        "arity": 0,
+        "ret": "Object"
+      },
+      {
+        "name": "setacceptwac",
+        "arity": 1,
+        "ret": "void"
+      }
+    ],
+    "events": [
+      {
+        "name": "ongetwac",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "ongiveupwac",
+        "arity": 1,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "ComponentBucket",
+    "guid": "97aa3e4df4d04fa8817b0af22a454983",
+    "parent": "GuiObject",
+    "methods": [
+      {
+        "name": "getmaxheight",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getmaxwidth",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "setscroll",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getscroll",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getnumchildren",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "enumchildren",
+        "arity": 1,
+        "ret": "Object"
+      }
+    ],
+    "events": []
+  },
+  {
+    "name": "Edit",
+    "guid": "64e4bbfa81f449d9b0c0a85b2ec3bcfd",
+    "parent": "GuiObject",
+    "methods": [
+      {
+        "name": "settext",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "setautoenter",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getautoenter",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "gettext",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "selectall",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "enter",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "setidleenabled",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getidleenabled",
+        "arity": 0,
+        "ret": "int"
+      }
+    ],
+    "events": [
+      {
+        "name": "onenter",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onabort",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onidleeditupdate",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "oneditupdate",
+        "arity": 0,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "Slider",
+    "guid": "62b65e3f375e408d8dea76814ab91b77",
+    "parent": "GuiObject",
+    "methods": [
+      {
+        "name": "setposition",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getposition",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "lock",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "unlock",
+        "arity": 0,
+        "ret": "void"
+      }
+    ],
+    "events": [
+      {
+        "name": "onsetposition",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onpostedposition",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onsetfinalposition",
+        "arity": 1,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "Vis",
+    "guid": "ce4f97be77b04e199956d49833c96c27",
+    "parent": "GuiObject",
+    "methods": [
+      {
+        "name": "setrealtime",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getrealtime",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "getmode",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "setmode",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "nextmode",
+        "arity": 0,
+        "ret": "void"
+      }
+    ],
+    "events": [
+      {
+        "name": "onframe",
+        "arity": 0,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "Browser",
+    "guid": "a8c2200d51eb4b2aba7f5d4bc65d4c71",
+    "parent": "GuiObject",
+    "methods": [
+      {
+        "name": "navigateurl",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "back",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "forward",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "stop",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "refresh",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "home",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "settargetname",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getdocumenttitle",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "setcancelieerrorpage",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "scrape",
+        "arity": 0,
+        "ret": "void"
+      }
+    ],
+    "events": [
+      {
+        "name": "onbeforenavigate",
+        "arity": 3,
+        "ret": "boolean"
+      },
+      {
+        "name": "ondocumentcomplete",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "ondocumentready",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onnavigateerror",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "onmedialink",
+        "arity": 1,
+        "ret": "String"
+      }
+    ]
+  },
+  {
+    "name": "EqVis",
+    "guid": "8d1eba38489e483eb9608d1f43c5c405",
+    "parent": "GuiObject",
+    "methods": [],
+    "events": []
+  },
+  {
+    "name": "Status",
+    "guid": "0f08c940af394b2380f3b8c48f7ebb59",
+    "parent": "GuiObject",
+    "methods": [],
+    "events": []
+  },
+  {
+    "name": "Text",
+    "guid": "efaa8672310e41fab7dc85a9525bcb4b",
+    "parent": "GuiObject",
+    "methods": [
+      {
+        "name": "settext",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "setalternatetext",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "gettext",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "gettextwidth",
+        "arity": 0,
+        "ret": "int"
+      }
+    ],
+    "events": [
+      {
+        "name": "ontextchanged",
+        "arity": 1,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "Title",
+    "guid": "7dfd324437514e7cbf4082ae5f3adc33",
+    "parent": "GuiObject",
+    "methods": [],
+    "events": []
+  },
+  {
+    "name": "Layer",
+    "guid": "5ab9fa159a7d4557abc86557a6c67ca9",
+    "parent": "GuiObject",
+    "methods": [
+      {
+        "name": "setregionfrommap",
+        "arity": 3,
+        "ret": "void"
+      },
+      {
+        "name": "setregion",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "fx_setenabled",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "fx_getenabled",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "fx_setwrap",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "fx_getwrap",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "fx_setrect",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "fx_getrect",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "fx_setbgfx",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "fx_getbgfx",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "fx_setclear",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "fx_getclear",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "fx_setspeed",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "fx_getspeed",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "fx_setrealtime",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "fx_getrealtime",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "fx_setlocalized",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "fx_getlocalized",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "fx_setbilinear",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "fx_getbilinear",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "fx_setalphamode",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "fx_getalphamode",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "fx_setgridsize",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "fx_update",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "fx_restart",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "isinvalid",
+        "arity": 0,
+        "ret": "boolean"
+      }
+    ],
+    "events": [
+      {
+        "name": "onbeginresize",
+        "arity": 4,
+        "ret": "void"
+      },
+      {
+        "name": "onendresize",
+        "arity": 4,
+        "ret": "void"
+      },
+      {
+        "name": "fx_oninit",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "fx_onframe",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "fx_ongetpixelr",
+        "arity": 4,
+        "ret": "double"
+      },
+      {
+        "name": "fx_ongetpixeld",
+        "arity": 4,
+        "ret": "double"
+      },
+      {
+        "name": "fx_ongetpixelx",
+        "arity": 4,
+        "ret": "double"
+      },
+      {
+        "name": "fx_ongetpixely",
+        "arity": 4,
+        "ret": "double"
+      },
+      {
+        "name": "fx_ongetpixela",
+        "arity": 4,
+        "ret": "double"
+      }
+    ]
+  },
+  {
+    "name": "Button",
+    "guid": "698eddcd8f1e4fec9b12f944f909ff45",
+    "parent": "GuiObject",
+    "methods": [
+      {
+        "name": "setactivated",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "setactivatednocallback",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getactivated",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "leftclick",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "rightclick",
+        "arity": 0,
+        "ret": "void"
+      }
+    ],
+    "events": [
+      {
+        "name": "onactivate",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onleftclick",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onrightclick",
+        "arity": 0,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "AnimatedLayer",
+    "guid": "6b64cd275a264c4b8c59e6a70cf6493a",
+    "parent": "Layer",
+    "methods": [
+      {
+        "name": "setspeed",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "gotoframe",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "setstartframe",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "setendframe",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "setautoreplay",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "play",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "stop",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "pause",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "isplaying",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "ispaused",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "isstopped",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "getstartframe",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getendframe",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getlength",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getdirection",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getautoreplay",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "getcurframe",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "setrealtime",
+        "arity": 1,
+        "ret": "void"
+      }
+    ],
+    "events": [
+      {
+        "name": "onplay",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onpause",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onresume",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onstop",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onframe",
+        "arity": 1,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "AlbumArtLayer",
+    "guid": "6dcb05e48ac448c2b19349f0910ef54a",
+    "parent": "Layer",
+    "methods": [
+      {
+        "name": "refresh",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "isloading",
+        "arity": 0,
+        "ret": "void"
+      }
+    ],
+    "events": [
+      {
+        "name": "onalbumartloaded",
+        "arity": 1,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "ToggleButton",
+    "guid": "b4dccfff81fe4bcc961b720fd5be0fff",
+    "parent": "Button",
+    "methods": [
+      {
+        "name": "getcurcfgval",
+        "arity": 0,
+        "ret": "int"
+      }
+    ],
+    "events": [
+      {
+        "name": "ontoggle",
+        "arity": 1,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "GroupList",
+    "guid": "01e28ce1b05911d5979fe4de6f51760a",
+    "parent": "GuiObject",
+    "methods": [
+      {
+        "name": "instantiate",
+        "arity": 2,
+        "ret": "Object"
+      },
+      {
+        "name": "getnumitems",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "enumitem",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "removeall",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "scrolltopercent",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "setredraw",
+        "arity": 1,
+        "ret": "void"
+      }
+    ],
+    "events": []
+  },
+  {
+    "name": "CfgGroup",
+    "guid": "80f0f8bd1ba542a6a0933236a00c8d4a",
+    "parent": "Group",
+    "methods": [
+      {
+        "name": "cfggetint",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "cfgsetint",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "cfggetstring",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "cfggetfloat",
+        "arity": 0,
+        "ret": "float"
+      },
+      {
+        "name": "cfgsetfloat",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "cfgsetstring",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "cfggetguid",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "cfggetname",
+        "arity": 0,
+        "ret": "String"
+      }
+    ],
+    "events": [
+      {
+        "name": "oncfgchanged",
+        "arity": 0,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "QueryList",
+    "guid": "cdcb785d81f242538f0561b872283cfa",
+    "parent": "GuiObject",
+    "methods": [],
+    "events": [
+      {
+        "name": "onresetquery",
+        "arity": 0,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "MouseRedir",
+    "guid": "9b2e341b6c9840fa8b850c1b6ee89405",
+    "parent": "GuiObject",
+    "methods": [
+      {
+        "name": "setredirection",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getredirection",
+        "arity": 0,
+        "ret": "Object"
+      },
+      {
+        "name": "setregionfrommap",
+        "arity": 3,
+        "ret": "void"
+      },
+      {
+        "name": "setregion",
+        "arity": 1,
+        "ret": "void"
+      }
+    ],
+    "events": []
+  },
+  {
+    "name": "DropDownList",
+    "guid": "36d59b7103fd4af897950502b7db267a",
+    "parent": "GuiObject",
+    "methods": [
+      {
+        "name": "getitemselected",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "setlistheight",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "openlist",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "closelist",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "setitems",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "additem",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "delitem",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "finditem",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getnumitems",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "selectitem",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "getitemtext",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "getselected",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getselectedtext",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "getcustomtext",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "deleteallitems",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "setnoitemtext",
+        "arity": 1,
+        "ret": "void"
+      }
+    ],
+    "events": [
+      {
+        "name": "onselect",
+        "arity": 2,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "LayoutStatus",
+    "guid": "7fd5f210acc448dfa6a05451576cdc76",
+    "parent": "GuiObject",
+    "methods": [
+      {
+        "name": "callme",
+        "arity": 1,
+        "ret": "void"
+      }
+    ],
+    "events": []
+  },
+  {
+    "name": "TabSheet",
+    "guid": "b5baa53505b34dcbadc1e618d28f6896",
+    "parent": "GuiObject",
+    "methods": [
+      {
+        "name": "getcurpage",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "setcurpage",
+        "arity": 1,
+        "ret": "void"
+      }
+    ],
+    "events": []
+  },
+  {
+    "name": "GuiList",
+    "guid": "6129fec1dab74d51916501ca0c1b70db",
+    "parent": "GuiObject",
+    "methods": [
+      {
+        "name": "addcolumn",
+        "arity": 3,
+        "ret": "int"
+      },
+      {
+        "name": "getnumcolumns",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getcolumnwidth",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "setcolumnwidth",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "getcolumnlabel",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "setcolumnlabel",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "getcolumnnumeric",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "setcolumndynamic",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "iscolumndynamic",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "invalidatecolumns",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "getnumitems",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getitemcount",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "additem",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "insertitem",
+        "arity": 2,
+        "ret": "int"
+      },
+      {
+        "name": "getlastaddeditempos",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "setsubitem",
+        "arity": 3,
+        "ret": "void"
+      },
+      {
+        "name": "deleteallitems",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "deletebypos",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getitemlabel",
+        "arity": 2,
+        "ret": "String"
+      },
+      {
+        "name": "getsubitemtext",
+        "arity": 2,
+        "ret": "String"
+      },
+      {
+        "name": "setitemlabel",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "invalidateitem",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getfirstitemvisible",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getlastitemvisible",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "setitemicon",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "getitemicon",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "setminimumsize",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getwantautodeselect",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "setwantautodeselect",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "setautosort",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "setfontsize",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getfontsize",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getheaderheight",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getpreventmultipleselection",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "setpreventmultipleselection",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "setshowicons",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getshowicons",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "seticonwidth",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "seticonheight",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "geticonwidth",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "geticonheight",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "next",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "previous",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "pagedown",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "pageup",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "home",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "end",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "reset",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "ensureitemvisible",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "scrollabsolute",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "scrollrelative",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "scrollleft",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "scrollright",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "scrollup",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "scrolldown",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "jumptonext",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "scrolltoitem",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "selectcurrent",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "selectfirstentry",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "getitemselected",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "isitemfocused",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getitemfocused",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "setitemfocused",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getfirstitemselected",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getnextitemselected",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "selectall",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "deselectall",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "invertselection",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "setselectionstart",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "setselectionend",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "setselected",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "toggleselection",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "resort",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "getsortdirection",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getsortcolumn",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "setsortcolumn",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "setsortdirection",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "moveitem",
+        "arity": 2,
+        "ret": "void"
+      }
+    ],
+    "events": [
+      {
+        "name": "onsetvisible",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onselectall",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "ondelete",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "ondoubleclick",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onleftclick",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onsecondleftclick",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onrightclick",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "oncolumndblclick",
+        "arity": 3,
+        "ret": "int"
+      },
+      {
+        "name": "oncolumnlabelclick",
+        "arity": 3,
+        "ret": "int"
+      },
+      {
+        "name": "onitemselection",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "oniconleftclick",
+        "arity": 3,
+        "ret": "int"
+      }
+    ]
+  },
+  {
+    "name": "GuiTree",
+    "guid": "d59514f7ed3645e8980f3f4ea0522cd9",
+    "parent": "GuiObject",
+    "methods": [
+      {
+        "name": "getnumrootitems",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "enumrootitem",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "jumptonext",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "ensureitemvisible",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getcontentswidth",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getcontentsheight",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "addtreeitem",
+        "arity": 4,
+        "ret": "Object"
+      },
+      {
+        "name": "removetreeitem",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "movetreeitem",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "deleteallitems",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "expanditem",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "expanditemdeferred",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "collapseitem",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "collapseitemdeferred",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "selectitem",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "selectitemdeferred",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "delitemdeferred",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "hiliteitem",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "unhiliteitem",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getcuritem",
+        "arity": 0,
+        "ret": "Object"
+      },
+      {
+        "name": "hittest",
+        "arity": 2,
+        "ret": "Object"
+      },
+      {
+        "name": "edititemlabel",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "canceleditlabel",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "setautoedit",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getautoedit",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getbylabel",
+        "arity": 2,
+        "ret": "Object"
+      },
+      {
+        "name": "setsorted",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getsorted",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "sorttreeitems",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "getsibling",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "setautocollapse",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "setfontsize",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getfontsize",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getnumvisiblechilditems",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getnumvisibleitems",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "enumvisibleitems",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "enumvisiblechilditems",
+        "arity": 2,
+        "ret": "Object"
+      },
+      {
+        "name": "enumallitems",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "getitemrectx",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getitemrecty",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getitemrectw",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getitemrecth",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "getitemfrompoint",
+        "arity": 2,
+        "ret": "Object"
+      }
+    ],
+    "events": [
+      {
+        "name": "onwantautocontextmenu",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "onmousewheelup",
+        "arity": 2,
+        "ret": "int"
+      },
+      {
+        "name": "onmousewheeldown",
+        "arity": 2,
+        "ret": "int"
+      },
+      {
+        "name": "oncontextmenu",
+        "arity": 2,
+        "ret": "int"
+      },
+      {
+        "name": "onchar",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "onitemrecvdrop",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onlabelchange",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onitemselected",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "onitemdeselected",
+        "arity": 1,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "TreeItem",
+    "guid": "9b3b4b82667a420e8ffc794115809c02",
+    "parent": "Object",
+    "methods": [
+      {
+        "name": "getnumchildren",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "setlabel",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getlabel",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "ensurevisible",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "getnthchild",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "getchild",
+        "arity": 0,
+        "ret": "Object"
+      },
+      {
+        "name": "getchildsibling",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "getsibling",
+        "arity": 0,
+        "ret": "Object"
+      },
+      {
+        "name": "getparent",
+        "arity": 0,
+        "ret": "Object"
+      },
+      {
+        "name": "editlabel",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "hassubitems",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "setsorted",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "setchildtab",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "issorted",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "iscollapsed",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "isexpanded",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "invalidate",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "isselected",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "ishilited",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "sethilited",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "collapse",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "expand",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "gettree",
+        "arity": 0,
+        "ret": "Object"
+      }
+    ],
+    "events": [
+      {
+        "name": "ontreeadd",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "ontreeremove",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onselect",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "ondeselect",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onleftdoubleclick",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "onrightdoubleclick",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "onchar",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "onexpand",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "oncollapse",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onbeginlabeledit",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "onendlabeledit",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "oncontextmenu",
+        "arity": 2,
+        "ret": "int"
+      }
+    ]
+  },
+  {
+    "name": "MenuButton",
+    "guid": "1d8631c880d047929f98bd5d36b49136",
+    "parent": "GuiObject",
+    "methods": [
+      {
+        "name": "openmenu",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "closemenu",
+        "arity": 0,
+        "ret": "void"
+      }
+    ],
+    "events": [
+      {
+        "name": "onopenmenu",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onclosemenu",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onselectitem",
+        "arity": 1,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "CheckBox",
+    "guid": "c7ed319953194798986360b15a298caa",
+    "parent": "GuiObject",
+    "methods": [
+      {
+        "name": "setchecked",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "ischecked",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "settext",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "gettext",
+        "arity": 0,
+        "ret": "String"
+      }
+    ],
+    "events": [
+      {
+        "name": "ontoggle",
+        "arity": 1,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "Form",
+    "guid": "2d2d1376be0a4cb9bc0c57e6e4c999f5",
+    "parent": "GuiObject",
+    "methods": [
+      {
+        "name": "getcontentsheight",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "newcell",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "nextrow",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "deleteall",
+        "arity": 0,
+        "ret": "void"
+      }
+    ],
+    "events": []
+  },
+  {
+    "name": "Frame",
+    "guid": "e2bbc14d84f64173bdb3b2eb2f665550",
+    "parent": "GuiObject",
+    "methods": [
+      {
+        "name": "getposition",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "setposition",
+        "arity": 1,
+        "ret": "void"
+      }
+    ],
+    "events": [
+      {
+        "name": "onsetposition",
+        "arity": 1,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "Menu",
+    "guid": "73c00594961f401b9b1b672427ac4165",
+    "parent": "GuiObject",
+    "methods": [
+      {
+        "name": "setmenugroup",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getmenugroup",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "setmenu",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getmenu",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "spawnmenu",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "cancelmenu",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "setnormalid",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "setdownid",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "sethoverid",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "nextmenu",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "previousmenu",
+        "arity": 0,
+        "ret": "void"
+      }
+    ],
+    "events": [
+      {
+        "name": "onopenmenu",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "onclosemenu",
+        "arity": 0,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "PlEdit",
+    "guid": "345beebc0229492190be6cb6a49a79d9",
+    "parent": "Object",
+    "methods": [
+      {
+        "name": "getnumtracks",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getcurrentindex",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getnumselectedtracks",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getnextselectedtrack",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "showcurrentlyplayingtrack",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "showtrack",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "enqueuefile",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "clear",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "removetrack",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "swaptracks",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "moveup",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "movedown",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "moveto",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "playtrack",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getrating",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "setrating",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "gettitle",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "getlength",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "getmetadata",
+        "arity": 2,
+        "ret": "String"
+      },
+      {
+        "name": "getfilename",
+        "arity": 1,
+        "ret": "String"
+      }
+    ],
+    "events": [
+      {
+        "name": "onpleditmodified",
+        "arity": 0,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "PlDir",
+    "guid": "61a7abad7d7941f6b1d0e1808603a4f4",
+    "parent": "Object",
+    "methods": [
+      {
+        "name": "getnumitems",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getitemname",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "showcurrentlyplayingentry",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "refresh",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "renameitem",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "enqueueitem",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "playitem",
+        "arity": 1,
+        "ret": "void"
+      }
+    ],
+    "events": []
+  },
+  {
+    "name": "Config",
+    "guid": "593dba22d0774976b952f4713655400b",
+    "parent": "Object",
+    "methods": [
+      {
+        "name": "getitem",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "getitembyguid",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "newitem",
+        "arity": 2,
+        "ret": "Object"
+      }
+    ],
+    "events": []
+  },
+  {
+    "name": "ConfigItem",
+    "guid": "d40302823aab4d87878d12326fadfcd5",
+    "parent": "Object",
+    "methods": [
+      {
+        "name": "getattribute",
+        "arity": 1,
+        "ret": "Object"
+      },
+      {
+        "name": "newattribute",
+        "arity": 2,
+        "ret": "Object"
+      },
+      {
+        "name": "getguid",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "getname",
+        "arity": 0,
+        "ret": "String"
+      }
+    ],
+    "events": []
+  },
+  {
+    "name": "ConfigAttribute",
+    "guid": "24dec283b76e4a368ccc9e24c46b6c73",
+    "parent": "Object",
+    "methods": [
+      {
+        "name": "setdata",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getdata",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "getparentitem",
+        "arity": 0,
+        "ret": "Object"
+      },
+      {
+        "name": "getattributename",
+        "arity": 0,
+        "ret": "String"
+      }
+    ],
+    "events": [
+      {
+        "name": "ondatachanged",
+        "arity": 0,
+        "ret": "void"
+      }
+    ]
+  },
+  {
+    "name": "WinampConfig",
+    "guid": "b2ad3f2b31ed4e31bc6de9951cd555bb",
+    "parent": "Object",
+    "methods": [
+      {
+        "name": "getgroup",
+        "arity": 1,
+        "ret": "Object"
+      }
+    ],
+    "events": []
+  },
+  {
+    "name": "WinampConfigGroup",
+    "guid": "fc17844ec72b4518a068a8f930a5ba80",
+    "parent": "Object",
+    "methods": [
+      {
+        "name": "getbool",
+        "arity": 1,
+        "ret": "boolean"
+      },
+      {
+        "name": "setbool",
+        "arity": 2,
+        "ret": "void"
+      },
+      {
+        "name": "getint",
+        "arity": 1,
+        "ret": "int"
+      },
+      {
+        "name": "setint",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "getstring",
+        "arity": 1,
+        "ret": "String"
+      },
+      {
+        "name": "setstring",
+        "arity": 1,
+        "ret": "void"
+      }
+    ],
+    "events": []
+  },
+  {
+    "name": "Application",
+    "guid": "b8e867b027154da7a5ba53dba1fcfeac",
+    "parent": "Object",
+    "methods": [
+      {
+        "name": "getapplicationname",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "getversionstring",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "getversionnumberstring",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "getbuildnumber",
+        "arity": 0,
+        "ret": "int"
+      },
+      {
+        "name": "getguid",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "getcommandline",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "shutdown",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "cancelshutdown",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "isshuttingdown",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "getapplicationpath",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "getsettingspath",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "getworkingpath",
+        "arity": 0,
+        "ret": "String"
+      },
+      {
+        "name": "setworkingpath",
+        "arity": 1,
+        "ret": "void"
+      }
+    ],
+    "events": []
+  },
+  {
+    "name": "File",
+    "guid": "836f8b2ee0d14db4937f0d0a04c8dcd1",
+    "parent": "Object",
+    "methods": [
+      {
+        "name": "load",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "exists",
+        "arity": 0,
+        "ret": "boolean"
+      },
+      {
+        "name": "getsize",
+        "arity": 0,
+        "ret": "int"
+      }
+    ],
+    "events": []
+  },
+  {
+    "name": "XmlDoc",
+    "guid": "417ffb69987f4be88d87d9965eeec868",
+    "parent": "File",
+    "methods": [
+      {
+        "name": "parser_addcallback",
+        "arity": 1,
+        "ret": "void"
+      },
+      {
+        "name": "parser_start",
+        "arity": 0,
+        "ret": "void"
+      },
+      {
+        "name": "parser_destroy",
+        "arity": 0,
+        "ret": "String"
+      }
+    ],
+    "events": [
+      {
+        "name": "parser_oncallback",
+        "arity": 4,
+        "ret": "String"
+      },
+      {
+        "name": "parser_onclosecallback",
+        "arity": 2,
+        "ret": "String"
+      },
+      {
+        "name": "parser_onerror",
+        "arity": 5,
+        "ret": "String"
+      }
+    ]
+  }
+]

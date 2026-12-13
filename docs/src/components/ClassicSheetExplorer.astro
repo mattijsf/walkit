@@ -1,0 +1,351 @@
+---
+import skinDocs from "../../../spec/skin-docs.json";
+
+const sheets = skinDocs.classic_sheets.map((s) => {
+  const [dw, dh] = s.dimensions.split("×").map((n) => parseInt(n, 10) || 100);
+  const stem = s.file.replace(/\.bmp$/i, "").toLowerCase();
+  return {
+    file: s.file,
+    img: `/walkit/skinning/classic-sheets/${stem}.png`,
+    title: s.title,
+    w: dw,
+    h: dh,
+    dimensions: s.dimensions,
+    window: s.window,
+    required: !!s.required,
+    summary: s.summary,
+    tips: s.tips || [],
+    zones: s.zones,
+  };
+});
+---
+<div class="cs-root not-content" data-classic-sheets>
+  <div class="cs-bar">
+    <label class="cs-label">
+      Sheet:
+      <select class="cs-select" data-cs-select>
+        {sheets.map((s) => (
+          <option value={s.file} selected={s.file === "cbuttons.bmp"}>
+            {s.file} ({s.dimensions}): {s.title}
+          </option>
+        ))}
+      </select>
+    </label>
+    <div class="cs-bar-right">
+      <label class="cs-chk">
+        <input type="checkbox" data-cs-show-art checked />
+        Artwork
+      </label>
+      <label class="cs-chk">
+        <input type="checkbox" data-cs-only-sel />
+        Only selected zone
+      </label>
+      <span class="cs-dim" data-cs-dim>136×36 px</span>
+      <a
+        class="cs-studio-btn"
+        data-cs-studio
+        href="/walkit/studio/?template=walkit-classic&mode=paint&file=cbuttons.bmp"
+        target="_blank"
+        rel="noopener"
+      >
+        Paint in walkit-studio ↗
+      </a>
+    </div>
+  </div>
+
+  <div class="cs-body">
+    <div class="cs-stage">
+      <svg class="cs-svg" data-cs-svg viewBox="0 0 136 36"></svg>
+    </div>
+    <div class="cs-info">
+      <div class="cs-head-row">
+        <h4 class="cs-name" data-cs-name>play</h4>
+        <span class="cs-where" data-cs-where></span>
+      </div>
+      <div class="cs-coords" data-cs-coords>x: 23, y: 0, w: 23, h: 18</div>
+      <p class="cs-note" data-cs-note></p>
+      <p class="cs-tip" data-cs-tip></p>
+      <div class="cs-list" data-cs-list></div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .cs-root {
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 10px;
+    background: var(--sl-color-bg-nav);
+    overflow: hidden;
+    margin: 1.25rem 0;
+  }
+  .cs-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 0.9rem;
+    border-bottom: 1px solid var(--sl-color-hairline);
+    background: var(--sl-color-bg);
+  }
+  .cs-bar-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+  }
+  .cs-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .cs-select {
+    background: var(--sl-color-bg-nav);
+    color: var(--sl-color-text);
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 6px;
+    padding: 0.3rem 0.55rem;
+    font-size: 0.83rem;
+    max-width: 100%;
+  }
+  .cs-chk {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.78rem;
+    color: var(--sl-color-gray-2);
+    cursor: pointer;
+  }
+  .cs-dim {
+    font-family: ui-monospace, monospace;
+    font-size: 0.76rem;
+    color: #2dd4bf;
+  }
+  :global([data-theme="light"]) .cs-dim { color: #0f766e; }
+  .cs-studio-btn {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.28rem 0.65rem;
+    border-radius: 6px;
+    background: #0d9488;
+    color: #ffffff;
+    text-decoration: none;
+  }
+  .cs-studio-btn:hover { background: #0f766e; color: #ffffff; }
+  .cs-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+    gap: 1rem;
+    padding: 1rem;
+  }
+  @media (max-width: 820px) {
+    .cs-body { grid-template-columns: 1fr; }
+  }
+  .cs-stage {
+    background:
+      repeating-conic-gradient(#131924 0% 25%, #0c1018 0% 50%) 50% / 14px 14px;
+    border: 1px solid #1f2937;
+    border-radius: 8px;
+    padding: 0.85rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 240px;
+    overflow: auto;
+  }
+  .cs-svg {
+    width: 100%;
+    max-height: 380px;
+    display: block;
+  }
+  .cs-svg :global(image) {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  .cs-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    background: var(--sl-color-bg);
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 8px;
+    padding: 0.85rem;
+  }
+  .cs-head-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+  .cs-name {
+    margin: 0 !important;
+    font-family: ui-monospace, monospace;
+    font-size: 0.95rem !important;
+    color: #fbbf24;
+  }
+  :global([data-theme="light"]) .cs-name { color: #b45309; }
+  .cs-where {
+    font-size: 0.74rem;
+    color: #2dd4bf;
+    font-family: ui-monospace, monospace;
+  }
+  :global([data-theme="light"]) .cs-where { color: #0f766e; }
+  .cs-coords {
+    font-family: ui-monospace, monospace;
+    font-size: 0.8rem;
+    color: #93c5fd;
+  }
+  :global([data-theme="light"]) .cs-coords { color: #0550ae; }
+  .cs-note {
+    margin: 0 !important;
+    font-size: 0.84rem;
+    line-height: 1.5;
+    color: var(--sl-color-gray-2);
+  }
+  .cs-tip {
+    margin: 0 !important;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: var(--sl-color-gray-3);
+  }
+  .cs-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: 0.35rem;
+    max-height: 165px;
+    overflow-y: auto;
+  }
+  .cs-chip {
+    border: 1px solid var(--sl-color-hairline);
+    background: var(--sl-color-bg-nav);
+    color: var(--sl-color-gray-2);
+    font-family: ui-monospace, monospace;
+    font-size: 0.72rem;
+    padding: 0.15rem 0.45rem;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .cs-chip.is-active {
+    border-color: #fbbf24;
+    color: #fbbf24;
+    background: rgba(251, 191, 36, 0.12);
+  }
+  :global([data-theme="light"]) .cs-chip.is-active {
+    border-color: #b45309;
+    color: #b45309;
+  }
+</style>
+
+<script define:vars={{ sheets }}>
+  (() => {
+    const byFile = new Map(sheets.map((s) => [s.file, s]));
+
+    document.querySelectorAll("[data-classic-sheets]").forEach((root) => {
+      if (root.dataset.ready) return;
+      root.dataset.ready = "1";
+
+      const select = root.querySelector("[data-cs-select]");
+      const showArtChk = root.querySelector("[data-cs-show-art]");
+      const onlySelChk = root.querySelector("[data-cs-only-sel]");
+      const dimEl = root.querySelector("[data-cs-dim]");
+      const studioLink = root.querySelector("[data-cs-studio]");
+      const svg = root.querySelector("[data-cs-svg]");
+      const nameEl = root.querySelector("[data-cs-name]");
+      const whereEl = root.querySelector("[data-cs-where]");
+      const coordsEl = root.querySelector("[data-cs-coords]");
+      const noteEl = root.querySelector("[data-cs-note]");
+      const tipEl = root.querySelector("[data-cs-tip]");
+      const listEl = root.querySelector("[data-cs-list]");
+
+      let curFile = select.value || "cbuttons.bmp";
+      let curIdx = 0;
+
+      function render() {
+        const sheet = byFile.get(curFile) || sheets[0];
+        const zones = sheet.zones || [];
+        if (curIdx >= zones.length) curIdx = 0;
+        const active = zones[curIdx];
+        const showArt = showArtChk ? showArtChk.checked : true;
+        const onlySel = onlySelChk ? onlySelChk.checked : false;
+
+        dimEl.textContent = `${sheet.dimensions} px · ${sheet.window} · ${zones.length} zones`;
+        if (studioLink) {
+          studioLink.href = `/walkit/studio/?template=walkit-classic&mode=paint&file=${encodeURIComponent(sheet.file)}`;
+          studioLink.textContent = `Paint ${sheet.file} in walkit-studio ↗`;
+        }
+
+        const pad = Math.max(2, Math.round(Math.min(sheet.w, sheet.h) * 0.025));
+        svg.setAttribute("viewBox", `${-pad} ${-pad} ${sheet.w + pad * 2} ${sheet.h + pad * 2}`);
+        const strokeBase = Math.max(0.45, Math.max(sheet.w, sheet.h) / 240);
+        const fontSize = Math.max(2.6, Math.min(6.5, sheet.w / 32));
+
+        let html = `<rect x="0" y="0" width="${sheet.w}" height="${sheet.h}" fill="#141a24" stroke="#334155" stroke-width="${strokeBase}" />`;
+        if (showArt) {
+          html += `<image href="${sheet.img}" x="0" y="0" width="${sheet.w}" height="${sheet.h}" preserveAspectRatio="none" />`;
+        }
+        zones.forEach((r, idx) => {
+          const isSel = idx === curIdx;
+          if (onlySel && !isSel) return;
+          const fill = isSel
+            ? "rgba(251,191,36,0.28)"
+            : showArt
+              ? "rgba(45,212,191,0.08)"
+              : "rgba(45,212,191,0.14)";
+          const stroke = isSel ? "#fbbf24" : "#2dd4bf";
+          const sw = isSel ? strokeBase * 2.1 : strokeBase * 0.9;
+          html += `<g data-idx="${idx}" style="cursor:pointer">`;
+          html += `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
+          if (r.w >= fontSize * 3.4 && r.h >= fontSize * 1.45) {
+            html += `<text x="${r.x + 1.2}" y="${r.y + fontSize + 0.8}" fill="${isSel ? "#fef08a" : "#99f6e4"}" stroke="rgba(9,13,20,0.85)" stroke-width="${strokeBase * 0.9}" paint-order="stroke" font-size="${fontSize}" font-family="ui-monospace, monospace">${r.id}</text>`;
+          }
+          html += `</g>`;
+        });
+        svg.innerHTML = html;
+
+        svg.querySelectorAll("g[data-idx]").forEach((g) => {
+          g.addEventListener("click", () => {
+            curIdx = Number(g.dataset.idx);
+            render();
+          });
+        });
+
+        if (active) {
+          nameEl.textContent = `${active.id}: ${active.title}`;
+          whereEl.textContent = active.where || "";
+          coordsEl.textContent = `x: ${active.x}, y: ${active.y}, w: ${active.w}, h: ${active.h}`;
+          noteEl.textContent = active.summary;
+        }
+        tipEl.textContent = sheet.tips && sheet.tips.length ? `Note: ${sheet.tips[0]}` : sheet.summary;
+
+        listEl.innerHTML = "";
+        zones.forEach((r, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "cs-chip" + (idx === curIdx ? " is-active" : "");
+          btn.textContent = r.id;
+          btn.addEventListener("click", () => {
+            curIdx = idx;
+            render();
+          });
+          listEl.appendChild(btn);
+        });
+      }
+
+      select.addEventListener("change", () => {
+        curFile = select.value;
+        curIdx = 0;
+        render();
+      });
+      if (showArtChk) showArtChk.addEventListener("change", render);
+      if (onlySelChk) onlySelChk.addEventListener("change", render);
+
+      render();
+    });
+  })();
+</script>

@@ -41,6 +41,10 @@ fn virtual_key_code(key: &str) -> i32 {
         "arrowdown" | "down" => 40,
         "insert" => 45,
         "delete" | "del" => 46,
+        "shift" => 16,
+        "control" | "ctrl" => 17,
+        "alt" | "menu" => 18,
+        "meta" | "super" => 91,
         _ => {
             let mut chars = base.chars();
             match (chars.next(), chars.next()) {
@@ -246,6 +250,10 @@ impl SkinRuntime {
         if key.is_empty() {
             return false;
         }
+        let code = virtual_key_code(key);
+        if code != 0 {
+            self.held_keys.insert(code);
+        }
         let mut ran = 0;
         let key_val = Value::string(key.to_string());
         for s in 0..self.systems.len() {
@@ -258,7 +266,6 @@ impl SkinRuntime {
             }
         }
         if let Some(target) = self.focused.or_else(|| self.main_layout()) {
-            let code = virtual_key_code(key);
             ran += self.dispatch(Handle::Gui(target), "onkeydown", &[Value::Int(code)]);
         }
         ran > 0
@@ -269,10 +276,13 @@ impl SkinRuntime {
         if key.is_empty() {
             return false;
         }
+        let code = virtual_key_code(key);
+        if code != 0 {
+            self.held_keys.remove(&code);
+        }
         let Some(target) = self.focused.or_else(|| self.main_layout()) else {
             return false;
         };
-        let code = virtual_key_code(key);
         self.dispatch(Handle::Gui(target), "onkeyup", &[Value::Int(code)]) > 0
     }
 

@@ -1,0 +1,115 @@
+---
+import skinDocs from "../../../spec/skin-docs.json";
+
+const groups = new Map<string, typeof skinDocs.classic_cursors>();
+for (const c of skinDocs.classic_cursors) {
+  const g = c.window || "Other";
+  if (!groups.has(g)) groups.set(g, []);
+  groups.get(g)!.push(c);
+}
+const groupEntries = Array.from(groups.entries());
+---
+
+<div class="ccur-root not-content">
+  <div class="ccur-head">
+    <span>All {skinDocs.classic_cursors.length} Classic cursor slots (generated from <code>spec/skin-docs.json</code>)</span>
+    <a
+      class="ccur-studio-btn"
+      href="/walkit/studio/?template=walkit-classic&mode=paint&file=titlebar.cur"
+      target="_blank"
+      rel="noopener"
+    >
+      Preview &amp; assign cursors in walkit-studio ↗
+    </a>
+  </div>
+
+  {groupEntries.map(([win, items]) => (
+    <div class="ccur-group">
+      <h4>{win}</h4>
+      <div class="ccur-table-wrap">
+        <table class="ccur-table">
+          <thead>
+            <tr>
+              <th>Filename</th>
+              <th>Default Role</th>
+              <th>Where It Appears</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((c) => (
+              <tr>
+                <td><code>{c.file}</code></td>
+                <td><span class="ccur-kind">{c.kind}</span></td>
+                <td>{c.summary}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  ))}
+</div>
+
+<style>
+  .ccur-root {
+    margin: 1rem 0 1.5rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.55rem;
+    background: var(--sl-color-bg-nav);
+    padding: 0.9rem 1rem;
+    font-size: 0.84rem;
+  }
+  .ccur-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+  }
+  .ccur-studio-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.3rem 0.7rem;
+    border-radius: 0.35rem;
+    background: #0d9488;
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .ccur-studio-btn:hover { background: #0f766e; color: #ffffff; }
+  .ccur-group h4 {
+    margin: 0.95rem 0 0.4rem !important;
+    font-size: 0.92rem;
+    color: #2dd4bf;
+  }
+  :global([data-theme="light"]) .ccur-group h4 { color: #0f766e; }
+  .ccur-table-wrap { overflow-x: auto; }
+  .ccur-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.81rem;
+  }
+  .ccur-table th, .ccur-table td {
+    text-align: left;
+    padding: 0.35rem 0.55rem;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+    vertical-align: top;
+  }
+  .ccur-table th {
+    font-size: 0.71rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--sl-color-gray-3);
+    background: var(--sl-color-bg);
+  }
+  .ccur-kind {
+    font-family: var(--sl-font-mono);
+    font-size: 0.74rem;
+    color: #fbbf24;
+    white-space: nowrap;
+  }
+  :global([data-theme="light"]) .ccur-kind { color: #b45309; }
+</style>

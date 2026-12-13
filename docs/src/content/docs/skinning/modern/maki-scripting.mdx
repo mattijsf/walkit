@@ -1,0 +1,373 @@
+---
+title: MAKI Scripting
+description: Learn Winamp's MAKI scripting language from scratch with live-compiled interactive examples and .wal export.
+---
+
+import SkinPlayground from "../../../../components/SkinPlayground.astro";
+
+XML gets you buttons, sliders, and layouts. **MAKI** (Make A Killer Interface) lets your skin react to events, animate panels, talk to the playlist and equalizer, and remember user preferences.
+
+## How MAKI works
+
+MAKI looks like C or JavaScript, but Winamp doesn't run `.m` source files directly. On the desktop, the Wasabi SDK compiler (`mc.exe`) turns `main.m` into bytecode (`main.maki`).
+
+Each example below runs live in the page using compiled MAKI bytecode. Click **Edit in walkit-studio ↗** on any example to open both `skin.xml` and `scripts/main.m` inside `walkit-studio` (with typed MAKI autocomplete and `findObject("...")` XML cross-references). `walkit-studio` compiles `.m` to `.maki` automatically on **Build** and **Export .wal**.
+
+## The anatomy of a script
+
+Attach a script inside any `<group>` or `<layout>` in `skin.xml`:
+
+```xml
+<script id="my.script" file="scripts/main.maki" />
+```
+
+Inside `scripts/main.m`, almost every script follows the same three-part rhythm:
+
+1. **Declare globals** at the top so event handlers can see your widgets.
+2. **Grab references** inside `System.onScriptLoaded()` using `getScriptGroup().findObject("id")`.
+3. **React to events** like `myButton.onLeftClick()` or `System.onPlay()`.
+
+```c
+#include <lib/std.mi>
+
+Global Button myBtn;
+Global Text statusText;
+
+System.onScriptLoaded() {
+  Group g = getScriptGroup();
+  myBtn = g.findObject("btn.toggle");
+  statusText = g.findObject("status.txt");
+}
+
+myBtn.onLeftClick() {
+  statusText.setText("Clicked!");
+}
+```
+
+## Step 1 (Small): Toggle a panel and update text
+
+Start small: clicking the button flips a flag, shows or hides a `<group>`, and updates a `<text>` widget. Click the button in the live preview, switch tabs to compare `skin.xml` and `scripts/main.m`, then click **Edit in walkit-studio ↗** to try changing the message or adding a second button.
+
+<SkinPlayground
+  title="MAKI Example 1: Click to Toggle"
+  filename="maki-toggle.wal"
+  height={180}
+  xml={`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<WinampAbstractionLayer version="1.35">
+  <skininfo>
+    <version>1.0</version>
+    <name>MAKI Toggle</name>
+    <author>You</author>
+  </skininfo>
+
+  <elements>
+    <color id="bg" value="24,27,32" />
+    <color id="panel" value="14,17,21" />
+    <color id="accent" value="45,212,191" />
+    <color id="ink" value="224,230,236" />
+
+    <bitmap id="btn.n" file="images/btn-normal.png" />
+    <bitmap id="btn.h" file="images/btn-hover.png" />
+    <bitmap id="btn.d" file="images/btn-down.png" />
+  </elements>
+
+  <container id="main" name="Main Window" default_visible="1">
+    <layout id="normal" w="280" h="120">
+      <rect id="bg" x="0" y="0" w="0" h="0" relatw="1" relath="1" filled="1" color="bg" />
+
+      <button
+        id="btn.toggle" x="12" y="12" w="24" h="20"
+        image="btn.n" hoverimage="btn.h" downimage="btn.d"
+        tooltip="Toggle info box"
+      />
+      <text
+        id="label" x="44" y="14" w="220" h="16"
+        default="Click the button on the left"
+        font="Arial" fontsize="12" color="ink"
+      />
+
+      <group id="info.box" x="12" y="44" w="256" h="64" visible="0">
+        <rect id="box.bg" x="0" y="0" w="0" h="0" relatw="1" relath="1" filled="1" color="panel" />
+        <rect id="box.bd" x="0" y="0" w="0" h="0" relatw="1" relath="1" filled="0" color="accent" />
+        <text id="box.txt" x="12" y="22" w="232" h="20" default="Hello from MAKI!" font="Arial" fontsize="13" bold="1" color="accent" />
+      </group>
+
+      <script id="main.script" file="scripts/main.maki" />
+    </layout>
+  </container>
+</WinampAbstractionLayer>`}
+  maki={`#include <lib/std.mi>
+
+Global Button toggleBtn;
+Global Group infoBox;
+Global Text label;
+Global int isOpen;
+
+System.onScriptLoaded() {
+  Group g = getScriptGroup();
+  toggleBtn = g.findObject("btn.toggle");
+  infoBox = g.findObject("info.box");
+  label = g.findObject("label");
+  isOpen = 0;
+}
+
+toggleBtn.onLeftClick() {
+  if (isOpen == 0) {
+    infoBox.show();
+    label.setText("Panel is OPEN");
+    isOpen = 1;
+  } else {
+    infoBox.hide();
+    label.setText("Panel is CLOSED");
+    isOpen = 0;
+  }
+}`}
+/>
+
+## Step 2 (Medium): Smooth animations with `gotoTarget()`
+
+Every `GuiObject` (groups, layers, buttons, text) has built-in tweening. You set where you want it to go (`setTargetX`, `setTargetY`, `setTargetW`, `setTargetH`, `setTargetA`), pick a duration in seconds with `setTargetSpeed()`, and call `gotoTarget()`.
+
+Winamp interpolates the position and alpha smoothly for you, with no manual timer loop needed.
+
+<SkinPlayground
+  title="MAKI Example 2: Animated Drawer"
+  filename="maki-drawer.wal"
+  height={200}
+  xml={`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<WinampAbstractionLayer version="1.35">
+  <skininfo>
+    <version>1.0</version>
+    <name>MAKI Drawer</name>
+    <author>You</author>
+  </skininfo>
+
+  <elements>
+    <color id="bg" value="24,27,32" />
+    <color id="drawer" value="15,18,23" />
+    <color id="accent" value="45,212,191" />
+    <color id="ink" value="224,230,236" />
+
+    <bitmap id="btn.n" file="images/btn-normal.png" />
+    <bitmap id="btn.h" file="images/btn-hover.png" />
+    <bitmap id="btn.d" file="images/btn-down.png" />
+  </elements>
+
+  <container id="main" name="Main Window" default_visible="1">
+    <layout id="normal" w="280" h="140">
+      <rect id="bg" x="0" y="0" w="0" h="0" relatw="1" relath="1" filled="1" color="bg" />
+
+      <group id="drawer" x="12" y="42" w="256" h="84" alpha="0">
+        <rect id="d.bg" x="0" y="0" w="0" h="0" relatw="1" relath="1" filled="1" color="drawer" />
+        <rect id="d.bd" x="0" y="0" w="0" h="0" relatw="1" relath="1" filled="0" color="accent" />
+        <text id="d.txt" x="12" y="14" w="232" h="18" default="Smoothly animated via gotoTarget()" font="Arial" fontsize="12" color="accent" />
+        <text id="d.sub" x="12" y="38" w="232" h="18" display="songname" ticker="1" font="Arial" fontsize="11" color="ink" />
+      </group>
+
+      <!-- Header sits above the drawer -->
+      <rect id="hdr.bg" x="0" y="0" w="280" h="38" filled="1" color="bg" />
+      <button id="btn.slide" x="12" y="9" w="24" h="20" image="btn.n" hoverimage="btn.h" downimage="btn.d" tooltip="Slide drawer" />
+      <text id="hdr.txt" x="44" y="11" w="220" h="18" default="Click to slide drawer" font="Arial" fontsize="12" bold="1" color="ink" />
+
+      <script id="drawer.script" file="scripts/main.maki" />
+    </layout>
+  </container>
+</WinampAbstractionLayer>`}
+  maki={`#include <lib/std.mi>
+
+Global Button slideBtn;
+Global Group drawer;
+Global Text hdrText;
+Global int open;
+
+System.onScriptLoaded() {
+  Group g = getScriptGroup();
+  slideBtn = g.findObject("btn.slide");
+  drawer = g.findObject("drawer");
+  hdrText = g.findObject("hdr.txt");
+  open = 0;
+  drawer.setTargetY(10);
+  drawer.setTargetA(0);
+  drawer.setTargetSpeed(0.01);
+  drawer.gotoTarget();
+}
+
+slideBtn.onLeftClick() {
+  drawer.cancelTarget();
+  drawer.setTargetSpeed(0.35);
+  if (open == 0) {
+    drawer.setTargetY(44);
+    drawer.setTargetA(255);
+    hdrText.setText("Drawer open (click to close)");
+    open = 1;
+  } else {
+    drawer.setTargetY(10);
+    drawer.setTargetA(0);
+    hdrText.setText("Click to slide drawer");
+    open = 0;
+  }
+  drawer.gotoTarget();
+}`}
+/>
+
+## Step 3 (Big): Player events, Timers & EQ control
+
+Now combine player lifecycle events (`System.onPlay()`, `System.onPause()`, `System.onStop()`), a `Timer` that ticks every second, an `AnimatedLayer`, and custom `Function`s that set all 10 equalizer bands at once.
+
+<SkinPlayground
+  title="MAKI Example 3: Player Events, Timer & EQ"
+  filename="maki-full.wal"
+  height={220}
+  showPlayerBar={true}
+  xml={`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<WinampAbstractionLayer version="1.35">
+  <skininfo>
+    <version>1.0</version>
+    <name>MAKI Full Demo</name>
+    <author>You</author>
+  </skininfo>
+
+  <elements>
+    <color id="bg" value="24,27,32" />
+    <color id="well" value="12,14,17" />
+    <color id="accent" value="45,212,191" />
+    <color id="ink" value="224,230,236" />
+    <color id="muted" value="120,130,142" />
+
+    <bitmap id="play.n" file="images/play.png" />
+    <bitmap id="play.h" file="images/play-hover.png" />
+    <bitmap id="play.d" file="images/play-down.png" />
+    <bitmap id="pause.n" file="images/pause.png" />
+    <bitmap id="pause.h" file="images/pause-hover.png" />
+    <bitmap id="pause.d" file="images/pause-down.png" />
+    <bitmap id="stop.n" file="images/stop.png" />
+    <bitmap id="stop.h" file="images/stop-hover.png" />
+    <bitmap id="stop.d" file="images/stop-down.png" />
+
+    <bitmap id="btn.n" file="images/btn-normal.png" />
+    <bitmap id="btn.h" file="images/btn-hover.png" />
+    <bitmap id="btn.d" file="images/btn-down.png" />
+
+    <bitmap id="pulse.bmp" file="images/pulse.png" />
+  </elements>
+
+  <container id="main" name="Main Window" default_visible="1">
+    <layout id="normal" w="320" h="156">
+      <rect id="bg" x="0" y="0" w="0" h="0" relatw="1" relath="1" filled="1" color="bg" />
+
+      <rect id="well" x="10" y="10" w="300" h="48" filled="1" color="well" />
+      <animatedlayer id="pulse" x="18" y="26" w="16" h="16" image="pulse.bmp" speed="180" autoreplay="1" />
+      <text id="state.txt" x="42" y="16" w="180" h="16" default="READY" font="Arial" fontsize="11" bold="1" color="accent" />
+      <text id="ticks.txt" x="226" y="16" w="76" h="16" align="right" default="0s" font="Arial" fontsize="11" color="muted" />
+      <text id="song" x="42" y="34" w="258" h="16" display="songname" ticker="1" font="Arial" fontsize="12" color="ink" />
+
+      <!-- Transport -->
+      <button id="play"  x="10" y="70" w="24" h="20" image="play.n"  hoverimage="play.h"  downimage="play.d"  action="PLAY" />
+      <button id="pause" x="38" y="70" w="24" h="20" image="pause.n" hoverimage="pause.h" downimage="pause.d" action="PAUSE" />
+      <button id="stop"  x="66" y="70" w="24" h="20" image="stop.n"  hoverimage="stop.h"  downimage="stop.d"  action="STOP" />
+
+      <!-- MAKI EQ preset buttons -->
+      <text id="eq.lbl" x="10" y="102" w="300" h="16" default="EQ Preset: Flat" font="Arial" fontsize="11" color="muted" />
+      <button id="eq.flat" x="10" y="122" w="24" h="20" image="btn.n" hoverimage="btn.h" downimage="btn.d" tooltip="Flat EQ" />
+      <text id="lbl.f" x="38" y="124" w="40" h="16" default="Flat" font="Arial" fontsize="11" color="ink" />
+      <button id="eq.bass" x="90" y="122" w="24" h="20" image="btn.n" hoverimage="btn.h" downimage="btn.d" tooltip="Bass Boost" />
+      <text id="lbl.b" x="118" y="124" w="60" h="16" default="Bass+" font="Arial" fontsize="11" color="ink" />
+
+      <script id="full.script" file="scripts/main.maki" />
+    </layout>
+  </container>
+</WinampAbstractionLayer>`}
+  maki={`#include <lib/std.mi>
+
+Function setFlat();
+Function setBassBoost();
+
+Global Text stateTxt, ticksTxt, eqLbl;
+Global AnimatedLayer pulse;
+Global Button btnFlat, btnBass;
+Global Timer clock;
+Global int seconds;
+
+System.onScriptLoaded() {
+  Group g = getScriptGroup();
+  stateTxt = g.findObject("state.txt");
+  ticksTxt = g.findObject("ticks.txt");
+  eqLbl = g.findObject("eq.lbl");
+  pulse = g.findObject("pulse");
+  btnFlat = g.findObject("eq.flat");
+  btnBass = g.findObject("eq.bass");
+
+  seconds = 0;
+  clock = new Timer;
+  clock.setDelay(1000);
+  clock.start();
+
+  if (getStatus() == 1) {
+    stateTxt.setText("PLAYING");
+    pulse.play();
+  }
+}
+
+clock.onTimer() {
+  if (getStatus() == 1) {
+    seconds = seconds + 1;
+    ticksTxt.setText(integerToString(seconds) + "s");
+  }
+}
+
+System.onPlay() {
+  stateTxt.setText("PLAYING");
+  pulse.play();
+}
+
+System.onPause() {
+  stateTxt.setText("PAUSED");
+  pulse.pause();
+}
+
+System.onStop() {
+  stateTxt.setText("STOPPED");
+  seconds = 0;
+  ticksTxt.setText("0s");
+  pulse.stop();
+}
+
+setFlat() {
+  int i = 0;
+  while (i < 10) {
+    setEqBand(i, 0);
+    i++;
+  }
+  eqLbl.setText("EQ Preset: Flat");
+}
+
+setBassBoost() {
+  setEqBand(0, 90);
+  setEqBand(1, 70);
+  setEqBand(2, 40);
+  int i = 3;
+  while (i < 10) {
+    setEqBand(i, 0);
+    i++;
+  }
+  eqLbl.setText("EQ Preset: Bass Boost");
+}
+
+btnFlat.onLeftClick() {
+  setFlat();
+}
+
+btnBass.onLeftClick() {
+  setBassBoost();
+}`}
+/>
+
+## Inspecting and debugging MAKI in `walkit-studio`
+
+Most published `.wal` skins ship only compiled `.maki` bytecode, without the `.m` source. When you want to understand how a skin like `Winamp Modern.wal` wires up its drawer or EQ presets:
+
+1. Drop the `.wal` onto <a href="/walkit/studio/" target="_blank" rel="noopener">walkit-studio ↗</a>.
+2. Open **Debug → MAKI Debugger** to see every loaded script, which `<group>` or `<layout>` owns it, every registered event binding (with **Inspect >** links straight to the bound widget), live global variable values, and full bytecode disassembly.
+3. Or click **Pick** in **Inspect** mode (or middle-click any widget on the live preview). The **Connected MAKI Scripts** card lists every script attached to or listening on that widget.
+
+For the full list of all 54 MAKI classes and 867 methods/events, see the schema-generated [MAKI Schema & API Reference](/walkit/skinning/modern/maki-reference/).
