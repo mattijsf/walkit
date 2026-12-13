@@ -526,12 +526,12 @@ impl SkinRuntime {
             }
             "isvideo"
             | "isvideofullscreen"
-            | "iskeydown"
             | "isminimized"
             | "getcurrenttrackrating"
             | "isloadingskin"
             | "getplaylistcount"
             | "getfilesize" => int(0),
+            "iskeydown" => int(i32::from(self.held_keys.contains(&arg(args, 0).as_int()))),
             "getwac" => Value::Null,
             "hasvideosupport" => int(1),
             "getdownloadpath" => Value::str(""),

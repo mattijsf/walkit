@@ -1,0 +1,459 @@
+---
+import skinDocs from "../../../spec/skin-docs.json";
+
+const sheets = skinDocs.classic_sheets.map((s) => {
+  const [dw, dh] = s.dimensions.split("×").map((n) => parseInt(n, 10) || 100);
+  const stem = s.file.replace(/\.bmp$/i, "").toLowerCase();
+  return {
+    file: s.file,
+    stem,
+    img: `/walkit/skinning/classic-sheets/${stem}.png`,
+    title: s.title,
+    w: dw,
+    h: dh,
+    dimensions: s.dimensions,
+    window: s.window,
+    required: !!s.required,
+    summary: s.summary,
+    tips: s.tips || [],
+    zones: s.zones,
+  };
+});
+
+const windows = Array.from(new Set(sheets.map((s) => s.window)));
+const totalZones = sheets.reduce((n, s) => n + s.zones.length, 0);
+---
+
+<div class="cz-root not-content" data-classic-zones-ref>
+  <div class="cz-toolbar">
+    <input
+      type="search"
+      class="cz-search"
+      data-cz-search
+      placeholder={`Search ${sheets.length} sheets & ${totalZones} pixel zones (e.g. playpaus, eject, gen.grip, posbar)…`}
+      aria-label="Search Classic sprite sheets and zones"
+    />
+    <span class="cz-count" data-cz-count>{sheets.length} sheets · {totalZones} zones</span>
+  </div>
+
+  <div class="cz-filters" role="tablist" aria-label="Filter by window">
+    <button type="button" class="cz-filter-btn is-active" data-cz-win="all">
+      All Windows ({sheets.length})
+    </button>
+    {windows.map((win) => (
+      <button type="button" class="cz-filter-btn" data-cz-win={win}>
+        {win} ({sheets.filter((s) => s.window === win).length})
+      </button>
+    ))}
+  </div>
+
+  <div class="cz-list">
+    {sheets.map((s) => {
+      const pad = Math.max(2, Math.round(Math.min(s.w, s.h) * 0.025));
+      const strokeBase = Math.max(0.45, Math.max(s.w, s.h) / 240);
+      const searchBlob = [
+        s.file,
+        s.title,
+        s.window,
+        s.summary,
+        ...s.tips,
+        ...s.zones.map((z) => `${z.id} ${z.title} ${z.where} ${z.summary}`),
+      ]
+        .join(" ")
+        .toLowerCase();
+
+      return (
+        <article
+          class="cz-sheet"
+          id={`sheet-${s.stem}`}
+          data-cz-sheet
+          data-cz-win={s.window}
+          data-cz-q={searchBlob}
+        >
+          <header class="cz-sheet-head">
+            <div class="cz-sheet-title">
+              <a class="cz-anchor" href={`#sheet-${s.stem}`}>
+                <code>{s.file}</code>
+              </a>
+              <strong>{s.title}</strong>
+              <span class="cz-dim">{s.dimensions} px</span>
+              <span class="cz-pill">{s.window}</span>
+              <span class={`cz-pill ${s.required ? "is-req" : ""}`}>
+                {s.required ? "Required" : "Optional"}
+              </span>
+            </div>
+            <a
+              class="cz-studio-btn"
+              href={`/walkit/studio/?template=walkit-classic&mode=paint&file=${encodeURIComponent(s.file)}`}
+              target="_blank"
+              rel="noopener"
+            >
+              Paint {s.file} in walkit-studio ↗
+            </a>
+          </header>
+
+          <p class="cz-summary">{s.summary}</p>
+          {s.tips.length > 0 && (
+            <ul class="cz-tips">
+              {s.tips.map((t) => (
+                <li>{t}</li>
+              ))}
+            </ul>
+          )}
+
+          <div class="cz-visual" data-cz-visual>
+            <svg
+              class="cz-svg"
+              viewBox={`${-pad} ${-pad} ${s.w + pad * 2} ${s.h + pad * 2}`}
+              aria-label={`Visual zone map for ${s.file}`}
+            >
+              <rect
+                x="0"
+                y="0"
+                width={s.w}
+                height={s.h}
+                fill="#141a24"
+                stroke="#334155"
+                stroke-width={strokeBase}
+              />
+              <image
+                href={s.img}
+                x="0"
+                y="0"
+                width={s.w}
+                height={s.h}
+                preserveAspectRatio="none"
+              />
+              {s.zones.map((z, idx) => (
+                <rect
+                  class="cz-zone-rect"
+                  data-cz-zidx={idx}
+                  x={z.x}
+                  y={z.y}
+                  width={z.w}
+                  height={z.h}
+                  fill="rgba(45,212,191,0.08)"
+                  stroke="#2dd4bf"
+                  stroke-width={strokeBase * 0.9}
+                >
+                  <title>{`${z.id}: ${z.title} (${z.x},${z.y} ${z.w}×${z.h})`}</title>
+                </rect>
+              ))}
+            </svg>
+            <div class="cz-visual-cap">
+              Hover or click any zone box or table row below to highlight where Winamp cuts it out of <code>{s.file}</code>.
+            </div>
+          </div>
+
+          <div class="cz-table-wrap">
+            <table class="cz-table">
+              <thead>
+                <tr>
+                  <th>Zone ID</th>
+                  <th>Part</th>
+                  <th>Rect (x, y, w×h)</th>
+                  <th>Where on Window</th>
+                  <th>What It Does</th>
+                </tr>
+              </thead>
+              <tbody>
+                {s.zones.map((z, idx) => (
+                  <tr class="cz-zone-row" data-cz-ridx={idx}>
+                    <td><code>{z.id}</code></td>
+                    <td><strong>{z.title}</strong></td>
+                    <td class="cz-mono"><code>{`${z.x}, ${z.y}, ${z.w}×${z.h}`}</code></td>
+                    <td class="cz-where">{z.where}</td>
+                    <td>{z.summary}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </article>
+      );
+    })}
+  </div>
+</div>
+
+<script is:inline>
+(() => {
+  document.querySelectorAll("[data-classic-zones-ref]").forEach((root) => {
+    if (root.dataset.ready) return;
+    root.dataset.ready = "1";
+
+    const searchInput = root.querySelector("[data-cz-search]");
+    const countEl = root.querySelector("[data-cz-count]");
+    const filterBtns = Array.from(root.querySelectorAll("[data-cz-win].cz-filter-btn"));
+    const sheetEls = Array.from(root.querySelectorAll("[data-cz-sheet]"));
+
+    let activeWin = "all";
+
+    function applyFilter() {
+      const q = (searchInput.value || "").trim().toLowerCase();
+      let shownSheets = 0;
+      let shownZones = 0;
+      for (const el of sheetEls) {
+        const matchWin = activeWin === "all" || el.dataset.czWin === activeWin;
+        const matchQ = !q || (el.dataset.czQ || "").includes(q);
+        const vis = matchWin && matchQ;
+        el.hidden = !vis;
+        if (vis) {
+          shownSheets++;
+          shownZones += el.querySelectorAll("[data-cz-ridx]").length;
+        }
+      }
+      countEl.textContent = `${shownSheets} sheets · ${shownZones} zones`;
+    }
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeWin = btn.dataset.czWin || "all";
+        filterBtns.forEach((b) => b.classList.toggle("is-active", b === btn));
+        applyFilter();
+      });
+    });
+    searchInput.addEventListener("input", applyFilter);
+
+    // Two-way highlight between SVG zone rects and table rows inside each sheet card
+    sheetEls.forEach((sheetEl) => {
+      const rects = Array.from(sheetEl.querySelectorAll("[data-cz-zidx]"));
+      const rows = Array.from(sheetEl.querySelectorAll("[data-cz-ridx]"));
+
+      function highlight(idx) {
+        rects.forEach((r) => r.classList.toggle("is-hl", Number(r.dataset.czZidx) === idx));
+        rows.forEach((r) => r.classList.toggle("is-hl", Number(r.dataset.czRidx) === idx));
+      }
+      function clearHighlight() {
+        rects.forEach((r) => r.classList.remove("is-hl"));
+        rows.forEach((r) => r.classList.remove("is-hl"));
+      }
+
+      rects.forEach((r) => {
+        const idx = Number(r.dataset.czZidx);
+        r.addEventListener("mouseenter", () => highlight(idx));
+        r.addEventListener("mouseleave", clearHighlight);
+        r.addEventListener("click", () => {
+          highlight(idx);
+          const row = rows[idx];
+          if (row) row.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+      });
+
+      rows.forEach((row) => {
+        const idx = Number(row.dataset.czRidx);
+        row.addEventListener("mouseenter", () => highlight(idx));
+        row.addEventListener("mouseleave", clearHighlight);
+        row.addEventListener("click", () => highlight(idx));
+      });
+    });
+  });
+})();
+</script>
+
+<style>
+  .cz-root {
+    margin: 1.25rem 0 2rem;
+    font-size: 0.85rem;
+  }
+  .cz-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    background: var(--sl-color-bg-nav);
+  }
+  .cz-search {
+    flex: 1;
+    min-width: 240px;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 0.35rem;
+    padding: 0.38rem 0.65rem;
+    font-size: 0.83rem;
+  }
+  .cz-count {
+    font-family: var(--sl-font-mono);
+    font-size: 0.76rem;
+    color: var(--sl-color-gray-3);
+  }
+  .cz-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0.75rem 0 1.25rem;
+  }
+  .cz-filter-btn {
+    border: 1px solid var(--sl-color-gray-5);
+    background: var(--sl-color-bg-nav);
+    color: var(--sl-color-gray-2);
+    border-radius: 999px;
+    padding: 0.24rem 0.65rem;
+    font-size: 0.76rem;
+    cursor: pointer;
+  }
+  .cz-filter-btn:hover { border-color: #2dd4bf; }
+  .cz-filter-btn.is-active {
+    background: rgba(13, 148, 136, 0.18);
+    border-color: #2dd4bf;
+    color: #2dd4bf;
+    font-weight: 600;
+  }
+  :global([data-theme="light"]) .cz-filter-btn.is-active {
+    background: rgba(13, 148, 136, 0.12);
+    border-color: #0f766e;
+    color: #0f766e;
+  }
+  .cz-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+  .cz-sheet {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.55rem;
+    background: var(--sl-color-bg-nav);
+    padding: 1rem;
+    scroll-margin-top: 4.5rem;
+  }
+  .cz-sheet:target {
+    border-color: #2dd4bf;
+    box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.2);
+  }
+  .cz-sheet-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+  }
+  .cz-sheet-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .cz-anchor { text-decoration: none; }
+  .cz-anchor code {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: #2dd4bf;
+    background: rgba(13, 148, 136, 0.14);
+    padding: 0.14rem 0.45rem;
+    border-radius: 0.3rem;
+  }
+  :global([data-theme="light"]) .cz-anchor code { color: #0f766e; }
+  .cz-dim {
+    font-family: var(--sl-font-mono);
+    font-size: 0.76rem;
+    color: #93c5fd;
+  }
+  :global([data-theme="light"]) .cz-dim { color: #0550ae; }
+  .cz-pill {
+    font-size: 0.71rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    border: 1px solid var(--sl-color-gray-5);
+    color: var(--sl-color-gray-3);
+  }
+  .cz-pill.is-req {
+    border-color: rgba(251, 191, 36, 0.45);
+    color: #fbbf24;
+  }
+  :global([data-theme="light"]) .cz-pill.is-req { color: #b45309; }
+  .cz-studio-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.3rem 0.7rem;
+    border-radius: 0.35rem;
+    background: #0d9488;
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .cz-studio-btn:hover { background: #0f766e; color: #ffffff; }
+  .cz-summary {
+    margin: 0.65rem 0 0.4rem !important;
+    color: var(--sl-color-gray-2);
+    line-height: 1.5;
+  }
+  .cz-tips {
+    margin: 0.25rem 0 0.75rem !important;
+    padding-left: 1.2rem;
+    font-size: 0.8rem;
+    color: var(--sl-color-gray-3);
+  }
+  .cz-visual {
+    margin: 0.75rem 0;
+    padding: 0.75rem;
+    border-radius: 0.45rem;
+    border: 1px solid #1f2937;
+    background: repeating-conic-gradient(#131924 0% 25%, #0c1018 0% 50%) 50% / 14px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .cz-svg {
+    width: 100%;
+    max-width: 680px;
+    max-height: 300px;
+    display: block;
+  }
+  .cz-svg image {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  .cz-zone-rect {
+    cursor: pointer;
+    transition: fill 0.1s ease, stroke 0.1s ease;
+  }
+  .cz-zone-rect.is-hl {
+    fill: rgba(251, 191, 36, 0.32);
+    stroke: #fbbf24;
+  }
+  .cz-visual-cap {
+    font-size: 0.74rem;
+    color: #94a3b8;
+  }
+  .cz-table-wrap {
+    overflow-x: auto;
+    margin-top: 0.5rem;
+  }
+  .cz-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.79rem;
+  }
+  .cz-table th, .cz-table td {
+    text-align: left;
+    padding: 0.35rem 0.5rem;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+    vertical-align: top;
+  }
+  .cz-table th {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--sl-color-gray-3);
+    background: var(--sl-color-bg);
+  }
+  .cz-zone-row { cursor: pointer; }
+  .cz-zone-row.is-hl {
+    background: rgba(251, 191, 36, 0.14);
+  }
+  .cz-mono { white-space: nowrap; }
+  .cz-where {
+    font-family: var(--sl-font-mono);
+    font-size: 0.75rem;
+    color: #2dd4bf;
+    white-space: nowrap;
+  }
+  :global([data-theme="light"]) .cz-where { color: #0f766e; }
+</style>

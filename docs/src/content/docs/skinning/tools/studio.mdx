@@ -1,0 +1,63 @@
+---
+title: walkit-studio
+description: Desktop and WebAssembly workbench for inspecting, coding, painting, debugging, and exporting Winamp Modern (.wal) and Classic (.wsz) skins.
+---
+
+**`walkit-studio`** is a Rust + `egui` skin workbench wired directly to the `walkit` engine. It runs in your browser via WebAssembly or natively on desktop, handles both **Modern (`.wal`)** and **Classic (`.wsz`)** skins, and auto-saves your workspace locally across reloads and crashes.
+
+<div style="margin: 1.25rem 0;">
+  <a class="studio-cta" href="/walkit/studio/" target="_blank" rel="noopener">Launch walkit-studio ↗</a>
+</div>
+
+## Four focused workflows
+
+Every side panel can be toggled from the context strip (`◀ Hierarchy / Files / Assets` on the left, `Preview / Inspector ▶` on the right), and Modern-only or Classic-only tools appear only when relevant to the open skin.
+
+- **Inspect:** Toggle **Pick** (or middle-click any widget on the live stage for a quick action menu) to inspect any button, slider, readout, or Classic window part. View its resolved rect, toggle `Visible`/`Alpha`, live-tweak XML attributes, open inline schema docs (`? Info`), or jump straight to connected bitmaps (`Paint >`), MAKI scripts (`Debug >`), XML definitions (`Find in XML >`), or Draw List commands (`Draw List >`).
+- **Code:** CodeMirror 6 IDE in the browser (and built-in editor on native desktop) for `skin.xml`, included XML files, MAKI `.m` scripts, `viscolor.txt`, `pledit.txt`, `region.txt`, and plain text files like `README.txt`:
+  - Smart auto-indentation, auto-closing tags/brackets, multi-cursor, fold gutter, undo/redo, and search/replace (`Cmd/Ctrl+F`)
+  - Live caret-anchored autocomplete backed by your project's AST and full XML/MAKI schemas (`<tag`, tag + global attributes, bitmap/color/font/file/action/display values, MAKI `findObject("...")` XML cross-references, and typed `var.` inherited members)
+  - Hover tooltips and a fixed-height **Cursor Symbol Inspector** strip with `? Full Docs` and `Go to file:line >` links
+  - Dedicated **Color Gutter** with clickable color pickers for `viscolor.txt`, `pledit.txt`, and XML `<color>` tags
+  - Full file management: add any file, rename, delete, and project-wide text search
+- **Paint:** Aseprite-style pixel editor + asset manager:
+  - Pinch / `Ctrl`+scroll zoom (up to 9600%), two-finger swipe / `Space`+drag pan, Pencil/Eraser/Bucket/Line/Rect/Ellipse/Marquee/Eyedropper (`B E G L U O M I H X`), dual FG/BG colors, Mirror X/Y symmetry, Flip/Rotate/Nudge/Resize, and 60 fps **Live in Skin** hot-swap
+  - **Modern (`.wal`)**: Seamless `1×` / `@2x` pairing with **Generate `@2x`**, **Remove `@2x`** / **Restore `@2x`**, automatic `1×` fallback sync, `<bitmap>` region overlays, built-in **9-Slice XML Generator**, and **Edit Themes** (`<gammaset>`) live editor
+  - **Classic (`.wsz`)**: All 18 sheets and 216 pixel zones with **Zones** / **Only Selected** toggles, **Mask & Zoom**, `? Info` zone documentation, and built-in **Region Maker** (`region.txt` chroma-key cutout generator)
+  - **Cursors (`.cur` / `.ani`)**: Upload static `.cur` or animated RIFF `.ani` cursors, preview live animation frames & hotspot crosshairs, assign directly to any of Winamp Classic's 24 `.cur` slots, or copy `<cursor>` Modern XML snippets
+- **Debug:** Focused per skin type:
+  - **MAKI Debugger** *(Modern `.wal`)*: Loaded scripts, event bindings with `Inspect >`, live global values, and bytecode disassembly
+  - **Console**: Live host, player, MAKI `debugString`, and build logs
+  - **Draw List**: Structured or compact Raw Debug view with **Freeze Frame**, filtering, and two-way picking
+  - **Validator**: Missing assets, `1×` vs `@2x` dimension and visual deviation checks, `.wsz` sheet dimensions, and case-collision checks
+
+## Window controls & live preview shortcuts
+
+- **Compact `Windows:` strip:** Show or hide any window (`Main`, `EQ`, `Playlist`, `Library`, `Video`, `AVS`, `Gen`), plus a single **`Shade`** toggle across all open shade-capable windows.
+- **Per-window headers:** Each preview window has its own 1-click **`Shade`** (or custom Modern layout) button and a **`×`** hide button.
+- **Middle-click quick menu:** Middle-press anywhere on the live skin stage for instant jumps to **Inspect**, **Edit Sprite**, **Jump to Code**, **Locate in Draw List**, **Reference Docs**, **Shade / Restore**, or **Hide Window** (always as an optional shortcut alongside the primary buttons).
+
+## Built-in templates & crash-safe sessions
+
+Pick from complete showcase skins (`Walkit Modern`, `Walkit Classic`) or start clean from **Blank Modern (`.wal`, All Files)** or **Blank Classic (`.wsz`, All Files)** skeletons. Your project auto-saves locally (IndexedDB in the browser, local session folder on desktop) and restores automatically on reload. Click **Reset Session** in the status bar anytime to start fresh.
+
+## Deep-linking via URL
+
+Open `walkit-studio` directly to a template, remote CORS-accessible `.wal`/`.wsz`, tab, or file:
+
+- `?template=walkit-modern` (`walkit-classic`, `starter`, `drawer`, `minimal`, `blank-modern`, `blank-classic`)
+- `?url=https://...skin.wsz` (or `?skin=...`): fetches and opens a remote `.wal` or `.wsz`
+- `?mode=inspect|code|paint|debug`: opens directly on that workspace tab
+- `?file=cbuttons.bmp`: opens that sprite in **Paint** or text file in **Code**
+- `?reset=1`: clears the saved browser session on launch
+
+Example: <a href="/walkit/studio/?template=walkit-classic&mode=paint&file=cbuttons.bmp" target="_blank" rel="noopener">`/walkit/studio/?template=walkit-classic&mode=paint&file=cbuttons.bmp` ↗</a>
+
+## Run natively on desktop
+
+```bash
+cargo run --release -p walkit-studio
+# Open any Modern .wal or Classic .wsz skin directly:
+cargo run --release -p walkit-studio -- examples/skins/walkit-modern.wal
+cargo run --release -p walkit-studio -- examples/skins/walkit-classic.wsz
+```

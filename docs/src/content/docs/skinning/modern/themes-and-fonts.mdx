@@ -1,0 +1,105 @@
+---
+title: Color Themes & Fonts
+description: Recolor an entire skin on the fly with gammasets, gammagroups, color tokens, and custom fonts.
+---
+
+import SkinPlayground from "../../../../components/SkinPlayground.astro";
+
+Winamp modern skins don't duplicate PNGs to support multiple color themes. Instead, you tag your bitmaps and colors with a `gammagroup` name, then define `<gammaset>` presets that shift RGB channels, brightness (`boost`), and saturation (`gray`) at runtime.
+
+## How gamma groups work
+
+1. Tag a `<bitmap>` or `<color>` in `<elements>` with `gammagroup="Frame"` (or `"Accent"`, `"Text"`, etc.).
+2. Define one or more `<gammaset id="...">` blocks at the top level of `skin.xml`.
+3. Inside each `<gammaset>`, add `<gammagroup id="Frame" value="R,G,B" boost="0" gray="0" />`.
+   - `value="R,G,B"`: channel offsets, roughly `-4096` to `+4096` (values around `-1500` to `+1500` give clean shifts).
+   - `gray="1"`: desaturates the image to grayscale before applying the tint, which is ideal when your source PNGs are colored and you want clean recoloring.
+   - `boost="0"`: brightness offset.
+
+## Switching themes
+
+Drop a `<colorthemes:list>` widget into a window and Winamp automatically populates it with every `<gammaset>` in your skin. Double-clicking (or clicking, depending on host) switches the active theme immediately.
+
+## Fonts (`<truetypefont>` and `<bitmapfont>`)
+
+- **TrueType fonts** (`<truetypefont id="ui" file="fonts/myfont.ttf" />`): Sharp at any scale, supports Unicode. Always bundle the `.ttf` inside your `.wal` so the skin looks right on every OS.
+- **Bitmap fonts** (`<bitmapfont id="lcd" file="images/font.png" charwidth="6" charheight="10" ... />`): Crisp retro pixel digits, great for time readouts.
+
+## Try it: live theme switcher
+
+Click or double-click a theme in the list on the right (**Teal (Default)**, **Amber**, **Crimson**, **Midnight**) to recolor the panel and buttons live. Click **Edit in walkit-studio ↗** and open **Edit Themes** in the studio's top strip to design your own `<gammaset>` presets with live RGB sliders.
+
+<SkinPlayground
+  title="Example 4: Live Color Themes"
+  filename="color-themes.wal"
+  height={190}
+  xml={`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<WinampAbstractionLayer version="1.35">
+  <skininfo>
+    <version>1.0</version>
+    <name>Color Themes Demo</name>
+    <author>You</author>
+  </skininfo>
+
+  <gammaset id="Teal (Default)">
+    <gammagroup id="Frame" value="0,0,0" boost="0" gray="0" />
+    <gammagroup id="Accent" value="0,0,0" boost="0" gray="0" />
+  </gammaset>
+
+  <gammaset id="Amber">
+    <gammagroup id="Frame" value="180,80,-120" boost="0" gray="0" />
+    <gammagroup id="Accent" value="1600,-400,-1800" boost="0" gray="1" />
+  </gammaset>
+
+  <gammaset id="Crimson">
+    <gammagroup id="Frame" value="220,-80,-80" boost="0" gray="0" />
+    <gammagroup id="Accent" value="1800,-1200,-1000" boost="0" gray="1" />
+  </gammaset>
+
+  <gammaset id="Midnight">
+    <gammagroup id="Frame" value="-180,-120,240" boost="0" gray="0" />
+    <gammagroup id="Accent" value="-800,-200,1800" boost="0" gray="1" />
+  </gammaset>
+
+  <elements>
+    <color id="ink" value="230,235,240" />
+    <color id="accent" value="45,212,191" gammagroup="Accent" />
+
+    <bitmap id="p.tl" file="images/panel.png" x="0"  y="0"  w="8" h="8" gammagroup="Frame" />
+    <bitmap id="p.t"  file="images/panel.png" x="8"  y="0"  w="8" h="8" gammagroup="Frame" />
+    <bitmap id="p.tr" file="images/panel.png" x="16" y="0"  w="8" h="8" gammagroup="Frame" />
+    <bitmap id="p.l"  file="images/panel.png" x="0"  y="8"  w="8" h="8" gammagroup="Frame" />
+    <bitmap id="p.m"  file="images/panel.png" x="8"  y="8"  w="8" h="8" gammagroup="Frame" />
+    <bitmap id="p.r"  file="images/panel.png" x="16" y="8"  w="8" h="8" gammagroup="Frame" />
+    <bitmap id="p.bl" file="images/panel.png" x="0"  y="16" w="8" h="8" gammagroup="Frame" />
+    <bitmap id="p.b"  file="images/panel.png" x="8"  y="16" w="8" h="8" gammagroup="Frame" />
+    <bitmap id="p.br" file="images/panel.png" x="16" y="16" w="8" h="8" gammagroup="Frame" />
+
+    <bitmap id="play.n" file="images/play.png" gammagroup="Accent" />
+    <bitmap id="play.h" file="images/play-hover.png" gammagroup="Accent" />
+    <bitmap id="play.d" file="images/play-down.png" gammagroup="Accent" />
+    <bitmap id="stop.n" file="images/stop.png" gammagroup="Accent" />
+    <bitmap id="stop.h" file="images/stop-hover.png" gammagroup="Accent" />
+    <bitmap id="stop.d" file="images/stop-down.png" gammagroup="Accent" />
+  </elements>
+
+  <container id="main" name="Main Window" default_visible="1">
+    <layout id="normal" w="320" h="132">
+      <grid
+        id="bg" x="0" y="0" w="0" h="0" relatw="1" relath="1"
+        topleft="p.tl" top="p.t" topright="p.tr"
+        left="p.l" middle="p.m" right="p.r"
+        bottomleft="p.bl" bottom="p.b" bottomright="p.br"
+      />
+
+      <text id="hdr" x="14" y="12" w="160" h="18" default="COLOR THEMES" font="Arial" fontsize="12" bold="1" color="accent" />
+      <text id="song" x="14" y="34" w="160" h="18" display="songname" ticker="1" font="Arial" fontsize="12" color="ink" />
+
+      <button id="play" x="14" y="92" w="24" h="20" image="play.n" hoverimage="play.h" downimage="play.d" action="PLAY" tooltip="Play" />
+      <button id="stop" x="44" y="92" w="24" h="20" image="stop.n" hoverimage="stop.h" downimage="stop.d" action="STOP" tooltip="Stop" />
+
+      <colorthemes:list id="themes" x="184" y="12" w="124" h="108" />
+    </layout>
+  </container>
+</WinampAbstractionLayer>`}
+/>

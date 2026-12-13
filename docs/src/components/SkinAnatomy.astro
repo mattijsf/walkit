@@ -1,0 +1,635 @@
+---
+---
+<div class="wa-anatomy not-content" data-anatomy-root>
+  <div class="wa-anatomy-bar">
+    <div class="wa-anatomy-tabs" role="tablist">
+      <button type="button" class="wa-tab is-active" data-mode="classic">Classic (.wsz)</button>
+      <button type="button" class="wa-tab" data-mode="modern">Modern (.wal)</button>
+    </div>
+    <span class="wa-anatomy-hint" data-anatomy-hint>Fixed 275×116 Classic layout. Click any region to inspect its .bmp / .txt files.</span>
+  </div>
+
+  <div class="wa-anatomy-grid">
+    <div class="wa-diagram-wrap">
+      <!-- CLASSIC (.wsz): Exact 275×116 Winamp Classic Main Window Geometry -->
+      <svg viewBox="0 0 295 136" class="wa-svg" data-svg="classic" aria-label="Interactive Classic .wsz 275x116 skin anatomy diagram">
+        <g transform="translate(10, 10)">
+          <!-- Outer 275×116 Classic main.bmp chassis (sharp Winamp 2 bevel) -->
+          <rect x="0" y="0" width="275" height="116" fill="#181e28" stroke="#3b475a" stroke-width="1" />
+          <line x1="1" y1="1" x2="274" y2="1" stroke="#2c3648" stroke-width="1" />
+          <line x1="1" y1="115" x2="274" y2="115" stroke="#0c1017" stroke-width="1" />
+
+          <!-- Left LCD recessed bay (holds play/pause, LED time, and 76×16 visualizer) -->
+          <rect x="21" y="21" width="81" height="41" fill="#090d13" stroke="#2a3545" stroke-width="0.8" />
+
+          <!-- Titlebar (0,0 275×14) + O-A-I-D-V Clutterbar (10,22 8×43) -->
+          <g class="wa-spot" data-part="titlebar" tabindex="0">
+            <rect class="wa-hit" x="0" y="0" width="275" height="14" fill="#1f2937" stroke="#3b475a" stroke-width="0.8" />
+            <!-- Menu button (6,3 9×9) -->
+            <rect x="6" y="3" width="9" height="9" fill="#2c3748" stroke="#475569" stroke-width="0.6" />
+            <line x1="8" y1="7.5" x2="13" y2="7.5" stroke="#94a3b8" stroke-width="1" />
+            <!-- Classic titlebar horizontal bevel bars -->
+            <line x1="20" y1="5" x2="108" y2="5" stroke="#3b475a" stroke-width="1" />
+            <line x1="20" y1="9" x2="108" y2="9" stroke="#3b475a" stroke-width="1" />
+            <text x="137" y="10" text-anchor="middle" fill="#cbd5e1" font-size="7.5" font-weight="700" letter-spacing="1.2" font-family="ui-monospace, monospace">WINAMP</text>
+            <line x1="166" y1="5" x2="239" y2="5" stroke="#3b475a" stroke-width="1" />
+            <line x1="166" y1="9" x2="239" y2="9" stroke="#3b475a" stroke-width="1" />
+            <!-- Min (244,3), Shade (254,3), Close (264,3), each 9×9 -->
+            <rect x="244" y="3" width="9" height="9" fill="#2c3748" stroke="#475569" stroke-width="0.6" />
+            <line x1="246" y1="9.5" x2="251" y2="9.5" stroke="#cbd5e1" stroke-width="1" />
+            <rect x="254" y="3" width="9" height="9" fill="#2c3748" stroke="#475569" stroke-width="0.6" />
+            <line x1="256" y1="5.5" x2="261" y2="5.5" stroke="#cbd5e1" stroke-width="1" />
+            <rect x="264" y="3" width="9" height="9" fill="#3b2630" stroke="#644150" stroke-width="0.6" />
+            <path d="M266.5 5.5 L270.5 9.5 M270.5 5.5 L266.5 9.5" stroke="#f8fafc" stroke-width="0.9" />
+            <!-- O-A-I-D-V Clutterbar (10,22 8×43) -->
+            <rect class="wa-hit" x="10" y="22" width="8" height="43" fill="#131922" stroke="#2c3648" stroke-width="0.7" />
+            <text x="14" y="29" text-anchor="middle" fill="#64748b" font-size="5.5" font-family="ui-monospace, monospace">O</text>
+            <text x="14" y="37" text-anchor="middle" fill="#64748b" font-size="5.5" font-family="ui-monospace, monospace">A</text>
+            <text x="14" y="45" text-anchor="middle" fill="#64748b" font-size="5.5" font-family="ui-monospace, monospace">I</text>
+            <text x="14" y="53" text-anchor="middle" fill="#64748b" font-size="5.5" font-family="ui-monospace, monospace">D</text>
+            <text x="14" y="61" text-anchor="middle" fill="#64748b" font-size="5.5" font-family="ui-monospace, monospace">V</text>
+          </g>
+
+          <!-- Time Digits (48,26) + Play State (24,28) + Bitrate/kHz (111,43) + Mono/Stereo (212,41) -->
+          <g class="wa-spot" data-part="readout" tabindex="0">
+            <!-- Play/Pause + Time digits region -->
+            <rect class="wa-hit" x="23" y="23" width="77" height="18" fill="#090d13" stroke="#1e293b" stroke-width="0.7" />
+            <!-- Play triangle (playpaus.bmp at 24,28 9×9) -->
+            <polygon points="26,28 33,32.5 26,37" fill="#2dd4bf" />
+            <!-- 4-digit LED clock (numbers.bmp at 48, 60, 78, 90) -->
+            <text x="46" y="37.5" fill="#2dd4bf" font-size="13.5" font-weight="700" letter-spacing="0.8" font-family="ui-monospace, monospace">01:42</text>
+
+            <!-- Bitrate, kHz, MONO / STEREO strip -->
+            <rect class="wa-hit" x="110" y="40" width="159" height="14" fill="transparent" stroke="#1e293b" stroke-width="0.7" />
+            <rect x="111" y="42" width="19" height="9" fill="#090d13" stroke="#263244" stroke-width="0.6" />
+            <text x="120.5" y="49" text-anchor="middle" fill="#2dd4bf" font-size="6.2" font-family="ui-monospace, monospace">320</text>
+            <text x="133" y="49" fill="#64748b" font-size="5.5" font-family="ui-monospace, monospace">kbps</text>
+            <rect x="155" y="42" width="14" height="9" fill="#090d13" stroke="#263244" stroke-width="0.6" />
+            <text x="162" y="49" text-anchor="middle" fill="#2dd4bf" font-size="6.2" font-family="ui-monospace, monospace">44</text>
+            <text x="172" y="49" fill="#64748b" font-size="5.5" font-family="ui-monospace, monospace">kHz</text>
+            <!-- MONO (212,41 27×12) & STEREO (239,41 29×12) -->
+            <rect x="212" y="41" width="26" height="12" fill="#101620" stroke="#253041" stroke-width="0.6" />
+            <text x="225" y="49.5" text-anchor="middle" fill="#475569" font-size="5.6" font-family="ui-monospace, monospace">MONO</text>
+            <rect x="239" y="41" width="29" height="12" fill="#10292a" stroke="#1f5e5b" stroke-width="0.6" />
+            <text x="253.5" y="49.5" text-anchor="middle" fill="#2dd4bf" font-size="5.6" font-weight="700" font-family="ui-monospace, monospace">STEREO</text>
+          </g>
+
+          <!-- Spectrum Visualizer (24,43 76×16, sits UNDER the clock) -->
+          <g class="wa-spot" data-part="vis" tabindex="0">
+            <rect class="wa-hit" x="24" y="43" width="76" height="16" fill="#06090e" stroke="#1e293b" stroke-width="0.7" />
+            <rect x="27" y="51" width="3" height="7" fill="#0d9488" />
+            <rect x="31" y="48" width="3" height="10" fill="#14b8a6" />
+            <rect x="35" y="45" width="3" height="13" fill="#2dd4bf" />
+            <rect x="35" y="44" width="3" height="1" fill="#e2e8f0" />
+            <rect x="39" y="49" width="3" height="9" fill="#14b8a6" />
+            <rect x="43" y="47" width="3" height="11" fill="#2dd4bf" />
+            <rect x="47" y="53" width="3" height="5" fill="#0d9488" />
+            <rect x="51" y="49" width="3" height="9" fill="#14b8a6" />
+            <rect x="55" y="46" width="3" height="12" fill="#5eead4" />
+            <rect x="55" y="44.5" width="3" height="1" fill="#e2e8f0" />
+            <rect x="59" y="51" width="3" height="7" fill="#0d9488" />
+            <rect x="63" y="50" width="3" height="8" fill="#14b8a6" />
+            <rect x="67" y="54" width="3" height="4" fill="#0d9488" />
+            <rect x="71" y="49" width="3" height="9" fill="#14b8a6" />
+            <rect x="75" y="52" width="3" height="6" fill="#0d9488" />
+            <rect x="79" y="55" width="3" height="3" fill="#0d9488" />
+            <rect x="83" y="51" width="3" height="7" fill="#14b8a6" />
+            <rect x="87" y="54" width="3" height="4" fill="#0d9488" />
+            <rect x="91" y="56" width="3" height="2" fill="#0d9488" />
+            <rect x="95" y="55" width="3" height="3" fill="#0d9488" />
+          </g>
+
+          <!-- Song Title Ticker (111,24 154×13, text.bmp 5×6 bitmap font) -->
+          <g class="wa-spot" data-part="ticker" tabindex="0">
+            <rect class="wa-hit" x="111" y="24" width="154" height="13" fill="#090d13" stroke="#263244" stroke-width="0.7" />
+            <text x="115" y="33" fill="#5eead4" font-size="6.4" letter-spacing="0.2" font-family="ui-monospace, monospace">1. DJ MIKE LLAMA - LLAMA WHIPPIN'</text>
+          </g>
+
+          <!-- Sliders: Volume (107,57 68×13), Balance (177,57 38×13), Posbar/Seek (16,72 248×10) -->
+          <g class="wa-spot" data-part="sliders" tabindex="0">
+            <!-- Volume filmstrip (107,57 68×13) -->
+            <rect class="wa-hit" x="107" y="57" width="68" height="13" fill="#0d131b" stroke="#2b384a" stroke-width="0.7" />
+            <polygon points="110,66 154,66 154,61" fill="#0d9488" />
+            <rect x="148" y="58" width="14" height="11" fill="#2dd4bf" stroke="#0f172a" stroke-width="0.7" />
+            <line x1="155" y1="60" x2="155" y2="67" stroke="#0f172a" stroke-width="0.8" />
+
+            <!-- Balance filmstrip (177,57 38×13) -->
+            <rect class="wa-hit" x="177" y="57" width="38" height="13" fill="#0d131b" stroke="#2b384a" stroke-width="0.7" />
+            <line x1="181" y1="63.5" x2="211" y2="63.5" stroke="#334155" stroke-width="1.2" />
+            <rect x="189" y="58" width="14" height="11" fill="#2dd4bf" stroke="#0f172a" stroke-width="0.7" />
+            <line x1="196" y1="60" x2="196" y2="67" stroke="#0f172a" stroke-width="0.8" />
+
+            <!-- Posbar / Seek bar (16,72 248×10, thumb 29×10) -->
+            <rect class="wa-hit" x="16" y="72" width="248" height="10" fill="#0d131b" stroke="#2b384a" stroke-width="0.7" />
+            <rect x="19" y="76" width="242" height="2" fill="#263244" />
+            <rect x="19" y="76" width="88" height="2" fill="#0d9488" />
+            <rect x="96" y="72.5" width="29" height="9" fill="#2dd4bf" stroke="#0f172a" stroke-width="0.7" />
+            <line x1="110.5" y1="74.5" x2="110.5" y2="79.5" stroke="#0f172a" stroke-width="0.8" />
+          </g>
+
+          <!-- Transport Buttons (cbuttons.bmp: 16,88..130,106 + Eject 136,89 22×16) -->
+          <g class="wa-spot" data-part="transport" tabindex="0">
+            <rect class="wa-hit" x="15" y="87" width="144" height="20" fill="transparent" stroke="#2b384a" stroke-width="0.8" />
+            <!-- Prev (16,88 23×18) -->
+            <rect x="16" y="88" width="22.5" height="18" fill="#242e3d" stroke="#3f4d63" stroke-width="0.7" />
+            <text x="27" y="100" text-anchor="middle" fill="#cbd5e1" font-size="7.5" font-family="ui-monospace, monospace">|&lt;</text>
+            <!-- Play (39,88 23×18) -->
+            <rect x="39" y="88" width="22.5" height="18" fill="#134e4a" stroke="#2dd4bf" stroke-width="0.7" />
+            <text x="50" y="100" text-anchor="middle" fill="#5eead4" font-size="7.5" font-family="ui-monospace, monospace">&gt;</text>
+            <!-- Pause (62,88 23×18) -->
+            <rect x="62" y="88" width="22.5" height="18" fill="#242e3d" stroke="#3f4d63" stroke-width="0.7" />
+            <text x="73" y="100" text-anchor="middle" fill="#cbd5e1" font-size="7.5" font-family="ui-monospace, monospace">||</text>
+            <!-- Stop (85,88 23×18) -->
+            <rect x="85" y="88" width="22.5" height="18" fill="#242e3d" stroke="#3f4d63" stroke-width="0.7" />
+            <text x="96" y="100" text-anchor="middle" fill="#cbd5e1" font-size="7.5" font-family="ui-monospace, monospace">[]</text>
+            <!-- Next (108,88 22×18) -->
+            <rect x="108" y="88" width="22" height="18" fill="#242e3d" stroke="#3f4d63" stroke-width="0.7" />
+            <text x="119" y="100" text-anchor="middle" fill="#cbd5e1" font-size="7.5" font-family="ui-monospace, monospace">&gt;|</text>
+            <!-- Eject (136,89 22×16) -->
+            <rect x="136" y="89" width="22" height="16" fill="#242e3d" stroke="#3f4d63" stroke-width="0.7" />
+            <polygon points="147,93.5 143,98 151,98" fill="#cbd5e1" />
+            <rect x="143" y="99.5" width="8" height="1.5" fill="#cbd5e1" />
+          </g>
+
+          <!-- EQ / PL (219,58) + SHUFFLE / REPEAT (164,89) (shufrep.bmp + secondary windows) -->
+          <g class="wa-spot" data-part="windows" tabindex="0">
+            <!-- EQ (219,58 23×12) & PL (242,58 23×12) -->
+            <rect class="wa-hit" x="219" y="58" width="46" height="12" fill="transparent" stroke="#2b384a" stroke-width="0.7" />
+            <rect x="219" y="58" width="23" height="12" fill="#134e4a" stroke="#2dd4bf" stroke-width="0.6" />
+            <text x="230.5" y="66.5" text-anchor="middle" fill="#5eead4" font-size="6.4" font-weight="700" font-family="ui-monospace, monospace">EQ</text>
+            <rect x="242" y="58" width="23" height="12" fill="#202a38" stroke="#3f4d63" stroke-width="0.6" />
+            <text x="253.5" y="66.5" text-anchor="middle" fill="#94a3b8" font-size="6.4" font-family="ui-monospace, monospace">PL</text>
+
+            <!-- SHUFFLE (164,89 47×15) & REPEAT (210,89 28×15) -->
+            <rect class="wa-hit" x="164" y="89" width="75" height="15" fill="transparent" stroke="#2b384a" stroke-width="0.7" />
+            <rect x="164" y="89" width="47" height="15" fill="#202a38" stroke="#3f4d63" stroke-width="0.6" />
+            <text x="187.5" y="99" text-anchor="middle" fill="#cbd5e1" font-size="6.2" font-family="ui-monospace, monospace">SHUFFLE</text>
+            <rect x="211" y="89" width="28" height="15" fill="#134e4a" stroke="#2dd4bf" stroke-width="0.6" />
+            <text x="225" y="99" text-anchor="middle" fill="#5eead4" font-size="6.2" font-family="ui-monospace, monospace">REP</text>
+          </g>
+
+          <!-- Decorative Classic corner bolt emblem (253,91) -->
+          <polygon points="258,90 253,98 257,98 255,105 262,96 258,96" fill="#2dd4bf" opacity="0.55" />
+        </g>
+
+        <!-- Dimension ruler tag -->
+        <text x="285" y="133" text-anchor="end" fill="#64748b" font-size="7" font-family="ui-monospace, monospace">275 × 116 px fixed Classic grid (main.bmp)</text>
+      </svg>
+
+      <!-- MODERN (.wal): Freeform Resizable XML Layout + Sculpted Silhouette + MAKI Drawer -->
+      <svg viewBox="0 0 340 166" class="wa-svg is-hidden" data-svg="modern" aria-label="Interactive Modern .wal skin anatomy diagram">
+        <!-- Main sculpted modern container body (desktopalpha rounded silhouette) -->
+        <rect x="10" y="10" width="268" height="136" rx="12" fill="#13171f" stroke="#2d3748" stroke-width="1.5" />
+
+        <!-- Custom Titlebar / Drag Layer (move="1") -->
+        <g class="wa-spot" data-part="titlebar" tabindex="0">
+          <rect class="wa-hit" x="16" y="15" width="256" height="18" rx="6" fill="#1b222d" stroke="#364152" />
+          <text x="26" y="27" fill="#94a3b8" font-size="8" font-family="ui-monospace, monospace">&lt;layer move="1" /&gt; · CUSTOM LAYOUT</text>
+          <rect x="234" y="19" width="10" height="10" rx="2" fill="#2c3646" />
+          <rect x="246" y="19" width="10" height="10" rx="2" fill="#2c3646" />
+          <rect x="258" y="19" width="10" height="10" rx="2" fill="#3b2630" />
+        </g>
+
+        <!-- Wide resizable Song Ticker (<text display="songname" relatw="1" />) -->
+        <g class="wa-spot" data-part="ticker" tabindex="0">
+          <rect class="wa-hit" x="18" y="39" width="252" height="16" rx="4" fill="#0d1117" stroke="#263040" />
+          <text x="25" y="50" fill="#e2e8f0" font-size="8" font-family="ui-monospace, monospace">DJ Mike Llama - Llama Whippin' Intro (TrueType)</text>
+        </g>
+
+        <!-- Time & Info Readout (<text display="time" />) -->
+        <g class="wa-spot" data-part="readout" tabindex="0">
+          <rect class="wa-hit" x="18" y="60" width="128" height="30" rx="4" fill="#0d1117" stroke="#263040" />
+          <text x="26" y="79" fill="#2dd4bf" font-size="16" font-weight="700" font-family="ui-monospace, monospace">01:42</text>
+          <text x="82" y="73" fill="#94a3b8" font-size="6.8" font-family="ui-monospace, monospace">320 kbps</text>
+          <text x="82" y="83" fill="#64748b" font-size="6.8" font-family="ui-monospace, monospace">44.1 kHz · ST</text>
+        </g>
+
+        <!-- Custom-placed Visualizer (<vis />) -->
+        <g class="wa-spot" data-part="vis" tabindex="0">
+          <rect class="wa-hit" x="152" y="60" width="118" height="30" rx="4" fill="#0d1117" stroke="#263040" />
+          <rect x="159" y="75" width="5" height="11" fill="#0d9488" />
+          <rect x="167" y="71" width="5" height="15" fill="#14b8a6" />
+          <rect x="175" y="66" width="5" height="20" fill="#2dd4bf" />
+          <rect x="183" y="73" width="5" height="13" fill="#14b8a6" />
+          <rect x="191" y="69" width="5" height="17" fill="#2dd4bf" />
+          <rect x="199" y="78" width="5" height="8" fill="#0d9488" />
+          <rect x="207" y="72" width="5" height="14" fill="#14b8a6" />
+          <rect x="215" y="67" width="5" height="19" fill="#5eead4" />
+          <rect x="223" y="76" width="5" height="10" fill="#0d9488" />
+          <rect x="231" y="74" width="5" height="12" fill="#14b8a6" />
+          <rect x="239" y="79" width="5" height="7" fill="#0d9488" />
+          <rect x="247" y="76" width="5" height="10" fill="#14b8a6" />
+          <rect x="255" y="81" width="5" height="5" fill="#0d9488" />
+        </g>
+
+        <!-- Resizable Seek & Volume Sliders (<slider action="SEEK|VOLUME" />) -->
+        <g class="wa-spot" data-part="sliders" tabindex="0">
+          <rect class="wa-hit" x="18" y="96" width="252" height="14" rx="4" fill="#161b24" stroke="#263040" />
+          <rect x="24" y="101.5" width="156" height="3" rx="1.5" fill="#263040" />
+          <rect x="24" y="101.5" width="66" height="3" rx="1.5" fill="#0d9488" />
+          <rect x="86" y="99" width="16" height="8" rx="3" fill="#2dd4bf" />
+          <rect x="192" y="101.5" width="72" height="3" rx="1.5" fill="#263040" />
+          <rect x="192" y="101.5" width="48" height="3" rx="1.5" fill="#0d9488" />
+          <rect x="236" y="99" width="12" height="8" rx="3" fill="#5eead4" />
+        </g>
+
+        <!-- Transport Buttons (<button action="PREV|PLAY|PAUSE|STOP|NEXT" />) -->
+        <g class="wa-spot" data-part="transport" tabindex="0">
+          <rect class="wa-hit" x="18" y="115" width="164" height="24" rx="5" fill="#161b24" stroke="#263040" />
+          <rect x="24" y="119" width="26" height="16" rx="4" fill="#212936" stroke="#334155" />
+          <text x="37" y="130" text-anchor="middle" fill="#e2e8f0" font-size="8" font-family="ui-monospace, monospace">|&lt;</text>
+          <rect x="54" y="119" width="28" height="16" rx="4" fill="#134e4a" stroke="#2dd4bf" />
+          <text x="68" y="130" text-anchor="middle" fill="#5eead4" font-size="8" font-family="ui-monospace, monospace">&gt;</text>
+          <rect x="86" y="119" width="26" height="16" rx="4" fill="#212936" stroke="#334155" />
+          <text x="99" y="130" text-anchor="middle" fill="#e2e8f0" font-size="8" font-family="ui-monospace, monospace">||</text>
+          <rect x="116" y="119" width="26" height="16" rx="4" fill="#212936" stroke="#334155" />
+          <text x="129" y="130" text-anchor="middle" fill="#e2e8f0" font-size="8" font-family="ui-monospace, monospace">[]</text>
+          <rect x="146" y="119" width="28" height="16" rx="4" fill="#212936" stroke="#334155" />
+          <text x="160" y="130" text-anchor="middle" fill="#e2e8f0" font-size="8" font-family="ui-monospace, monospace">&gt;|</text>
+        </g>
+
+        <!-- Multi-window toggles + Slide-out MAKI Drawer + Color Themes -->
+        <g class="wa-spot" data-part="windows" tabindex="0">
+          <!-- EQ / PL / Theme buttons -->
+          <rect class="wa-hit" x="188" y="115" width="82" height="24" rx="5" fill="#161b24" stroke="#263040" />
+          <rect x="193" y="120" width="22" height="14" rx="3" fill="#134e4a" stroke="#2dd4bf" />
+          <text x="204" y="129.5" text-anchor="middle" fill="#5eead4" font-size="7" font-family="ui-monospace, monospace">EQ</text>
+          <rect x="219" y="120" width="22" height="14" rx="3" fill="#1e293b" stroke="#334155" />
+          <text x="230" y="129.5" text-anchor="middle" fill="#94a3b8" font-size="7" font-family="ui-monospace, monospace">PL</text>
+          <rect x="245" y="120" width="20" height="14" rx="3" fill="#1e293b" stroke="#334155" />
+          <text x="255" y="129.5" text-anchor="middle" fill="#fbbf24" font-size="7" font-family="ui-monospace, monospace">»</text>
+
+          <!-- Attached MAKI slide-out drawer panel (shows freeform / animated Modern capability) -->
+          <path class="wa-hit" d="M278 26 H322 Q330 26 330 34 V122 Q330 130 322 130 H278 Z" fill="#101822" stroke="#2d4256" stroke-width="1.2" stroke-dasharray="3 2" />
+          <text x="304" y="46" text-anchor="middle" fill="#2dd4bf" font-size="7.2" font-weight="700" font-family="ui-monospace, monospace">MAKI</text>
+          <text x="304" y="57" text-anchor="middle" fill="#94a3b8" font-size="6.5" font-family="ui-monospace, monospace">DRAWER</text>
+          <rect x="286" y="67" width="36" height="11" rx="2.5" fill="#1a2433" stroke="#334155" />
+          <text x="304" y="75" text-anchor="middle" fill="#cbd5e1" font-size="5.8" font-family="ui-monospace, monospace">THEME</text>
+          <rect x="286" y="83" width="36" height="11" rx="2.5" fill="#1a2433" stroke="#334155" />
+          <text x="304" y="91" text-anchor="middle" fill="#cbd5e1" font-size="5.8" font-family="ui-monospace, monospace">CONFIG</text>
+          <rect x="286" y="99" width="36" height="11" rx="2.5" fill="#1a2433" stroke="#334155" />
+          <text x="304" y="107" text-anchor="middle" fill="#5eead4" font-size="5.8" font-family="ui-monospace, monospace">.maki</text>
+        </g>
+
+        <!-- Bottom-right resize grip hint -->
+        <path d="M266 141 L273 134 M270 141 L273 138" stroke="#475569" stroke-width="1.2" />
+        <text x="330" y="160" text-anchor="end" fill="#64748b" font-size="7.2" font-family="ui-monospace, monospace">Any size, alpha shape, resizable layouts &amp; MAKI drawers (skin.xml)</text>
+      </svg>
+
+      <div class="wa-part-pills">
+        <button type="button" class="wa-pill is-active" data-pill="transport">Transport</button>
+        <button type="button" class="wa-pill" data-pill="titlebar">Titlebar &amp; Shade</button>
+        <button type="button" class="wa-pill" data-pill="readout">Time &amp; Info</button>
+        <button type="button" class="wa-pill" data-pill="ticker">Song Ticker</button>
+        <button type="button" class="wa-pill" data-pill="vis">Visualizer</button>
+        <button type="button" class="wa-pill" data-pill="sliders">Seek &amp; Volume</button>
+        <button type="button" class="wa-pill" data-pill="windows">EQ, PL &amp; Extras</button>
+      </div>
+    </div>
+
+    <div class="wa-detail-card">
+      <div class="wa-detail-head">
+        <span class="wa-detail-badge" data-detail-badge>Classic .wsz</span>
+        <h4 class="wa-detail-title" data-detail-title>Transport Buttons</h4>
+      </div>
+      <div class="wa-detail-files" data-detail-files></div>
+      <p class="wa-detail-body" data-detail-body></p>
+      <pre class="wa-detail-code"><code data-detail-code></code></pre>
+      <div class="wa-detail-foot">
+        <a href="/walkit/studio/?template=walkit-classic" class="wa-studio-link" data-studio-link target="_blank" rel="noopener">Open Classic in walkit-studio ↗</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .wa-anatomy {
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 10px;
+    background: var(--sl-color-bg-nav);
+    overflow: hidden;
+    margin: 1.25rem 0;
+  }
+  .wa-anatomy-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 0.9rem;
+    border-bottom: 1px solid var(--sl-color-hairline);
+    background: var(--sl-color-bg);
+  }
+  .wa-anatomy-tabs {
+    display: inline-flex;
+    gap: 0.35rem;
+  }
+  .wa-tab {
+    border: 1px solid var(--sl-color-hairline);
+    background: transparent;
+    color: var(--sl-color-gray-2);
+    padding: 0.3rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .wa-tab.is-active {
+    background: #0d9488;
+    border-color: #0d9488;
+    color: #fff;
+  }
+  .wa-anatomy-hint {
+    font-size: 0.78rem;
+    color: var(--sl-color-gray-3);
+  }
+  .wa-anatomy-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 1rem;
+    padding: 1rem;
+  }
+  @media (max-width: 820px) {
+    .wa-anatomy-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .wa-diagram-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+  .wa-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 8px;
+    background: #0b0e14;
+    border: 1px solid #1f2937;
+  }
+  .wa-svg.is-hidden {
+    display: none;
+  }
+  .wa-spot {
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+  }
+  .wa-spot:hover .wa-hit {
+    stroke: #5eead4;
+    stroke-width: 1.4;
+  }
+  .wa-spot.is-selected .wa-hit {
+    stroke: #fbbf24;
+    stroke-width: 1.8;
+  }
+  .wa-part-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .wa-pill {
+    border: 1px solid var(--sl-color-hairline);
+    background: var(--sl-color-bg);
+    color: var(--sl-color-gray-2);
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+  .wa-pill.is-active {
+    border-color: #fbbf24;
+    color: #fbbf24;
+  }
+  .wa-detail-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    background: var(--sl-color-bg);
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 8px;
+    padding: 0.9rem;
+  }
+  .wa-detail-head {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+  .wa-detail-badge {
+    font-size: 0.7rem;
+    font-family: ui-monospace, monospace;
+    padding: 0.15rem 0.45rem;
+    border-radius: 4px;
+    background: rgba(13, 148, 136, 0.18);
+    color: #2dd4bf;
+    border: 1px solid rgba(45, 212, 191, 0.35);
+  }
+  .wa-detail-title {
+    margin: 0 !important;
+    font-size: 1rem !important;
+  }
+  .wa-detail-files {
+    font-family: ui-monospace, monospace;
+    font-size: 0.78rem;
+    color: #93c5fd;
+  }
+  .wa-detail-body {
+    margin: 0 !important;
+    font-size: 0.87rem;
+    line-height: 1.55;
+    color: var(--sl-color-gray-2);
+  }
+  .wa-detail-code {
+    margin: 0 !important;
+    padding: 0.65rem 0.75rem !important;
+    border-radius: 6px;
+    background: #161b22 !important;
+    border: 1px solid #30363d;
+    font-size: 0.75rem;
+    line-height: 1.45;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: #e6edf3;
+  }
+  :global([data-theme="light"]) .wa-detail-code {
+    background: #f6f8fa !important;
+    border-color: #d0d7de;
+    color: #1f2328;
+  }
+  :global([data-theme="light"]) .wa-detail-files {
+    color: #0550ae;
+  }
+  :global([data-theme="light"]) .wa-detail-badge {
+    color: #0f766e;
+  }
+  :global([data-theme="light"]) .wa-studio-link {
+    color: #0f766e;
+  }
+  .wa-detail-foot {
+    margin-top: auto;
+    padding-top: 0.35rem;
+  }
+  .wa-studio-link {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #2dd4bf;
+    text-decoration: none;
+  }
+  .wa-studio-link:hover {
+    text-decoration: underline;
+  }
+</style>
+
+<script is:inline>
+  (() => {
+    const DATA = {
+      classic: {
+        badge: "Classic .wsz",
+        hint: "Fixed 275×116 Classic layout. Click any region to inspect its .bmp / .txt files.",
+        parts: {
+          transport: {
+            title: "Transport Buttons + Eject",
+            files: "cbuttons.bmp (136×36, 24-bit BMP)",
+            body: "Winamp slices fixed rectangles out of cbuttons.bmp and stamps them onto fixed coordinates along the bottom-left of the 275×116 main window. Row 1 (y=0) is unpressed; Row 2 (y=18) is pressed. Eject sits after a 6px gap and is 22×16 instead of 23×18.",
+            code: "prev   (0,0)   23×18   down (0,18)  → window (16,88)\nplay   (23,0)  23×18   down (23,18) → window (39,88)\npause  (46,0)  23×18   down (46,18) → window (62,88)\nstop   (69,0)  23×18   down (69,18) → window (85,88)\nnext   (92,0)  22×18   down (92,18) → window (108,88)\neject  (114,0) 22×16   down (114,16)→ window (136,89)"
+          },
+          titlebar: {
+            title: "Titlebar, Window Controls & O-A-I-D-V Clutterbar",
+            files: "titlebar.bmp (344×87) + region.txt (optional)",
+            body: "Holds active and inactive 275×14 titlebars, the 275×14 windowshade bar, the 9×9 menu/min/shade/close buttons, and the vertical O-A-I-D-V clutterbar on the left edge (10,22). Add polygon points in region.txt to cut out non-rectangular window corners.",
+            code: "title.active    (27, 0)  275×14 → window (0,0)\ntitle.inactive  (27, 15) 275×14\nshade.active    (27, 29) 275×14\nclutterbar      (304, 0) 8×43   → window (10,22)"
+          },
+          readout: {
+            title: "LED Time, Play Icon, Bitrate & Mono/Stereo",
+            files: "numbers.bmp (or nums_ex.bmp) + playpaus.bmp + monoster.bmp",
+            body: "Time digits come from a single horizontal strip of 9×13 glyphs (0–9, blank, minus sign) inside the left LCD bay alongside the 9×9 play/pause indicator. Bitrate and kHz text come from text.bmp, and MONO/STEREO badges live in monoster.bmp.",
+            code: "numbers.bmp  99×13  (11 cells of 9×13: 0-9 + blank)\nnums_ex.bmp 108×13  (adds '-' at cell 11)\nplaypaus.bmp 42×9   (play, pause, stop icons)\nmonoster.bmp 56×24  (STEREO 29×12, MONO 27×12)"
+          },
+          ticker: {
+            title: "Scrolling Song Title",
+            files: "text.bmp (155×18)",
+            body: "Classic skins do not use TrueType fonts for the main window. Every character in the 154×13 song ticker (111,24), bitrate, and kHz display is cut from a fixed 5×6 character grid across three rows in text.bmp.",
+            code: "Row 0 (y=0):  A B C D E F G H I J K L M N O P Q R S T U V W X Y Z \" @\nRow 1 (y=6):  0 1 2 3 4 5 6 7 8 9 … : ( ) - ' ! _ + \\ / [ ] ^ & % . = $ #\nRow 2 (y=12): Â Ö Ä ? *   (space)"
+          },
+          vis: {
+            title: "76×16 Spectrum & Oscilloscope",
+            files: "viscolor.txt (24 lines of R,G,B)",
+            body: "Sits directly below the LED clock at (24,43) inside the left LCD bay. The 76×16 visualizer is drawn by the engine, not a bitmap: viscolor.txt assigns 24 RGB lines for background, dot grid, 16 spectrum bar rows (top to bottom), 5 oscilloscope colors, and peak cap.",
+            code: "0,0,0        // 0: background\n24,33,41     // 1: dot grid\n239,49,16    // 2: top of spectrum bar\n...\n45,212,191   // 23: peak cap"
+          },
+          sliders: {
+            title: "Volume, Balance & Seek (Posbar) Sliders",
+            files: "volume.bmp + balance.bmp + posbar.bmp",
+            body: "Volume (107,57) and Balance (177,57) are vertical filmstrips of 28 stacked frames that swap as you drag, with thumb sprites at y=422. The full-width seek bar (16,72) uses posbar.bmp: one 248×10 track plus a 29×10 thumb.",
+            code: "volume.bmp   28 frames × 15px (68×433), thumb y=422 → (107,57)\nbalance.bmp  28 frames × 15px (68×433), thumb y=422 → (177,57)\nposbar.bmp   track 248×10 + thumb 29×10             → (16,72)"
+          },
+          windows: {
+            title: "EQ, PL, Shuffle, Repeat & Secondary Windows",
+            files: "shufrep.bmp + eqmain.bmp, pledit.bmp, pledit.txt, gen.bmp",
+            body: "shufrep.bmp holds the EQ (219,58), PL (242,58), SHUFFLE (164,89), and REPEAT (210,89) toggle sprites. Secondary windows each have their own sheet (eqmain.bmp, pledit.bmp, gen.bmp), and omitted files fall back to the built-in Classic base skin.",
+            code: "shufrep.bmp  EQ/PL (23×12), SHUFFLE (47×15), REPEAT (28×15)\n\n[Text] (pledit.txt)\nNormal=#cbd5e1  Current=#2dd4bf  Font=Arial"
+          }
+        }
+      },
+      modern: {
+        badge: "Modern .wal",
+        hint: "Freeform resizable XML layout. Click any widget or drawer to see its tags and scripts.",
+        parts: {
+          transport: {
+            title: "Transport Buttons (Any Size or Position)",
+            files: "skin.xml → <bitmap> + <button action=\"PLAY\">",
+            body: "Nothing is locked to a fixed grid. You register sprites in <elements> (plus optional walkit @2x counterparts) and place <button> tags anywhere with built-in actions like PLAY, PAUSE, STOP, PREV, NEXT, and EJECT.",
+            code: "<button id=\"play\" action=\"PLAY\"\n  x=\"34\" y=\"84\"\n  image=\"btn.play\"\n  hoverimage=\"btn.play.hover\"\n  downimage=\"btn.play.down\" />"
+          },
+          titlebar: {
+            title: "Custom Titlebar, Move Drag & Layouts",
+            files: "xml/player.xml → <container> + <layout> + move=\"1\"",
+            body: "Any <layer> with move=\"1\" drags the window. A <container> can hold multiple <layout> views (like normal and shade); switching layouts resizes and reshapes the entire window. Set alpha/transparency directly with PNGs and desktopalpha=\"1\".",
+            code: "<container id=\"main\" name=\"Main Window\">\n  <layout id=\"normal\" background=\"main.bg\" desktopalpha=\"1\">\n    <layer id=\"drag\" x=\"0\" y=\"0\" w=\"0\" relatw=\"1\" h=\"22\" move=\"1\" />\n    <button action=\"SWITCH\" param=\"shade\" x=\"-32\" relatx=\"1\" y=\"4\" ... />\n  </layout>\n  <layout id=\"shade\" background=\"shade.bg\">...</layout>\n</container>"
+          },
+          readout: {
+            title: "Live Time, Bitrate & Status Readouts",
+            files: "<text display=\"time\" /> + <truetypefont> or <bitmapfont>",
+            body: "Use <text> with display=\"time\", \"songinfo\", \"songbitrate\", or \"songsamplerate\". You can render crisp TrueType fonts (bundled .ttf or system fonts) or pixel-art <bitmapfont> sheets, with alignment and right-anchoring.",
+            code: "<text id=\"time\" display=\"time\"\n  x=\"16\" y=\"44\" w=\"70\" h=\"24\"\n  font=\"Liberation Sans\" fontsize=\"22\" bold=\"1\"\n  color=\"45,212,191\" />"
+          },
+          ticker: {
+            title: "Song Title Ticker",
+            files: "<text display=\"songname\" ticker=\"1\" />",
+            body: "Set display=\"songname\" and ticker=\"1\" (or ticker=\"bounce\"). With relatw=\"1\" and a negative w, the title automatically stretches when the user resizes the window.",
+            code: "<text id=\"songname\" display=\"songname\"\n  x=\"16\" y=\"24\" w=\"-32\" relatw=\"1\" h=\"16\"\n  ticker=\"1\" color=\"226,232,240\" />"
+          },
+          vis: {
+            title: "Built-In Spectrum & EQ Curve",
+            files: "<vis /> and <eqvis />",
+            body: "Place <vis> at any rectangle and configure its 16 spectrum colors, peak color, and oscilloscope colors directly as XML attributes. For the equalizer window, drop in <eqvis> for a live frequency curve.",
+            code: "<vis id=\"vis\" x=\"204\" y=\"44\" w=\"82\" h=\"20\"\n  colorband1=\"45,212,191\" colorband16=\"13,148,136\"\n  colorbandpeak=\"255,255,255\" />"
+          },
+          sliders: {
+            title: "Resizable Sliders",
+            files: "<slider action=\"SEEK\" | \"VOLUME\" | \"PAN\" | \"EQ_BAND\" />",
+            body: "Sliders need only a thumb bitmap (plus optional hover/down states) and an action. Use orientation=\"vertical\" for EQ bands and relatw=\"1\" so the seek track stretches cleanly across resized windows.",
+            code: "<slider id=\"seek\" action=\"SEEK\"\n  x=\"16\" y=\"68\" w=\"-32\" relatw=\"1\" h=\"10\"\n  thumb=\"seek.thumb\" downthumb=\"seek.thumb.down\" />"
+          },
+          windows: {
+            title: "Multi-Window, Color Themes & MAKI Drawers",
+            files: "<container>, <gammaset>, Wasabi frames, scripts/*.maki",
+            body: "Add extra <container> windows (EQ, Playlist, Library), reuse Wasabi base frames via <group id=\"wasabi.standardframe.statusbar\" />, define instant <gammaset> color themes, and attach compiled MAKI (.maki) scripts for animated drawers, custom toggles, and state.",
+            code: "<script id=\"drawer\" file=\"scripts/drawer.maki\" />\n\n<gammaset id=\"Amber Hi-Fi\">\n  <gammagroup id=\"Display\" value=\"1800,400,-1800\" />\n</gammaset>"
+          }
+        }
+      }
+    };
+
+    document.querySelectorAll("[data-anatomy-root]").forEach((root) => {
+      if (root.dataset.ready) return;
+      root.dataset.ready = "1";
+      let mode = "classic";
+      let part = "transport";
+
+      const tabs = root.querySelectorAll("[data-mode]");
+      const svgs = root.querySelectorAll("[data-svg]");
+      const spots = root.querySelectorAll("[data-part]");
+      const pills = root.querySelectorAll("[data-pill]");
+      const hintEl = root.querySelector("[data-anatomy-hint]");
+      const badgeEl = root.querySelector("[data-detail-badge]");
+      const titleEl = root.querySelector("[data-detail-title]");
+      const filesEl = root.querySelector("[data-detail-files]");
+      const bodyEl = root.querySelector("[data-detail-body]");
+      const codeEl = root.querySelector("[data-detail-code]");
+      const studioLinkEl = root.querySelector("[data-studio-link]");
+
+      function render() {
+        const set = DATA[mode];
+        const info = set.parts[part] || set.parts.transport;
+        tabs.forEach((t) => t.classList.toggle("is-active", t.dataset.mode === mode));
+        svgs.forEach((svg) => svg.classList.toggle("is-hidden", svg.dataset.svg !== mode));
+        spots.forEach((s) => s.classList.toggle("is-selected", s.dataset.part === part));
+        pills.forEach((p) => p.classList.toggle("is-active", p.dataset.pill === part));
+        if (hintEl) hintEl.textContent = set.hint;
+        if (studioLinkEl) {
+          studioLinkEl.href = mode === "classic"
+            ? "/walkit/studio/?template=walkit-classic"
+            : "/walkit/studio/?template=walkit-modern";
+          studioLinkEl.textContent = mode === "classic"
+            ? "Open Classic in walkit-studio ↗"
+            : "Open Modern in walkit-studio ↗";
+        }
+        badgeEl.textContent = set.badge;
+        titleEl.textContent = info.title;
+        filesEl.textContent = info.files;
+        bodyEl.textContent = info.body;
+        codeEl.textContent = info.code;
+      }
+
+      tabs.forEach((t) => t.addEventListener("click", () => { mode = t.dataset.mode; render(); }));
+      spots.forEach((s) => {
+        s.addEventListener("click", () => { part = s.dataset.part; render(); });
+        s.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); part = s.dataset.part; render(); } });
+      });
+      pills.forEach((p) => p.addEventListener("click", () => { part = p.dataset.pill; render(); }));
+
+      render();
+    });
+  })();
+</script>

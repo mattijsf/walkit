@@ -1,0 +1,93 @@
+---
+title: Colors, Playlists & Cutouts (.txt)
+description: How viscolor.txt, pledit.txt, and region.txt work in Winamp Classic (.wsz) skins, with live interactive previews and direct links to walkit-studio.
+---
+
+import ClassicConfigEditor from "../../../../components/ClassicConfigEditor.astro";
+
+Besides `.bmp` sprite sheets, Classic skins use three small plain-text files to control the visualizer colors, playlist typography, and custom non-rectangular window shapes. Explore each format interactively below, or click **Edit in walkit-studio ↗** on any panel to edit it live on a full running skin with inline color-gutter pickers.
+
+---
+
+## `viscolor.txt` (24 lines)
+
+Controls every pixel drawn inside the `76×16` spectrum analyzer and oscilloscope box.
+
+<ClassicConfigEditor mode="vis" />
+
+Each line holds three comma-separated `0–255` numbers (`R,G,B`). Everything after the third number is treated as a comment.
+
+| Lines | What they color |
+|---|---|
+| `0` | Visualizer background |
+| `1` | Faint checkerboard / dot grid behind the bars |
+| `2 – 17` | Spectrum analyzer bar gradient from **top (`2`)** down to **bottom (`17`)** |
+| `18 – 22` | Oscilloscope waveform colors (center to outer edges) |
+| `23` | Floating peak cap on top of each spectrum bar |
+
+Keep all 24 lines in order. If a line is missing, Winamp falls back to its default green-to-red entry for that slot.
+
+---
+
+## `pledit.txt` (Playlist & Video styling)
+
+Controls the Playlist Editor colors, font, Video window status colors, and optional `gen.bmp` title digits.
+
+<ClassicConfigEditor mode="pl" />
+
+Standard Windows INI format under a `[Text]` header:
+
+```ini
+[Text]
+Normal=#CBD5E1
+Current=#2DD4BF
+NormalBG=#11161D
+SelectedBG=#134E4A
+Font=Arial
+mbFG=#CBD5E1
+mbBG=#0D1014
+
+[Misc]
+UseGenNums=1
+```
+
+- `Normal`: regular track rows
+- `Current`: the track currently playing
+- `NormalBG`: playlist background fill
+- `SelectedBG`: highlight bar behind selected tracks
+- `Font`: system font family name (`Arial`, `Tahoma`, `Verdana`, etc.)
+- `mbFG` / `mbBG`: optional foreground and background colors for the Video window status line
+- `[Misc]` `UseGenNums=1`: optional flag enabling digits, `-`, and `:` from `gen.bmp`'s title font
+
+---
+
+## `region.txt` (Window Cutouts)
+
+Classic `.bmp` files have no alpha transparency, so Classic skins create **any arbitrary silhouette** (rounded corners, chamfered bevels, 3D objects, detached floating panels, or hollow cutouts) using **`region.txt`**.
+
+<ClassicConfigEditor mode="rgn" />
+
+`region.txt` accepts **as many arbitrary polygons and vertices as you want** across four window sections (`[Normal]`, `[WindowShade]`, `[Equalizer]`, `[EqualizerWS]`):
+
+```ini
+[Normal]
+NumPoints=6
+PointList=138,2, 244,24, 244,88, 138,114, 32,88, 32,24
+```
+
+- `NumPoints` lists how many vertices each polygon has. Pass multiple comma-separated counts (for example `NumPoints=4, 4`) to define **multiple disconnected shapes** or **punch transparent holes** inside an outer polygon (Winamp uses Windows' even-odd poly-polygon fill).
+- `PointList` lists `x,y` pairs in window coordinates (`0..275`, `0..116`).
+- Pixels **inside** the resulting region stay visible and clickable; everything outside is completely cut away and clicks pass straight through to the desktop.
+
+> **Tip:** Inside <a href="/walkit/studio/?template=walkit-classic&mode=paint&file=main.bmp" target="_blank" rel="noopener">walkit-studio's Paint mode ↗</a>, the built-in **Region Maker** can also generate `region.txt` automatically from a chroma-key background color on `main.bmp` or `eqmain.bmp`.
+
+### How sculpted 3D Classic skins (like *The Cube*) are made
+
+Skins like <a href="https://skins.webamp.org/skin/a6690af323bd738d742842ca9f664dd7/the_Cube_v2_by_Kuki.wsz" target="_blank" rel="noopener noreferrer">The Cube v2 (Winamp Skin Museum)</a> look like a floating 3D object even though Winamp Classic is still a `275×116` bitmap underneath:
+
+1. **Paint the object inside `275×116`:** Draw the object inside `main.bmp` and `eqmain.bmp`, placing its visual faces over the fixed Winamp coordinates where the transport buttons, clock, and sliders live. Fill the unused surrounding area with a flat background color.
+2. **Trace the silhouette into `region.txt`:** Either trace the outline as a polygon with `PointList`, or convert a black-and-white silhouette mask into 1-pixel-tall horizontal scanline rectangles (`NumPoints=4,4,4,...`), just like `walkit-studio`'s Region Maker does automatically.
+3. **Cut away unused controls:** Anything sitting outside the `region.txt` polygon is clipped away and never shown.
+4. **Shape the Equalizer too:** Adding an `[Equalizer]` section lets the EQ window take its own custom silhouette that docks seamlessly against the main window.
+
+If you omit `region.txt`, every window is a clean rectangle. For soft drop shadows or semi-transparent glass edges (8-bit alpha instead of 1-bit cutouts), use a [Modern (`.wal`) skin](/walkit/skinning/modern/overview/).

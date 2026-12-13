@@ -1,0 +1,164 @@
+---
+title: Multi-Window, EQ & Wasabi Base
+description: Building a multi-window Winamp modern skin with an Equalizer, shaped regions, Shade mode, and Wasabi StandardFrame.
+---
+
+import SkinPlayground from "../../../../components/SkinPlayground.astro";
+
+A full Winamp skin isn't one window: it's a family of `<container>`s (Main, Equalizer, Playlist, Video) that open, close, and dock together.
+
+## Adding an Equalizer window
+
+Create a second `<container id="eq" name="Equalizer">` with `default_x` and `default_y` so it docks neatly below your main window on first launch.
+
+Inside its `<layout>`, combine:
+- `<eqvis id="eq.vis" ... />` to draw the frequency curve in real time
+- Ten vertical `<slider>`s with `orientation="vertical"`, `action="EQ_BAND"`, and `param="1"` through `param="10"`
+- Optional preamp slider (`action="EQ_PREAMP"`) and a toggle button (`action="EQ_TOGGLE"` on the main window)
+
+## Shaped windows and transparency
+
+By default, every `<layout>` is a rectangle. To make rounded corners, cutouts, or floating shapes:
+
+- **`sysregion="1"`**: Put this on your background `<layer>` so Winamp builds a hit-test / clipping mask from the PNG's transparent pixels.
+- **`desktopalpha="1"`**: Put this on `<layout>` for smooth alpha-blended edges and drop shadows.
+- **`ghost="1"`**: Put this on decorative overlays so mouse clicks pass through to the controls underneath.
+
+## `Wasabi:StandardFrame` vs self-contained frames
+
+Playlist, Media Library, and Video windows often borrow Winamp's built-in chrome via `<Wasabi:StandardFrame:Status>` and `<windowholder hold="guid:{45F3F7C1-A6F3-4EE6-A15E-125E92FC3F8D}" />`.
+
+That saves work, *but* it requires the host to have Winamp's `wasabi` base folder (see [The wasabi base](/walkit/wasabi-base/)). If you draw your own 9-slice `<grid>` frame around a `<windowholder>` or `<component>`, your skin looks complete everywhere: on Windows, macOS, Android, and the web.
+
+## Try it: Main Window + Equalizer with MAKI presets
+
+Drag any of the 10 EQ sliders to watch the `<eqvis>` curve respond, or click the two preset buttons on the left of the EQ (`Flat` and `V`) powered by MAKI. Click **Edit in walkit-studio ↗** to inspect both windows, debug the MAKI bindings, or add a Playlist container.
+
+<SkinPlayground
+  title="Example: Main + Equalizer (2 Containers + MAKI)"
+  filename="multi-window-eq.wal"
+  height={275}
+  showPlayerBar={true}
+  xml={`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<WinampAbstractionLayer version="1.35">
+  <skininfo>
+    <version>1.0</version>
+    <name>Multi-Window EQ</name>
+    <author>You</author>
+  </skininfo>
+
+  <elements>
+    <color id="well" value="12,14,17" />
+    <color id="ink" value="224,230,236" />
+    <color id="accent" value="45,212,191" />
+    <color id="muted" value="120,130,142" />
+
+    <bitmap id="p.tl" file="images/panel.png" x="0"  y="0"  w="8" h="8" />
+    <bitmap id="p.t"  file="images/panel.png" x="8"  y="0"  w="8" h="8" />
+    <bitmap id="p.tr" file="images/panel.png" x="16" y="0"  w="8" h="8" />
+    <bitmap id="p.l"  file="images/panel.png" x="0"  y="8"  w="8" h="8" />
+    <bitmap id="p.m"  file="images/panel.png" x="8"  y="8"  w="8" h="8" />
+    <bitmap id="p.r"  file="images/panel.png" x="16" y="8"  w="8" h="8" />
+    <bitmap id="p.bl" file="images/panel.png" x="0"  y="16" w="8" h="8" />
+    <bitmap id="p.b"  file="images/panel.png" x="8"  y="16" w="8" h="8" />
+    <bitmap id="p.br" file="images/panel.png" x="16" y="16" w="8" h="8" />
+
+    <bitmap id="btn.n" file="images/btn-normal.png" />
+    <bitmap id="btn.h" file="images/btn-hover.png" />
+    <bitmap id="btn.d" file="images/btn-down.png" />
+
+    <bitmap id="play.n" file="images/play.png" />
+    <bitmap id="play.h" file="images/play-hover.png" />
+    <bitmap id="play.d" file="images/play-down.png" />
+    <bitmap id="stop.n" file="images/stop.png" />
+    <bitmap id="stop.h" file="images/stop-hover.png" />
+    <bitmap id="stop.d" file="images/stop-down.png" />
+
+    <bitmap id="thumb.n" file="images/thumb.png" />
+    <bitmap id="thumb.h" file="images/thumb-hover.png" />
+    <bitmap id="thumb.d" file="images/thumb-down.png" />
+  </elements>
+
+  <container id="main" name="Main Window" default_visible="1">
+    <layout id="normal" w="320" h="96">
+      <grid
+        id="bg" x="0" y="0" w="0" h="0" relatw="1" relath="1"
+        topleft="p.tl" top="p.t" topright="p.tr"
+        left="p.l" middle="p.m" right="p.r"
+        bottomleft="p.bl" bottom="p.b" bottomright="p.br"
+      />
+      <rect id="well" x="10" y="10" w="300" h="44" filled="1" color="well" />
+      <vis id="vis" x="16" y="14" w="68" h="36" colorband1="45,212,191" colorbandpeak="224,230,236" />
+      <text id="time" x="92" y="14" w="64" h="18" display="time" font="Arial" fontsize="15" bold="1" color="accent" />
+      <text id="song" x="92" y="34" w="210" h="16" display="songname" ticker="1" font="Arial" fontsize="12" color="ink" />
+
+      <button id="play" x="10" y="64" w="24" h="20" image="play.n" hoverimage="play.h" downimage="play.d" action="PLAY" />
+      <button id="stop" x="38" y="64" w="24" h="20" image="stop.n" hoverimage="stop.h" downimage="stop.d" action="STOP" />
+      <button id="eq.tog" x="-34" relatx="1" y="64" w="24" h="20" image="btn.n" hoverimage="btn.h" downimage="btn.d" action="EQ_TOGGLE" tooltip="Toggle EQ" />
+    </layout>
+  </container>
+
+  <container id="eq" name="Equalizer" default_visible="1" default_x="0" default_y="104">
+    <layout id="normal" w="320" h="124">
+      <grid
+        id="eq.bg" x="0" y="0" w="0" h="0" relatw="1" relath="1"
+        topleft="p.tl" top="p.t" topright="p.tr"
+        left="p.l" middle="p.m" right="p.r"
+        bottomleft="p.bl" bottom="p.b" bottomright="p.br"
+      />
+      <text id="eq.hdr" x="12" y="8" w="100" h="16" default="EQUALIZER" font="Arial" fontsize="11" bold="1" color="accent" />
+      <eqvis id="eq.vis" x="12" y="28" w="102" h="54" colorpreamp="224,230,236" colorbandtop="45,212,191" colorbandmid="32,150,136" colorbandbottom="14,52,49" />
+
+      <button id="eq.flat" x="12" y="92" w="24" h="20" image="btn.n" hoverimage="btn.h" downimage="btn.d" tooltip="Flat" />
+      <text id="lbl.flat" x="38" y="95" w="28" h="14" default="Flat" font="Arial" fontsize="10" color="ink" />
+      <button id="eq.v" x="68" y="92" w="24" h="20" image="btn.n" hoverimage="btn.h" downimage="btn.d" tooltip="V-Shape" />
+      <text id="lbl.v" x="94" y="95" w="30" h="14" default="V" font="Arial" fontsize="10" color="ink" />
+
+      <slider id="b1"  x="128" y="26" w="14" h="84" orientation="vertical" thumb="thumb.n" hoverthumb="thumb.h" downthumb="thumb.d" action="EQ_BAND" param="1" />
+      <slider id="b2"  x="146" y="26" w="14" h="84" orientation="vertical" thumb="thumb.n" hoverthumb="thumb.h" downthumb="thumb.d" action="EQ_BAND" param="2" />
+      <slider id="b3"  x="164" y="26" w="14" h="84" orientation="vertical" thumb="thumb.n" hoverthumb="thumb.h" downthumb="thumb.d" action="EQ_BAND" param="3" />
+      <slider id="b4"  x="182" y="26" w="14" h="84" orientation="vertical" thumb="thumb.n" hoverthumb="thumb.h" downthumb="thumb.d" action="EQ_BAND" param="4" />
+      <slider id="b5"  x="200" y="26" w="14" h="84" orientation="vertical" thumb="thumb.n" hoverthumb="thumb.h" downthumb="thumb.d" action="EQ_BAND" param="5" />
+      <slider id="b6"  x="218" y="26" w="14" h="84" orientation="vertical" thumb="thumb.n" hoverthumb="thumb.h" downthumb="thumb.d" action="EQ_BAND" param="6" />
+      <slider id="b7"  x="236" y="26" w="14" h="84" orientation="vertical" thumb="thumb.n" hoverthumb="thumb.h" downthumb="thumb.d" action="EQ_BAND" param="7" />
+      <slider id="b8"  x="254" y="26" w="14" h="84" orientation="vertical" thumb="thumb.n" hoverthumb="thumb.h" downthumb="thumb.d" action="EQ_BAND" param="8" />
+      <slider id="b9"  x="272" y="26" w="14" h="84" orientation="vertical" thumb="thumb.n" hoverthumb="thumb.h" downthumb="thumb.d" action="EQ_BAND" param="9" />
+      <slider id="b10" x="290" y="26" w="14" h="84" orientation="vertical" thumb="thumb.n" hoverthumb="thumb.h" downthumb="thumb.d" action="EQ_BAND" param="10" />
+
+      <script id="eq.script" file="scripts/main.maki" />
+    </layout>
+  </container>
+</WinampAbstractionLayer>`}
+  maki={`#include <lib/std.mi>
+
+Global Button btnFlat, btnV;
+
+System.onScriptLoaded() {
+  Group g = getScriptGroup();
+  btnFlat = g.findObject("eq.flat");
+  btnV = g.findObject("eq.v");
+}
+
+btnFlat.onLeftClick() {
+  int i = 0;
+  while (i < 10) {
+    setEqBand(i, 0);
+    i++;
+  }
+  debugString("EQ set to Flat", 0);
+}
+
+btnV.onLeftClick() {
+  setEqBand(0, 85);
+  setEqBand(1, 55);
+  setEqBand(2, 15);
+  setEqBand(3, -25);
+  setEqBand(4, -40);
+  setEqBand(5, -40);
+  setEqBand(6, -20);
+  setEqBand(7, 25);
+  setEqBand(8, 60);
+  setEqBand(9, 85);
+  debugString("EQ set to V-Shape", 0);
+}`}
+/>

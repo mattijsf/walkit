@@ -1,0 +1,69 @@
+---
+title: Winamp Skinning Guide
+description: Beginner-friendly guide to Classic (.wsz) and Modern (.wal) Winamp skins, with visual anatomy diagrams, live examples, schema references, and walkit-studio.
+---
+
+import SkinAnatomy from "../../../components/SkinAnatomy.astro";
+
+A Winamp skin is just a ZIP archive with a different file extension. Rename any `.wsz` or `.wal` file to `.zip` and unzip it, and you can inspect every image, text config, XML file, and script inside.
+
+You do not need any prior skinning experience to follow this guide. There are two Winamp skin formats, and `walkit` runs both:
+
+| | Classic (`.wsz`) | Modern (`.wal`) |
+|---|---|---|
+| **How it works** | Fixed-size 24-bit `.bmp` sprite sheets + plain `.txt` configs + optional `.cur` cursors | Plain XML layout (`skin.xml`) + PNG/BMP sprites + optional MAKI scripts |
+| **Window size** | Main and Equalizer are fixed at `275×116` (`275×14` shaded); Playlist/Video/Library tile in steps | Any size, free resizing via relative coordinates, smooth alpha shapes |
+| **Color themes** | One fixed color palette per skin | Built-in `<gammaset>` themes tint groups of graphics live |
+| **Scripting** | None | Compiled MAKI bytecode (`.maki`) for animated drawers, presets, and custom UI state |
+| **HiDPI (`@2x`)** | Standard `1×` BMPs | Optional `@2x` PNG twins alongside `1×` fallbacks (`walkit` extension; Winamp 5 uses the `1×` file) |
+| **Best for** | Pure pixel-art reskins you can paint in an afternoon | Custom window shapes, resizable layouts, live color themes, and scripted controls |
+
+---
+
+## Step 1: Click through the anatomy of a skin
+
+If you have never built a Winamp skin before, start here. Switch between **Classic (`.wsz`)** and **Modern (`.wal`)**, then click any button, slider, readout, or panel to see which files own it.
+
+<SkinAnatomy />
+
+---
+
+## Step 2: Use `walkit-studio` for all editing
+
+Every interactive example in these guides runs live right inside the page, and includes an **Edit in walkit-studio ↗** button that opens the full workbench in a new browser tab.
+
+**`walkit-studio`** runs the real `walkit` engine in your browser (WebAssembly) or natively on desktop, supporting both **Modern (`.wal`)** and **Classic (`.wsz`)** skins:
+
+- **Inspect** any skin (including dropping `Winamp Modern.wal` or any `.wsz` straight onto the window) to pick elements, see connected bitmaps/scripts/XML, or middle-click any widget for quick actions.
+- **Code** with full XML, MAKI, `viscolor.txt`, `pledit.txt`, and `region.txt` autocomplete, inline color-gutter pickers, and schema hover docs.
+- **Paint** sprites in an Aseprite-style pixel editor with real-time preview, mirror symmetry, Classic pixel-zone overlays, `@2x` HiDPI pairing, Region Maker, 9-Slice XML generator, and animated `.cur`/`.ani` cursor preview.
+- **Debug** MAKI scripts, console logs, Draw List commands, and skin validation warnings, then export a Winamp 5-compatible `.wal` or `.wsz`.
+
+<div style="margin: 1.1rem 0;">
+  <a class="studio-cta" href="/walkit/studio/" target="_blank" rel="noopener">Launch walkit-studio ↗</a>
+</div>
+
+Read the full [walkit-studio Guide](/walkit/skinning/tools/studio/) for shortcuts, templates, and URL deep-linking.
+
+---
+
+## Reading path
+
+- **New to skinning & want to paint a Classic `.wsz`?**
+  1. [Anatomy of a `.wsz` Skin](/walkit/skinning/classic/anatomy/): archive layout, windows, and interactive sprite-sheet map
+  2. [Classic Sprite Sheets & Zones](/walkit/skinning/classic/sprite-sheets/): visual zone maps and pixel coordinates for all 18 sheets
+  3. [Colors, Playlists & Cutouts (`.txt`)](/walkit/skinning/classic/config-and-regions/): `viscolor.txt`, `pledit.txt`, and `region.txt`
+  4. [Cursors, Video & Library Windows](/walkit/skinning/classic/cursors-and-extra-windows/): static/animated `.cur` slots, `video.bmp`, `gen.bmp`, and `genex.bmp`
+- **Want to build a Modern `.wal` skin?**
+  1. [Anatomy of a `.wal` Skin](/walkit/skinning/modern/overview/): ZIP structure, XML tree, and your first live skin
+  2. [Layout & Positioning](/walkit/skinning/modern/layout-and-positioning/): relative coordinates, 9-slice `<grid>`, and `<groupdef>`
+  3. [Controls & Actions](/walkit/skinning/modern/controls-and-actions/): buttons, sliders, displays, and visualizers with zero scripting
+  4. [Color Themes & Fonts](/walkit/skinning/modern/themes-and-fonts/): `<gammaset>` themes, TrueType fonts, and bitmap fonts
+  5. [High-Density Assets (`@2x`)](/walkit/skinning/modern/high-density-assets/): sharp Retina art with automatic `1×` Winamp 5 fallbacks
+  6. [Multi-Window, EQ & Wasabi Base](/walkit/skinning/modern/multi-window-and-eq/): multiple containers, shaped windows, and EQ
+  7. [MAKI Scripting](/walkit/skinning/modern/maki-scripting/): event handlers, animations, timers, and state
+- **Schema References & Pitfalls:**
+  - [XML Schema Reference](/walkit/skinning/modern/xml-reference/): all 55 elements, 29 global attributes, 29 actions, and bindings generated from `spec/skin-docs.json`
+  - [MAKI Schema & API Reference](/walkit/skinning/modern/maki-reference/): all 54 classes and 867 methods/events generated from `spec/maki-docs.json`
+  - [Things to Look Out For](/walkit/skinning/modern/gotchas/): common Winamp 5 and `mc.exe` pitfalls
+  - [Example Skins](/walkit/skinning/modern/example-skins/): complete `.wal` and `.wsz` skins ready to inspect and download

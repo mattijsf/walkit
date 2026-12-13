@@ -1,0 +1,59 @@
+---
+title: High-Density Assets (@2x)
+description: How to ship sharp @2x Retina and HiDPI artwork in .wal skins while keeping full Winamp 5 compatibility via 1× fallbacks.
+---
+
+Original Winamp skins were drawn for 96 DPI CRT monitors. On Retina laptops, 4K desktops, and phones (or in Winamp's 2× double-size mode), 1× bitmaps get stretched up and thin lines turn soft or blocky.
+
+`@2x` artwork is a **`walkit` extension** to the `.wal` format, not a desktop Winamp 5 feature. `walkit` picks up `@2x` files automatically when they sit beside the `1×` originals, while desktop Winamp 5 ignores them and renders the `1×` files as usual.
+
+## The naming rule
+
+For any image referenced by a `<bitmap>` in `skin.xml`, put a double-resolution copy next to it with `@2x` before the extension:
+
+```text
+my-skin.wal
+├── skin.xml
+└── images/
+    ├── panel.png        # 24×24 px (1× fallback for Winamp 5 & 1× screens)
+    ├── panel@2x.png     # 48×48 px (2× art for walkit when scale > 1)
+    ├── play.png         # 24×20 px
+    └── play@2x.png      # 48×40 px
+```
+
+Leave `skin.xml` untouched. Every `x`, `y`, `w`, and `h` stays in **1× logical pixels**:
+
+```xml
+<elements>
+  <!-- Points to images/panel.png; walkit picks up images/panel@2x.png automatically -->
+  <bitmap id="p.tl" file="images/panel.png" x="0" y="0" w="8" h="8" />
+  <bitmap id="p.t"  file="images/panel.png" x="8" y="0" w="8" h="8" />
+</elements>
+```
+
+When `walkit` draws at `scale > 1`, it samples `images/panel@2x.png` at `(x * 2, y * 2, w * 2, h * 2)`. In the example above, `x="8" w="8"` reads `x="16" w="16"` from the `@2x` file.
+
+## Always keep the `1×` fallback
+
+Never ship *only* `images/play@2x.png`. Keep `images/play.png` beside it:
+
+- **Winamp 5 compatibility:** Desktop Winamp 5 ignores `@2x` files and loads `images/play.png` directly.
+- **1× screens and layout math:** `walkit` uses the `1×` file on standard-DPI displays and computes layout bounds in 1× logical pixels.
+- **Exact 2:1 dimensions:** Make `name@2x.png` exactly `2 × width` by `2 × height` of `name.png`. Off-by-one sizes shift sprite-sheet crop seams.
+
+## Painting `@2x` skins in `walkit-studio`
+
+In <a href="/walkit/studio/?template=starter&mode=paint" target="_blank" rel="noopener">walkit-studio's Paint mode ↗</a>, **Paint** pairs every `1×` sprite with its `@2x` twin automatically:
+
+- Paint at **`@2x HiDPI`** with **`Auto-sync 1×`** and **`Live in Skin`** checked so every brushstroke updates the live preview right away and downsamples a crisp `1×` fallback into the project.
+- Or paint at **`1×`** first and click **`Generate @2x (2×)`** to upscale and refine fine edges (you can undo with **`Remove @2x`** / **`Restore @2x`** anytime).
+- Toggle **`Density: 1× | 2× (@2x)`** in the top strip to compare both densities live, and check **Debug → Validator** to flag any `@2x` file with missing fallbacks, mismatched dimensions, or large visual drift between `1×` and `@2x`.
+- On **Export .wal**, `walkit-studio` automatically generates any missing `1×` fallback PNG so exported skins always open cleanly in Winamp 5.
+
+## Where `@2x` works
+
+- `<bitmap>` sprites (both whole files and `x/y/w/h` sprite-sheet slices)
+- 9-slice `<grid>` and `<progressgrid>` panels
+- `<button>`, `<togglebutton>`, `<slider>` thumbs, `<layer>`, `<animatedlayer>`
+- Color themes (`gammagroup` tints `1×` and `@2x` identically)
+- Shaped window masks (`sysregion="1"`)

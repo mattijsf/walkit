@@ -1,0 +1,88 @@
+---
+title: Cursors, Video & Library Windows
+description: Custom static and animated (.cur / .ani) cursors, video.bmp, gen.bmp, and genex.bmp's hidden 24-color palette in Winamp Classic (.wsz) skins.
+---
+
+import ClassicCursorsTable from "../../../../components/ClassicCursorsTable.astro";
+
+Most Classic skin tutorials stop after `main.bmp`, `eqmain.bmp`, and `pledit.bmp`. Winamp Classic skins actually go much further: you can replace **24 pointer cursor slots** (including **animated `.ani` cursors**), theme the **Video window** (`video.bmp`), and control the **Media Library / plugin dialog palette** via a hidden pixel row in `genex.bmp`.
+
+---
+
+## Custom & Animated Cursors (`.cur` / `.ani`)
+
+Winamp switches the mouse pointer depending on which window and control you hover over: a move cursor on titlebars, horizontal arrows on sliders, vertical arrows on EQ faders and scrollbars, diagonal resize arrows on corners, and custom pointers over close buttons.
+
+### Animated cursors work inside `.cur` files
+
+Winamp only looks up **`.cur` filenames** (`normal.cur`, `titlebar.cur`, etc.), never `.ani`. Because Windows loads each file with `LoadCursorFromFile` (and `walkit` sniffs the file header the same way), **you can rename any standard Windows animated cursor (`.ani`, RIFF `ACON` format) to `.cur`** and place it at the root of your `.wsz`.
+
+Both Winamp 5.666 and `walkit` play its animation frames in order (`seq`) using the file's frame timing (`rate`, measured in 1/60th-second jiffies).
+
+### Format rules
+
+- **Static `.cur` / `.ico`:** Standard uncompressed Windows DIB (`1`, `4`, `8`, `24`, or `32`-bit color + 1-bit AND mask), up to `256×256` px, with an explicit `(hot_x, hot_y)` click hotspot. Avoid PNG-compressed `.cur` frames, as classic Winamp and `walkit` expect uncompressed DIB cursor data.
+- **Animated `.ani` (renamed to `.cur`):** Standard RIFF `ACON` container holding an `anih` header, `LIST/fram` of `icon` DIB frames, and optional `rate` / `seq` chunks.
+- **Fallback:** Any cursor file you omit falls back to Winamp's built-in base cursor for that slot's role. Providing `close.cur` does *not* automatically replace `eqclose.cur` or `pclose.cur`, because each window checks its own filename first.
+
+### All Classic cursor filenames
+
+<ClassicCursorsTable />
+
+---
+
+## Video Window (`video.bmp`)
+
+`video.bmp` (`280×184`) frames the resizable Video window in the same tiled style as `pledit.bmp`:
+
+- **Frame borders:** `20 px` titlebar, `11 px` left border, `8 px` right border, `38 px` bottom bar.
+- **Bottom buttons:** 5 buttons of `15×18` starting at `(9, h - 29)`: Fullscreen (`FS`), `1×`, `2×`, `TV`, and `MISC`.
+- **Status line colors:** Set `mbFG` and `mbBG` under `[Text]` in `pledit.txt` to style the video status text and its background bar.
+- See all 15 zones visually in [Classic Sprite Sheets & Zones (`video.bmp`)](/walkit/skinning/classic/sprite-sheets/#sheet-video) or <a href="/walkit/studio/?template=walkit-classic&mode=paint&file=video.bmp" target="_blank" rel="noopener">paint `video.bmp` in walkit-studio ↗</a>.
+
+---
+
+## Generic / Library Windows (`gen.bmp` & `genex.bmp`)
+
+Winamp uses `gen.bmp` to frame the Media Library, AVS visualization window, and third-party plugin windows (`20 px` top bar, `11 px` left, `8 px` right, `14 px` bottom), and reads a proportional bitmap title font directly out of `gen.bmp`.
+
+- Add `[Misc]` `UseGenNums=1` to `pledit.txt` to render digits (`0–9`), `-`, and `:` in window titles from rows `y = 72` and `y = 80`.
+- Draw the `7×7` bottom-right **resize grip** at `(112, 59)` inside the bottom-right bar `(0, 57)`. Leave `(118, 72)` (`7×7`) as a plain background patch; Winamp blits it over the grip only for fixed-size plugin windows.
+- Inspect every zone in [Classic Sprite Sheets & Zones (`gen.bmp`)](/walkit/skinning/classic/sprite-sheets/#sheet-gen) or <a href="/walkit/studio/?template=walkit-classic&mode=paint&file=gen.bmp" target="_blank" rel="noopener">open `gen.bmp` in walkit-studio ↗</a>.
+
+### `genex.bmp`'s hidden 24-color palette row
+
+Beyond scrollbars and buttons, Winamp reads **24 RGB dialog colors** from **row `y = 0`** of `genex.bmp`, spaced 2 pixels apart starting at `x = 48` (`x = 48 + 2 * index`):
+
+| Index | Pixel `x` (`y=0`) | What it colors |
+|---:|---:|---|
+| `0` | `48` | List item background (`ItemBg`) |
+| `1` | `50` | List item text (`ItemFg`) |
+| `2` | `52` | Dialog / window background (`WindowBg`) |
+| `3` | `54` | Button text (`ButtonFg`) |
+| `4` | `56` | Dialog / window text (`WindowFg`) |
+| `5` | `58` | Highlight / bevel (`Hilite`) |
+| `6` | `60` | Selected item background (`SelColor`) |
+| `7` | `62` | List column header background |
+| `8` | `64` | List column header text |
+| `9–11` | `66, 68, 70` | List header frame (top / middle / bottom) |
+| `12` | `72` | Empty area past last list header column |
+| `13–14` | `74, 76` | Scrollbar thumb & track |
+| `15–16` | `78, 80` | Inactive scrollbar thumb & track |
+| `17` | `82` | Corner dead area between two scrollbars |
+| `18–19` | `84, 86` | Active selection bar text & background |
+| `20–21` | `88, 90` | Inactive selection bar text & background |
+| `22–23` | `92, 94` | Alternating (even) list row background & text |
+
+> **Sentinel pixels:** Setting a slot to cyan `#00C6FF` (or matching the color at pixel `x = 111, y = 0`) marks that slot as unset so Winamp derives it from the base colors or defaults.
+
+---
+
+## Legacy & Plugin Sheets (`mb.bmp`, `avs.bmp`, and 3rd-party plugins)
+
+Because a `.wsz` is just a ZIP archive and Winamp ignores filenames it doesn't recognize, older Classic skins in the wild (and on the <a href="https://skins.webamp.org/" target="_blank" rel="noopener noreferrer">Winamp Skin Museum</a>) sometimes include extra sheets for discontinued Winamp 2 windows or third-party plugins:
+
+- **`mb.bmp` (Minibrowser):** Framed Winamp 2's built-in MiniBrowser window (removed in Winamp 5; its `mbFG`/`mbBG` colors in `pledit.txt` were carried over to the Video window).
+- **`avs.bmp` (AVS):** Skinned the standalone Winamp 2 Advanced Visualization Studio window. In Winamp 5 and `walkit`, the visualization container is framed with `gen.bmp` instead.
+- **3rd-party plugin sheets (`mikroamp.bmp`, `vidamp.bmp`, etc.):** Classic Winamp 2 plugins looked inside the active `.wsz` for their own `.bmp` sheets. Neither Winamp 5 nor `walkit` renders them without the original plugin, though `walkit` preserves all files safely in the archive.
+- **Optional substitutes:** `nums_ex.bmp` and `balance.bmp` are optional. If you omit them, Winamp and `walkit` reuse `numbers.bmp` and `volume.bmp` instead.

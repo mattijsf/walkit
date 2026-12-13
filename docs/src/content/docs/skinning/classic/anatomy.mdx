@@ -1,0 +1,62 @@
+---
+title: Anatomy of a .wsz Skin
+description: What lives inside a Winamp Classic (.wsz) archive, how the fixed 275×116 grid works, and an interactive visual map of every sprite sheet.
+---
+
+import ClassicSheetExplorer from "../../../../components/ClassicSheetExplorer.astro";
+
+A Classic Winamp skin (`.wsz`) has no XML and no scripts. It is a flat ZIP archive containing 24-bit `.bmp` **sprite sheets** (images where multiple buttons or states sit side by side in a fixed grid), up to three plain `.txt` configuration files, and optional `.cur` pointer cursors.
+
+Winamp detects a Classic skin by looking for `main.bmp` at the archive root (with no `skin.xml`). Every button, slider, font glyph, and window edge is hard-wired to exact pixel coordinates (called **zones**) inside specific filenames.
+
+## What goes inside the ZIP
+
+You only *have* to include `main.bmp`. For every file you leave out, Winamp (and `walkit`) silently falls back to the built-in Classic base skin. That makes it easy to reskin just the main player first, then add the equalizer, playlist, video, and cursors later.
+
+```text
+my-classic-skin.wsz
+├── main.bmp        # 275×116 main window background (required)
+├── cbuttons.bmp    # 136×36  prev / play / pause / stop / next / eject
+├── titlebar.bmp    # 344×87  active, inactive & shade titlebars + 9×9 buttons
+├── posbar.bmp      # 307×10  seek track + idle/pressed thumb
+├── volume.bmp      # 68×433  28 stacked volume frames + thumb
+├── balance.bmp     # 68×433  28 stacked balance frames + thumb
+├── shufrep.bmp     # 92×85   repeat, shuffle, EQ & PL toggles
+├── text.bmp        # 155×18  5×6 bitmap font for title, kbps, kHz
+├── numbers.bmp     # 99×13   9×13 digits 0–9 + blank (or nums_ex.bmp 108×13 with '-')
+├── playpaus.bmp    # 42×9    play / pause / stop status indicator
+├── monoster.bmp    # 56×24   STEREO / MONO badges
+├── eqmain.bmp      # 275×315 equalizer body, sliders, buttons, graph backdrop
+├── eq_ex.bmp       # 275×82  equalizer windowshade bar
+├── pledit.bmp      # 280×186 playlist 9-slice frame tiles & bottom controls
+├── video.bmp       # 280×184 resizable video window frame & 5 bottom buttons
+├── gen.bmp         # 194×109 generic window frame (Library, AVS, plugins) & title font
+├── genex.bmp       # 130×75  scrollbar/button pieces + 24-color palette row (y=0)
+├── viscolor.txt    # 24 RGB rows for spectrum bars, oscilloscope & peaks
+├── pledit.txt      # [Text] playlist & video colors, font, and [Misc] UseGenNums
+├── region.txt      # Optional polygon masks for non-rectangular window shapes
+└── *.cur           # Up to 24 custom static (.cur) or animated (.ani-as-.cur) cursors
+```
+
+## Explore every Classic sprite sheet and zone
+
+Pick any sheet below to see the actual pixel artwork from `walkit-classic.wsz` with every Winamp crop zone overlaid. Click any rectangle (or chip on the right) to inspect its exact coordinates and where it lands on the player.
+
+<ClassicSheetExplorer />
+
+For the full visual table of every single sheet and all 216 zones, continue to [Classic Sprite Sheets & Zones](/walkit/skinning/classic/sprite-sheets/).
+
+## How the Classic windows fit together
+
+- **Main window (`275×116`):** Fixed size. Double-clicking its titlebar (or clicking the shade button) collapses it to the `275×14` **Windowshade** bar from `titlebar.bmp`.
+- **Equalizer (`275×116`):** Also fixed size, docking cleanly below the main window. Its `275×14` Windowshade bar lives in `eq_ex.bmp`.
+- **Playlist Editor (`275×116` minimum):** Resizable in `25×29` pixel steps. Winamp repeats the top fill tile (`25×20`), side edge tiles (`12×29` and `20×29`), and bottom spacer tile from `pledit.bmp` so the frame grows without stretching pixels.
+- **Video, Library & AVS (`275×116` minimum):** Resizable tiled frames drawn from `video.bmp` (Video) and `gen.bmp` (Media Library, AVS visualization, and plugin windows).
+
+## Dissect a real `.wsz` in `walkit-studio`
+
+<a href="/walkit/studio/?template=walkit-classic" target="_blank" rel="noopener">Open Walkit Classic in walkit-studio ↗</a> (opens in a new tab) and try three quick checks:
+
+1. In **Inspect**, turn on **Pick** (or middle-click any button on the live player) to see which `.bmp` sheet and pixel zone drew it, with one-click jumps to **Paint**.
+2. In **Paint**, open `cbuttons.bmp` or `titlebar.bmp`. The pixel grid overlays every Winamp zone box right on top of the canvas and updates the live Classic player as you draw.
+3. In **Debug → Draw List**, click any control on the player to inspect the exact source rectangle (`src(x,y,w×h)`) and destination rectangle on screen.

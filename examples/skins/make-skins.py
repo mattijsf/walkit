@@ -920,6 +920,12 @@ def gen_bmp():
     img.hline(0, 57, 118, BG_HI)
     img.vline(124, 57, 14, EDGE)
     img.hline(0, 70, 125, EDGE)
+    # the bottom-right bar holds the 7x7 resize grip at (112, 59) — Winamp blits the plain
+    # patch at (118, 72) over it only for non-resizable gen windows
+    for r in range(7):
+        for c in range(7):
+            if r + c >= 6 and (r + c) % 2 == 0 and r % 2 == 0:
+                img.put(112 + c, 59 + r, INK_FAINT)
     # the sides, 29 high, and the same again 24 high above the bottom bar
     for x, h in ((127, 29), (158, 24)):
         img.fill(x, 42, 11, h, BG)
@@ -931,15 +937,11 @@ def gen_bmp():
         img.vline(x + 7, 42, h, EDGE)
     # the close button held
     small_button(img, 148, 42, "close", True)
-    # the bottom bar's fill and the size grip
+    # the bottom bar's fill and the plain 7x7 no-resize cover patch at (118, 72)
     img.fill(127, 72, 25, 14, BG)
     img.hline(127, 72, 25, BG_HI)
     img.hline(127, 85, 25, EDGE)
     img.fill(118, 72, 7, 7, BG)
-    for r in range(7):
-        for c in range(7):
-            if r + c >= 6 and (r + c) % 2 == 0 and r % 2 == 0:
-                img.put(118 + c, 72 + r, INK_FAINT)
     # the font: digits on rows 72 and 80, letters on rows 88 and 96
     digits = "0123456789-:"
     letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -1030,6 +1032,344 @@ def viscolor_txt():
     return "".join(f"{r},{g},{b}, // {n}\r\n" for (r, g, b), n in zip(colors, names)).encode()
 
 
+def video_bmp():
+    """video.bmp (280 x 184): classic Video window chrome (titlebar active/inactive,
+    left/right borders, bottom bar with FS / 1X / 2X / TV / MISC buttons + pressed states,
+    and status bar well). Coordinates match crates/walkit/src/classic/video.rs."""
+    img = Canvas(280, 184, BG)
+    # Titlebar pieces: active (y=0) and inactive (y=21)
+    for y, active in ((0, True), (21, False)):
+        face = TITLE if active else TITLE_OFF
+        for x, w in ((0, 25), (26, 100), (127, 25), (153, 25)):
+            frame_title_piece(img, x, y, w, active)
+        # Frame side transitions under the titlebar
+        img.vline(0, y + 15, 5, BG_HI)
+        img.hline(0, y + 19, 11, BG)
+        img.put(0, y + 19, BG_HI)
+        img.hline(153 + 17, y + 19, 8, BG)
+        img.vline(153 + 24, y + 15, 5, EDGE)
+        # Grip lines + centered VIDEO title
+        line = ACCENT_DIM if active else INK_FAINT
+        tw = text_width("VIDEO")
+        tx = 26 + (100 - tw) // 2
+        grip_lines(img, 6, 24, y + 6, line)
+        grip_lines(img, 26, tx - GRIP_PAD - 1, y + 6, line)
+        draw_text(img, tx, y + 5, "VIDEO", ACCENT if active else INK_DIM)
+        grip_lines(img, tx + tw + GRIP_PAD, 125, y + 6, line)
+        grip_lines(img, 127, 151, y + 6, line)
+        grip_lines(img, 153, 153 + 11, y + 6, line)
+        # Close button at w-11, y+3 -> inside right 25px piece at 153+14
+        small_button(img, 153 + 14, y + 3, "close", face=face)
+
+    # Side borders at y=42, height 29: left (127,42, 11x29), right (139,42, 8x29)
+    img.fill(127, 42, 11, 29, BG)
+    img.vline(127, 42, 29, BG_HI)
+    img.vline(137, 42, 29, BG_LO)
+    img.fill(139, 42, 8, 29, BG)
+    img.vline(139, 42, 29, BG_LO)
+    img.vline(146, 42, 29, EDGE)
+
+    # Pressed close button at (148, 42, 9x9)
+    small_button(img, 148, 42, "close", True)
+
+    # Bottom bar left (0, 42, 125x38) with 5 buttons + start of status well
+    bottom_base(img, 0, 42, 125)
+    img.vline(0, 42, 38, BG_HI)
+    img.sunken(92, 42 + 11, 33, 14)
+    img.vline(124, 42 + 12, 12, PANEL)  # open right edge to join middle tile
+    vid_labels = ("FS", "1X", "2X", "TV", "M")
+    for i, lbl in enumerate(vid_labels):
+        bx = 9 + i * 15
+        # Resting button on bottom bar (h - 29 -> 42 + 9 = 51)
+        button(img, bx, 51, 15, 18, label=lbl, down=False)
+        # Pressed button at (bx + 149, 42, 15x18)
+        button(img, bx + 149, 42, 15, 18, label=lbl, down=True)
+
+    # Bottom bar repeating middle tile (127, 81, 25x38)
+    bottom_base(img, 127, 81, 25)
+    img.fill(127, 81 + 11, 25, 14, PANEL)
+    img.hline(127, 81 + 11, 25, BG_LO)
+    img.hline(127, 81 + 24, 25, BG_HI)
+
+    # Bottom bar right (0, 81, 125x38) with end of status well + resize grip
+    bottom_base(img, 0, 81, 125)
+    img.vline(124, 81, 38, EDGE)
+    img.sunken(0, 81 + 11, 101, 14)
+    img.vline(0, 81 + 12, 12, PANEL)  # open left edge to join middle tile
+    for i in range(4):
+        for j in range(4 - i):
+            img.put(120 - 3 * j, 81 + 34 - 3 * i, INK_FAINT)
+    return img
+
+
+def avs_bmp():
+    """avs.bmp (102 x 82): classic AVS visualization window toolbar controls."""
+    img = Canvas(102, 82, BG)
+    img.edges(0, 0, 102, 82, BG_HI, EDGE)
+    # Close button resting/pressed + top-left / top-right corners
+    small_button(img, 0, 0, "close", False)
+    small_button(img, 10, 0, "close", True)
+    # Status bar panel + mini icon buttons
+    img.sunken(2, 14, 98, 20)
+    for i, lbl in enumerate(("PREV", "NEXT", "RND", "CFG")):
+        button(img, 2 + i * 24, 40, 23, 16, label=lbl, down=False)
+        button(img, 2 + i * 24, 60, 23, 16, label=lbl, down=True)
+    return img
+
+
+def encode_cur(canvas, hot_x, hot_y):
+    """Encodes a Canvas (with RGBA pixels) as a standard 32-bit Windows .cur file."""
+    w, h = canvas.w, canvas.h
+    xor_rows = bytearray()
+    and_stride = ((w + 31) // 32) * 4
+    and_rows = bytearray()
+    for y in range(h - 1, -1, -1):
+        row_mask = bytearray(and_stride)
+        for x in range(w):
+            r, g, b, a = canvas.get(x, y)
+            xor_rows.extend((b, g, r, a))
+            if a < 128:
+                row_mask[x // 8] |= 1 << (7 - (x % 8))
+        and_rows.extend(row_mask)
+    dib = struct.pack(
+        "<IiiHHIIiiII", 40, w, h * 2, 1, 32, 0, len(xor_rows) + len(and_rows), 0, 0, 0, 0
+    ) + bytes(xor_rows) + bytes(and_rows)
+    header = struct.pack("<HHH", 0, 2, 1)
+    entry = struct.pack(
+        "<BBBBHHII", w % 256, h % 256, 0, 0, hot_x, hot_y, len(dib), 22
+    )
+    return header + entry + dib
+
+
+def encode_ani(cur_frames, jiffies=10):
+    """Packs multiple .cur frame buffers into a RIFF ACON animated cursor (.ani)."""
+    anih = struct.pack(
+        "<9I", 36, len(cur_frames), len(cur_frames), 16, 16, 32, 1, jiffies, 1
+    )
+    anih_chunk = b"anih" + struct.pack("<I", len(anih)) + anih
+    fram_body = bytearray(b"fram")
+    for f in cur_frames:
+        fram_body.extend(b"icon")
+        fram_body.extend(struct.pack("<I", len(f)))
+        fram_body.extend(f)
+        if len(f) & 1:
+            fram_body.append(0)
+    list_chunk = b"LIST" + struct.pack("<I", len(fram_body)) + bytes(fram_body)
+    body = b"ACON" + anih_chunk + list_chunk
+    return b"RIFF" + struct.pack("<I", len(body)) + body
+
+
+def draw_cursor_arrow(tip_col=ACCENT):
+    c = Canvas(16, 16, (0, 0, 0, 0))
+    # Crisp 16x16 dark pointer with teal highlight outline
+    shape = [
+        "##..............",
+        "#T#.............",
+        "#TT#............",
+        "#TTT#...........",
+        "#TTTT#..........",
+        "#TTTTT#.........",
+        "#TTTTTT#........",
+        "#TTTTTTT#.......",
+        "#TTTTTTTT#......",
+        "#TTTTT####......",
+        "#TT#TT#.........",
+        "#T#.#TT#........",
+        "##..#TT#........",
+        ".....#TT#.......",
+        ".....#TT#.......",
+        "......##........",
+    ]
+    for y, row in enumerate(shape):
+        for x, ch in enumerate(row):
+            if ch == "#":
+                c.put(x, y, EDGE)
+            elif ch == "T":
+                c.put(x, y, tip_col if y <= 3 else INK)
+    return encode_cur(c, 1, 1)
+
+
+def draw_cursor_cross_move(col=ACCENT, expand=0):
+    c = Canvas(16, 16, (0, 0, 0, 0))
+    cx, cy = 8, 8
+    span = 5 + expand
+    for d in range(-span, span + 1):
+        c.put(cx + d, cy, col)
+        c.put(cx, cy + d, col)
+    # Arrowheads
+    for s in (-1, 1):
+        ax = cx + s * span
+        c.put(ax - s, cy - 1, col)
+        c.put(ax - s, cy + 1, col)
+        ay = cy + s * span
+        c.put(cx - 1, ay - s, col)
+        c.put(cx + 1, ay - s, col)
+    # Dark outline around lit pixels
+    out = Canvas(16, 16, (0, 0, 0, 0))
+    for y in range(16):
+        for x in range(16):
+            if c.get(x, y)[3] > 0:
+                for dy in (-1, 0, 1):
+                    for dx in (-1, 0, 1):
+                        nx, ny = x + dx, y + dy
+                        if 0 <= nx < 16 and 0 <= ny < 16 and c.get(nx, ny)[3] == 0:
+                            out.put(nx, ny, EDGE)
+                out.put(x, y, c.get(x, y))
+    return encode_cur(out, cx, cy)
+
+
+def draw_cursor_slide(vertical=False, col=ACCENT):
+    c = Canvas(16, 16, (0, 0, 0, 0))
+    cx, cy = 8, 8
+    for d in range(-5, 6):
+        if vertical:
+            c.put(cx, cy + d, col)
+        else:
+            c.put(cx + d, cy, col)
+    for s in (-1, 1):
+        if vertical:
+            ay = cy + s * 5
+            c.put(cx - 1, ay - s, col)
+            c.put(cx + 1, ay - s, col)
+            c.put(cx - 2, ay - 2 * s, col)
+            c.put(cx + 2, ay - 2 * s, col)
+        else:
+            ax = cx + s * 5
+            c.put(ax - s, cy - 1, col)
+            c.put(ax - s, cy + 1, col)
+            c.put(ax - 2 * s, cy - 2, col)
+            c.put(ax - 2 * s, cy + 2, col)
+    out = Canvas(16, 16, (0, 0, 0, 0))
+    for y in range(16):
+        for x in range(16):
+            if c.get(x, y)[3] > 0:
+                for dy in (-1, 0, 1):
+                    for dx in (-1, 0, 1):
+                        nx, ny = x + dx, y + dy
+                        if 0 <= nx < 16 and 0 <= ny < 16 and c.get(nx, ny)[3] == 0:
+                            out.put(nx, ny, EDGE)
+                out.put(x, y, c.get(x, y))
+    return encode_cur(out, cx, cy)
+
+
+def draw_cursor_close():
+    c = Canvas(16, 16, (0, 0, 0, 0))
+    for d in range(-4, 5):
+        c.put(8 + d, 8 + d, (248, 113, 113))
+        c.put(8 + d, 8 - d, (248, 113, 113))
+    out = Canvas(16, 16, (0, 0, 0, 0))
+    for y in range(16):
+        for x in range(16):
+            if c.get(x, y)[3] > 0:
+                for dy in (-1, 0, 1):
+                    for dx in (-1, 0, 1):
+                        nx, ny = x + dx, y + dy
+                        if 0 <= nx < 16 and 0 <= ny < 16 and c.get(nx, ny)[3] == 0:
+                            out.put(nx, ny, EDGE)
+                out.put(x, y, c.get(x, y))
+    return encode_cur(out, 8, 8)
+
+
+def draw_cursor_resize_frame(col, expand=0):
+    c = Canvas(16, 16, (0, 0, 0, 0))
+    span = 4 + expand
+    for d in range(-span, span + 1):
+        c.put(8 + d, 8 + d, col)
+    # NW and SE arrowheads
+    nw = 8 - span
+    se = 8 + span
+    for k in (1, 2):
+        c.put(nw + k, nw, col)
+        c.put(nw, nw + k, col)
+        c.put(se - k, se, col)
+        c.put(se, se - k, col)
+    out = Canvas(16, 16, (0, 0, 0, 0))
+    for y in range(16):
+        for x in range(16):
+            if c.get(x, y)[3] > 0:
+                for dy in (-1, 0, 1):
+                    for dx in (-1, 0, 1):
+                        nx, ny = x + dx, y + dy
+                        if 0 <= nx < 16 and 0 <= ny < 16 and c.get(nx, ny)[3] == 0:
+                            out.put(nx, ny, EDGE)
+                out.put(x, y, c.get(x, y))
+    return encode_cur(out, 8, 8)
+
+
+def classic_cursors():
+    arrow = draw_cursor_arrow(ACCENT)
+    arrow_btn = draw_cursor_arrow(INK)
+    hslide = draw_cursor_slide(vertical=False, col=ACCENT)
+    vslide = draw_cursor_slide(vertical=True, col=ACCENT)
+    close_c = draw_cursor_close()
+    # Animated 4-frame pulsing cursors (RIFF .ani stored inside standard Classic .cur slots!)
+    move_ani = encode_ani(
+        [
+            draw_cursor_cross_move(ACCENT_MID, 0),
+            draw_cursor_cross_move(ACCENT, 1),
+            draw_cursor_cross_move((160, 248, 232), 1),
+            draw_cursor_cross_move(ACCENT, 0),
+        ],
+        jiffies=10,
+    )
+    resize_ani = encode_ani(
+        [
+            draw_cursor_resize_frame(ACCENT_MID, 0),
+            draw_cursor_resize_frame(ACCENT, 1),
+            draw_cursor_resize_frame((160, 248, 232), 1),
+            draw_cursor_resize_frame(ACCENT, 0),
+        ],
+        jiffies=10,
+    )
+    return {
+        "normal.cur": arrow,
+        "wsnormal.cur": arrow,
+        "eqnormal.cur": arrow,
+        "pnormal.cur": arrow,
+        "pwsnorm.cur": arrow,
+        "min.cur": arrow_btn,
+        "winbut.cur": arrow_btn,
+        "pwinbut.cur": arrow_btn,
+        "mainmenu.cur": arrow_btn,
+        "mmenu.cur": arrow_btn,
+        "titlebar.cur": move_ani,
+        "eqtitle.cur": move_ani,
+        "ptbar.cur": move_ani,
+        "posbar.cur": hslide,
+        "volbal.cur": hslide,
+        "songname.cur": hslide,
+        "wsposbar.cur": hslide,
+        "pwssize.cur": hslide,
+        "eqslid.cur": vslide,
+        "pvscroll.cur": vslide,
+        "close.cur": close_c,
+        "eqclose.cur": close_c,
+        "pclose.cur": close_c,
+        "psize.cur": resize_ani,
+    }
+
+
+def region_txt():
+    # Crisp 2px chamfered corners on Main, Main Shade, Equalizer, and Equalizer Shade
+    return (
+        "[Normal]\r\n"
+        "NumPoints=8\r\n"
+        "PointList=2,0, 273,0, 275,2, 275,114, 273,116, 2,116, 0,114, 0,2\r\n"
+        "\r\n"
+        "[WindowShade]\r\n"
+        "NumPoints=8\r\n"
+        "PointList=2,0, 273,0, 275,2, 275,12, 273,14, 2,14, 0,12, 0,2\r\n"
+        "\r\n"
+        "[Equalizer]\r\n"
+        "NumPoints=8\r\n"
+        "PointList=2,0, 273,0, 275,2, 275,114, 273,116, 2,116, 0,114, 0,2\r\n"
+        "\r\n"
+        "[EqualizerWS]\r\n"
+        "NumPoints=8\r\n"
+        "PointList=2,0, 273,0, 275,2, 275,12, 273,14, 2,14, 0,12, 0,2\r\n"
+    ).encode()
+
+
 def pledit_txt():
     return (
         "[Text]\r\n"
@@ -1037,7 +1377,21 @@ def pledit_txt():
         "Current=#2DD4BF\r\n"
         "NormalBG=#0C0E11\r\n"
         "SelectedBG=#1E4C47\r\n"
+        "mbFG=#AEBAC4\r\n"
+        "mbBG=#0C0E11\r\n"
         "Font=Arial\r\n"
+    ).encode()
+
+
+def classic_readme_txt():
+    return (
+        "Walkit Classic (.wsz)\r\n"
+        "=====================\r\n"
+        "\r\n"
+        "Full-featured Winamp Classic reference skin generated by examples/skins/make-skins.py.\r\n"
+        "Includes Main, Equalizer, Playlist, Gen/Library, Video (video.bmp), AVS (avs.bmp),\r\n"
+        "viscolor.txt, pledit.txt, chamfered window cutouts (region.txt), and all 24 Classic\r\n"
+        "cursor slots (including animated RIFF .ani cursors in titlebar.cur and psize.cur).\r\n"
     ).encode()
 
 
@@ -1060,9 +1414,14 @@ def classic_files():
         "pledit.bmp": bmp(pledit_bmp()),
         "gen.bmp": bmp(gen_bmp()),
         "genex.bmp": bmp(genex_bmp()),
+        "video.bmp": bmp(video_bmp()),
+        "avs.bmp": bmp(avs_bmp()),
         "pledit.txt": pledit_txt(),
         "viscolor.txt": viscolor_txt(),
+        "region.txt": region_txt(),
+        "README.txt": classic_readme_txt(),
     }
+    files.update(classic_cursors())
     return files
 
 

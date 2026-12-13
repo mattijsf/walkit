@@ -1,0 +1,42 @@
+---
+title: Classic Sprite Sheets & Zones
+description: Complete visual reference and pixel-art rules for all 18 Winamp Classic (.wsz) sprite sheets and their 216 fixed pixel zones.
+tableOfContents: false
+---
+
+import ClassicSheetZonesReference from "../../../../components/ClassicSheetZonesReference.astro";
+
+Classic skins are pure 1:1 pixel art. Because Winamp cuts buttons, slider frames, and window borders out of fixed rectangles (**zones**) inside each `.bmp` file, knowing the exact zone boundaries is the most important part of painting a `.wsz` skin.
+
+## File format rules
+
+- Save sheets as **uncompressed 24-bit RGB `.bmp`**. Avoid 32-bit BMPs with alpha channels, because Winamp 2 and 5 ignore or misread BMP alpha.
+- Keep filenames **all lowercase** (`cbuttons.bmp`, not `CButtons.BMP`). Windows ignores case, but macOS/Linux ZIP tools do not.
+- Place all `.bmp` and `.txt` files directly at the ZIP root (or inside a single top-level folder, which `walkit-studio` flattens on import).
+
+When you paint `.bmp` sheets inside <a href="/walkit/studio/?template=walkit-classic&mode=paint&file=cbuttons.bmp" target="_blank" rel="noopener">walkit-studio ↗</a>, **Save BMP** and **Export .wsz** automatically write Winamp-compatible 24-bit RGB BMPs.
+
+## High-value quirks to watch before you paint
+
+- **`cbuttons.bmp`:** `next` is `22 px` wide (not `23 px`), and `eject` is `22×16` (so its pressed state starts at `y = 16`, not `y = 18`).
+- **`posbar.bmp`:** There is a 1-pixel gap at `x = 277` between the idle thumb (`248..277`) and pressed thumb (`278..307`).
+- **`volume.bmp` & `balance.bmp`:** Both use **28 stacked `15 px` track frames** (`y = 0..420`) with the slider thumbs tucked underneath at `y = 422`.
+- **`text.bmp` (`155×18`):** Fixed 31×3 grid of `5×6` glyphs (`A–Z`, `0–9`, punctuation). Leave 1 px of dark padding on the right edge of each cell so scrolling letters do not touch.
+- **`numbers.bmp` vs `nums_ex.bmp`:** `numbers.bmp` (`99×13`) holds `0–9` + blank; save as `nums_ex.bmp` (`108×13`) to include a custom `-` minus sign in the 12th cell for time-remaining mode.
+- **`gen.bmp` resize grip:** Draw the `7×7` diagonal resize grip inside the bottom-right bar `(0, 57)` at **`(112, 59)`**. The separate `7×7` tile at **`(118, 72)`** is the plain cover-up patch Winamp blits over the grip only on non-resizable windows.
+- **`pledit.bmp` repeating tiles:** Keep vertical gradients out of the `29 px` left/right side tiles, otherwise stretching the playlist taller creates visible stripes.
+
+## Fast painting workflow in `walkit-studio`
+
+1. <a href="/walkit/studio/?template=walkit-classic&mode=paint&file=cbuttons.bmp" target="_blank" rel="noopener">Open Walkit Classic (`cbuttons.bmp`) in walkit-studio ↗</a> (or drag & drop any `.wsz` file onto the studio window).
+2. Keep **Zones** and **Live in Skin** checked so every pixel stroke updates the running Classic player live, and toggle **Only Selected** to isolate one zone at a time.
+3. Click any zone chip (or **? Info**) to see its exact role and destination on the player. Use **Mask & Zoom** to lock painting strictly inside that single zone.
+4. Click **Export .wsz** when finished.
+
+---
+
+## Complete visual reference: all 18 sheets & 216 zones
+
+Every diagram and table below is generated directly from `spec/skin-docs.json` (the same zone database used inside `walkit-studio`) overlaid on the real `walkit-classic.wsz` artwork. Hover or click any zone rectangle or table row to highlight its counterpart.
+
+<ClassicSheetZonesReference />
