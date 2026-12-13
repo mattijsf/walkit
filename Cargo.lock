@@ -3087,14 +3087,14 @@ dependencies = [
 
 [[package]]
 name = "walkit"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "skrifa",
 ]
 
 [[package]]
 name = "walkit-android"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "jni",
  "skrifa",
@@ -3123,7 +3123,7 @@ dependencies = [
 
 [[package]]
 name = "walkit-trace"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "crc32fast",
  "image",
@@ -3134,7 +3134,7 @@ dependencies = [
 
 [[package]]
 name = "walkit-web"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "talc",
  "walkit",

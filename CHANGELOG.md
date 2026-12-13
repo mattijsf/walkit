@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/mattijsf/walkit/compare/v1.1.0...v1.2.0) (2026-12-13)
+
+
+### Features
+
+* add walkit-studio workbench, schema-driven skinning docs, and brand icons ([#53](https://github.com/mattijsf/walkit/issues/53)) ([25ea5a1](https://github.com/mattijsf/walkit/commit/25ea5a1fccac1deeaeed627f1060a1e951e9199f))
+
 ## [1.1.0](https://github.com/mattijsf/walkit/compare/v1.0.0...v1.1.0) (2026-12-11)
 
 
