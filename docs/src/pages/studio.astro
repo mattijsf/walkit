@@ -330,6 +330,7 @@
           let mode = params.get("mode") || undefined;
           let file = params.get("file") || undefined;
           const skinUrl = params.get("url") || params.get("skin") || undefined;
+          const explicitName = params.get("name")?.trim() || undefined;
           const handoffKey = params.get("handoff") || undefined;
           const resetSession = params.get("reset") === "1";
 
@@ -350,7 +351,7 @@
                   const bin = atob(payload.b64);
                   const arr = new Uint8Array(bin.length);
                   for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-                  skinName = payload.name || "example.wal";
+                  skinName = explicitName || payload.name || "example.wal";
                   skinBytes = arr;
                 }
                 if (payload && typeof payload.template === "string" && !template) {
@@ -380,7 +381,7 @@
             ? Promise.resolve()
             : skinUrl
             ? (async () => {
-                statusEl.textContent = `Fetching ${skinUrl}…`;
+                statusEl.textContent = `Fetching ${explicitName || skinUrl}…`;
                 const res = await fetch(skinUrl);
                 if (!res.ok) {
                   throw new Error(`Failed to fetch skin (${res.status} ${res.statusText}): ${skinUrl}`);
@@ -388,7 +389,7 @@
                 const buf = await res.arrayBuffer();
                 const cleanPath = skinUrl.split("?")[0].split("#")[0];
                 const seg = cleanPath.substring(cleanPath.lastIndexOf("/") + 1);
-                skinName = decodeURIComponent(seg || "skin.wal");
+                skinName = explicitName || decodeURIComponent(seg || "skin.wal");
                 skinBytes = new Uint8Array(buf);
               })()
             : !template && !resetSession
