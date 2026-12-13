@@ -8,7 +8,6 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
-use egui::ColorImage;
 use walkit::draw::{DrawCmd, FontDef, Gamma, Rect, Region, TextCmd};
 use walkit::files::SkinFiles;
 use walkit::gdi::FontFace;
@@ -716,13 +715,21 @@ impl Pen {
     }
 }
 
-/// Renders one window's draw list at integer density `scale` (1 or 2) into an `egui::ColorImage`.
+/// An unmultiplied RGBA pixel buffer rendered from a window's draw list.
+#[derive(Debug, Clone)]
+pub struct RgbaImage {
+    pub width: u32,
+    pub height: u32,
+    pub rgba: Vec<u8>,
+}
+
+/// Renders one window's draw list at integer density `scale` (1 or 2) into an [`RgbaImage`].
 pub fn render_window_image(
     assets: &mut StudioAssets,
     rect: Rect,
     commands: &[DrawCmd],
     scale: i32,
-) -> ColorImage {
+) -> RgbaImage {
     let s = scale.max(1);
     let w = (rect.width.max(1)) * s;
     let h = (rect.height.max(1)) * s;
@@ -748,7 +755,11 @@ pub fn render_window_image(
             rgba.extend_from_slice(&[(p >> 16) as u8, (p >> 8) as u8, *p as u8, a]);
         }
     }
-    ColorImage::from_rgba_unmultiplied([w as usize, h as usize], &rgba)
+    RgbaImage {
+        width: w as u32,
+        height: h as u32,
+        rgba,
+    }
 }
 
 fn draw_cmd(canvas: &mut Canvas, assets: &mut StudioAssets, pen: &mut Pen, cmd: &DrawCmd) {

@@ -127,6 +127,11 @@ const GUI_CATS = new Set(["Layout", "Controls", "Displays", "Visuals", "Input", 
                 </div>
                 <div class="xs-badges">
                   <span class="xs-pill">{el.category}</span>
+                  {(el as any).compat && (
+                    <span class="xs-pill is-compat" title={(el as any).compat.note}>
+                      {(el as any).compat.badge}
+                    </span>
+                  )}
                   {el.maki_class && (
                     hasMakiLink ? (
                       <a
@@ -144,6 +149,11 @@ const GUI_CATS = new Set(["Layout", "Controls", "Displays", "Visuals", "Input", 
               </div>
 
               <p class="xs-summary">{el.summary}</p>
+              {(el as any).compat && (
+                <p class="xs-compat-note">
+                  <strong>Compatibility ({(el as any).compat.badge}):</strong> {(el as any).compat.note}
+                </p>
+              )}
 
               {el.attrs && el.attrs.length > 0 && (
                 <div class="xs-table-wrap">
@@ -570,6 +580,21 @@ const GUI_CATS = new Set(["Layout", "Controls", "Displays", "Visuals", "Input", 
   }
   .xs-gui-note a { color: #2dd4bf; }
   :global([data-theme="light"]) .xs-gui-note a { color: #0f766e; }
+  .xs-pill.is-compat {
+    background: rgba(251, 191, 36, 0.14);
+    color: #fcd34d;
+    border-color: rgba(251, 191, 36, 0.35);
+  }
+  .xs-compat-note {
+    margin: 0.4rem 0 0.5rem !important;
+    padding: 0.42rem 0.68rem;
+    border-radius: 6px;
+    background: rgba(251, 191, 36, 0.1);
+    border: 1px solid rgba(251, 191, 36, 0.3);
+    color: #fde68a;
+    font-size: 0.81rem;
+    line-height: 1.45;
+  }
   .xs-example {
     margin: 0.55rem 0 0 !important;
     padding: 0.55rem 0.75rem !important;

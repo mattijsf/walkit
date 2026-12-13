@@ -1,10 +1,33 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import fs from "node:fs";
+import path from "node:path";
 import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
 
 export default defineConfig({
   site: "https://mattijsf.github.io",
   base: "/walkit",
+  vite: {
+    plugins: [
+      {
+        name: "walkit-studio-dev-index",
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            if (req.url && /^(\/walkit)?\/studio\/?(\?|$)/.test(req.url)) {
+              const indexPath = path.resolve(process.cwd(), "public/studio/index.html");
+              if (fs.existsSync(indexPath)) {
+                res.statusCode = 200;
+                res.setHeader("Content-Type", "text/html; charset=utf-8");
+                res.end(fs.readFileSync(indexPath, "utf-8"));
+                return;
+              }
+            }
+            next();
+          });
+        },
+      },
+    ],
+  },
   integrations: [
     starlight({
       title: "walkit",

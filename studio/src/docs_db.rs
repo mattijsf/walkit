@@ -7,11 +7,19 @@
 use std::collections::HashSet;
 use std::sync::OnceLock;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use walkit::draw::BitmapDef;
 
 const SKIN_DOCS_JSON: &str = include_str!("../../spec/skin-docs.json");
 const MAKI_DOCS_JSON: &str = include_str!("../../spec/maki-docs.json");
+
+pub fn raw_skin_docs_json() -> &'static str {
+    SKIN_DOCS_JSON
+}
+
+pub fn raw_maki_docs_json() -> &'static str {
+    MAKI_DOCS_JSON
+}
 
 #[derive(Debug, Deserialize)]
 pub struct SkinDocsDb {
@@ -26,12 +34,20 @@ pub struct SkinDocsDb {
     pub component_guids: Vec<ComponentGuidDoc>,
 }
 
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct CompatNote {
+    pub badge: String,
+    pub note: String,
+}
+
 #[derive(Debug, Deserialize)]
 pub struct ClassicCursorDoc {
     pub file: String,
     pub window: String,
     pub kind: String,
     pub summary: String,
+    #[serde(default)]
+    pub compat: Option<CompatNote>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -54,6 +70,8 @@ pub struct ClassicSheetDoc {
     pub window: String,
     pub required: bool,
     pub doc_url: String,
+    #[serde(default)]
+    pub compat: Option<CompatNote>,
     pub summary: String,
     #[serde(default)]
     pub tips: Vec<String>,
@@ -73,6 +91,8 @@ pub struct ClassicZoneDoc {
     pub title: String,
     pub where_used: String,
     pub summary: String,
+    #[serde(default)]
+    pub compat: Option<CompatNote>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -82,6 +102,8 @@ pub struct ModernElementDoc {
     pub maki_class: String,
     pub category: String,
     pub doc_url: String,
+    #[serde(default)]
+    pub compat: Option<CompatNote>,
     pub summary: String,
     #[serde(default)]
     pub attrs: Vec<ModernAttrDoc>,
@@ -157,6 +179,7 @@ pub fn db() -> &'static SkinDocsDb {
                     window: s.window,
                     required: s.required,
                     doc_url: s.doc_url,
+                    compat: s.compat,
                     summary: s.summary,
                     tips: s.tips,
                     palette_slots: s.palette_slots,
@@ -172,6 +195,7 @@ pub fn db() -> &'static SkinDocsDb {
                             title: z.title,
                             where_used: z.r#where,
                             summary: z.summary,
+                            compat: z.compat,
                         })
                         .collect(),
                 })
@@ -219,6 +243,8 @@ struct ClassicSheetRaw {
     window: String,
     required: bool,
     doc_url: String,
+    #[serde(default)]
+    compat: Option<CompatNote>,
     summary: String,
     #[serde(default)]
     tips: Vec<String>,
@@ -238,6 +264,8 @@ struct ClassicZoneRaw {
     title: String,
     r#where: String,
     summary: String,
+    #[serde(default)]
+    compat: Option<CompatNote>,
 }
 
 impl SkinDocsDb {

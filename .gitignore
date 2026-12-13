@@ -10,6 +10,9 @@ traces/
 /docs/dist/
 /docs/.astro/
 /docs/node_modules/
+/docs/public/studio/
 /docs/public/studio-pkg/
 /docs/public/walkit-web/
 /docs/public/skins/
+/studio/web/node_modules/
+/studio/web/dist/

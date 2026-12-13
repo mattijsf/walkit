@@ -734,7 +734,11 @@
           "where": "Main (177..201,58)",
           "summary": "14×11 balance knob at rest."
         }
-      ]
+      ],
+      "compat": {
+        "badge": "Optional",
+        "note": "Optional dedicated balance slider sheet. When omitted, Winamp and walkit fall back to reusing volume.bmp."
+      }
     },
     {
       "file": "monoster.bmp",
@@ -1122,7 +1126,11 @@
           "where": "Main (36,26)",
           "summary": "9×13 minus glyph shown in remaining-time display mode."
         }
-      ]
+      ],
+      "compat": {
+        "badge": "Winamp 2.6+",
+        "note": "Optional extension to numbers.bmp adding a dedicated minus sign glyph for remaining-time display. Winamp 2.0-2.5 falls back to numbers.bmp."
+      }
     },
     {
       "file": "text.bmp",
@@ -1485,7 +1493,11 @@
           "where": "EQ Shade (264,3)",
           "summary": "Pressed close button on the EQ shade bar."
         }
-      ]
+      ],
+      "compat": {
+        "badge": "Winamp 2.x+",
+        "note": "Optional Equalizer Windowshade sheet. Only needed when skinning the compact collapsed EQ bar."
+      }
     },
     {
       "file": "pledit.bmp",
@@ -2055,7 +2067,11 @@
           "where": "Gen titlebar",
           "summary": "Proportional uppercase A–Z bitmap font for unfocused titles."
         }
-      ]
+      ],
+      "compat": {
+        "badge": "Winamp 2.9+ / 5.x",
+        "note": "Shared frame chrome for Media Library, Video, AVS, and plugin windows. Older Winamp 2.0-2.8 builds ignore extended title and font rows."
+      }
     },
     {
       "file": "genex.bmp",
@@ -2246,7 +2262,11 @@
           "where": "Library scrollbars",
           "summary": "28×14 horizontal scrollbar thumb while dragged."
         }
-      ]
+      ],
+      "compat": {
+        "badge": "Winamp 2.9+ / 5.x",
+        "note": "Media Library and plugin window buttons, scrollbar parts, and 21-color palette row introduced in Winamp 2.9. Ignored by Winamp 2.0-2.8."
+      }
     },
     {
       "file": "video.bmp",
@@ -2450,7 +2470,237 @@
           "where": "Video (125..w-125,h-38)",
           "summary": "25×38 repeating bottom bar filler."
         }
+      ],
+      "compat": {
+        "badge": "Winamp 2.9+ / 5.x",
+        "note": "Classic Video window frame introduced in Winamp 2.9. Ignored by earlier Winamp 2.x versions."
+      }
+    },
+    {
+      "file": "mb.bmp",
+      "title": "Minibrowser Window (Legacy 2.x)",
+      "dimensions": "234x119",
+      "window": "Minibrowser (Winamp 2.x)",
+      "required": false,
+      "doc_url": "/walkit/skinning/classic/cursors-and-extra-windows/",
+      "compat": {
+        "badge": "Winamp 2.x only",
+        "note": "Legacy Winamp 2.x Minibrowser sheet. Removed in Winamp 5.x (replaced by Media Library) and not rendered as a live window by walkit."
+      },
+      "summary": "Window frame, repeating borders, and Back/Forward/Stop/Reload/Menu navigation buttons for the legacy Winamp 2.x Minibrowser window.",
+      "tips": [
+        "Only displayed by Winamp 2.x (and classic forks that keep the Minibrowser). Winamp 5.x removed the Minibrowser in favor of the Media Library.",
+        "The cyan (#00C6FF) separator lines in the reference sheet sit outside all active sprite zones."
+      ],
+      "zones": [
+        {
+          "id": "title.active.left",
+          "x": 0,
+          "y": 0,
+          "w": 25,
+          "h": 20,
+          "title": "Active Titlebar Left",
+          "where": "Minibrowser top-left corner (focused)",
+          "summary": "Top-left 25x20 cap of the active Minibrowser titlebar."
+        },
+        {
+          "id": "title.active.center",
+          "x": 26,
+          "y": 0,
+          "w": 100,
+          "h": 20,
+          "title": "Active Titlebar Banner",
+          "where": "Minibrowser titlebar center (focused)",
+          "summary": "Centered 100x20 'WINAMP BROWSER' banner graphic when focused."
+        },
+        {
+          "id": "title.active.fill",
+          "x": 127,
+          "y": 0,
+          "w": 25,
+          "h": 20,
+          "title": "Active Titlebar Tile",
+          "where": "Minibrowser titlebar stretch fill (focused)",
+          "summary": "25x20 tile repeated horizontally to fill resizable titlebar width when focused."
+        },
+        {
+          "id": "title.active.right",
+          "x": 153,
+          "y": 0,
+          "w": 25,
+          "h": 20,
+          "title": "Active Titlebar Right",
+          "where": "Minibrowser top-right corner & close button (focused)",
+          "summary": "Top-right 25x20 cap containing the unpressed close button when focused."
+        },
+        {
+          "id": "title.inactive.left",
+          "x": 0,
+          "y": 21,
+          "w": 25,
+          "h": 20,
+          "title": "Inactive Titlebar Left",
+          "where": "Minibrowser top-left corner (unfocused)",
+          "summary": "Top-left 25x20 cap of the unfocused Minibrowser titlebar."
+        },
+        {
+          "id": "title.inactive.center",
+          "x": 26,
+          "y": 21,
+          "w": 100,
+          "h": 20,
+          "title": "Inactive Titlebar Banner",
+          "where": "Minibrowser titlebar center (unfocused)",
+          "summary": "Centered 100x20 'WINAMP BROWSER' banner graphic when unfocused."
+        },
+        {
+          "id": "title.inactive.fill",
+          "x": 127,
+          "y": 21,
+          "w": 25,
+          "h": 20,
+          "title": "Inactive Titlebar Tile",
+          "where": "Minibrowser titlebar stretch fill (unfocused)",
+          "summary": "25x20 tile repeated horizontally across the unfocused titlebar."
+        },
+        {
+          "id": "title.inactive.right",
+          "x": 153,
+          "y": 21,
+          "w": 25,
+          "h": 20,
+          "title": "Inactive Titlebar Right",
+          "where": "Minibrowser top-right corner (unfocused)",
+          "summary": "Top-right 25x20 cap containing the close button when unfocused."
+        },
+        {
+          "id": "bottom.left",
+          "x": 0,
+          "y": 42,
+          "w": 125,
+          "h": 38,
+          "title": "Bottom-Left Control Bar",
+          "where": "Minibrowser bottom-left chrome",
+          "summary": "125x38 bottom-left panel containing the unpressed Back, Forward, Stop, Reload, and Menu buttons."
+        },
+        {
+          "id": "border.left",
+          "x": 127,
+          "y": 42,
+          "w": 11,
+          "h": 29,
+          "title": "Left Window Border",
+          "where": "Minibrowser left edge",
+          "summary": "11x29 strip tiled vertically along the left edge of the browser viewport."
+        },
+        {
+          "id": "border.right",
+          "x": 139,
+          "y": 42,
+          "w": 8,
+          "h": 29,
+          "title": "Right Window Border",
+          "where": "Minibrowser right edge",
+          "summary": "8x29 strip tiled vertically along the right edge of the browser viewport."
+        },
+        {
+          "id": "close.down",
+          "x": 148,
+          "y": 42,
+          "w": 9,
+          "h": 9,
+          "title": "Close Button (Pressed)",
+          "where": "Minibrowser titlebar close button",
+          "summary": "9x9 pressed state of the top-right close button."
+        },
+        {
+          "id": "btn.back.down",
+          "x": 158,
+          "y": 42,
+          "w": 15,
+          "h": 18,
+          "title": "Back Button (Pressed)",
+          "where": "Minibrowser bottom toolbar",
+          "summary": "15x18 pressed state of the browser Back button."
+        },
+        {
+          "id": "btn.forward.down",
+          "x": 173,
+          "y": 42,
+          "w": 15,
+          "h": 18,
+          "title": "Forward Button (Pressed)",
+          "where": "Minibrowser bottom toolbar",
+          "summary": "15x18 pressed state of the browser Forward button."
+        },
+        {
+          "id": "btn.stop.down",
+          "x": 188,
+          "y": 42,
+          "w": 15,
+          "h": 18,
+          "title": "Stop Button (Pressed)",
+          "where": "Minibrowser bottom toolbar",
+          "summary": "15x18 pressed state of the browser Stop button."
+        },
+        {
+          "id": "btn.reload.down",
+          "x": 203,
+          "y": 42,
+          "w": 15,
+          "h": 18,
+          "title": "Reload Button (Pressed)",
+          "where": "Minibrowser bottom toolbar",
+          "summary": "15x18 pressed state of the browser Reload button."
+        },
+        {
+          "id": "btn.menu.down",
+          "x": 218,
+          "y": 42,
+          "w": 15,
+          "h": 18,
+          "title": "Menu Button (Pressed)",
+          "where": "Minibrowser bottom toolbar",
+          "summary": "15x18 pressed state of the browser Menu dropdown button."
+        },
+        {
+          "id": "bottom.right",
+          "x": 0,
+          "y": 81,
+          "w": 125,
+          "h": 38,
+          "title": "Bottom-Right & Resize Grip",
+          "where": "Minibrowser bottom-right corner",
+          "summary": "125x38 bottom-right status panel with the diagonal resize grip."
+        },
+        {
+          "id": "bottom.fill",
+          "x": 127,
+          "y": 81,
+          "w": 25,
+          "h": 38,
+          "title": "Bottom Bar Tile",
+          "where": "Minibrowser bottom stretch fill",
+          "summary": "25x38 tile repeated horizontally between bottom.left and bottom.right."
+        }
       ]
+    },
+    {
+      "file": "avs.bmp",
+      "title": "AVS Legacy Chrome",
+      "dimensions": "103x64",
+      "window": "AVS (Legacy Plugin)",
+      "required": false,
+      "doc_url": "/walkit/skinning/classic/cursors-and-extra-windows/",
+      "compat": {
+        "badge": "Winamp 2.x AVS",
+        "note": "Legacy AVS plugin overlay bitmap. Winamp 2.9+/5.x and walkit frame the Visualization (AVS) window using gen.bmp instead."
+      },
+      "summary": "Optional legacy bitmap used by older Winamp 2.x AVS plugin builds for custom AVS window controls.",
+      "tips": [
+        "Most Winamp 2.9+ and 5.x Classic skins omit avs.bmp and rely on gen.bmp for the Visualization window frame."
+      ],
+      "zones": []
     }
   ],
   "modern_elements": [
@@ -2928,7 +3178,11 @@
       "example": "<albumart id=\"cover\" x=\"12\" y=\"24\" w=\"64\" h=\"64\" notfoundimage=\"cover.default\" />",
       "tips": [
         "Listen to onAlbumArtLoaded(boolean ok) in MAKI to hide or animate the art slot."
-      ]
+      ],
+      "compat": {
+        "badge": "Winamp 5.5+",
+        "note": "Introduced in Winamp 5.5 (Wasabi 1.3). Ignored by Winamp 3 and early Winamp 5.0-5.3 builds."
+      }
     },
     {
       "tag": "windowholder",
@@ -3013,7 +3267,11 @@
       "example": "<WasabiXML>\n  <elements>\n    <bitmap id=\"bg\" file=\"images/bg.png\" />\n  </elements>\n</WasabiXML>",
       "tips": [
         "Include paths inside <WasabiXML> resolve relative to the file that contains the <include>."
-      ]
+      ],
+      "compat": {
+        "badge": "Winamp 5.x",
+        "note": "Winamp 5.x root tag alias for <WinampAbstractionLayer> (not recognized by Winamp 3)."
+      }
     },
     {
       "tag": "skininfo",
@@ -3199,7 +3457,11 @@
       "example": "<cursor id=\"cursor.hand\" file=\"cursors/pointer.ani\" />",
       "tips": [
         "Upload any .cur or .ani in Paint -> Cursors to preview its live animation and hotspot."
-      ]
+      ],
+      "compat": {
+        "badge": "Winamp 5.x",
+        "note": "Custom Modern cursor definition; animated .ani cursors depend on host platform support."
+      }
     },
     {
       "tag": "elementalias",
@@ -3636,7 +3898,11 @@
       "example": "<componentbucket id=\"thinger\" x=\"12\" y=\"6\" w=\"140\" h=\"24\" spacing=\"4\" />",
       "tips": [
         "Pair with buttons using action=\"CB_PREV\" and action=\"CB_NEXT\" to scroll."
-      ]
+      ],
+      "compat": {
+        "badge": "Winamp 3 / 5.x",
+        "note": "Legacy Wasabi component shelf used in Winamp 3 and early 5.x skins."
+      }
     },
     {
       "tag": "groupxfade",
@@ -3703,7 +3969,11 @@
       "example": "<colorthemes:list id=\"themes.list\" x=\"8\" y=\"24\" w=\"180\" h=\"140\" nocolheader=\"1\" />",
       "tips": [
         "Automatically populates from every <gammaset> in your skin."
-      ]
+      ],
+      "compat": {
+        "badge": "Winamp 5.x",
+        "note": "Built-in Color Themes list widget backed by <gammaset> themes (Winamp 5.x+)."
+      }
     },
     {
       "tag": "layoutstatus",
@@ -3927,7 +4197,11 @@
       "example": "<checkbox id=\"opt.aot\" x=\"10\" y=\"10\" w=\"140\" h=\"16\" text=\"Always on top\" />",
       "tips": [
         "Listen to onToggle(int newstate) in MAKI."
-      ]
+      ],
+      "compat": {
+        "badge": "Winamp 5.x",
+        "note": "Extended Wasabi form control primarily used in Bento / 5.x skins."
+      }
     },
     {
       "tag": "dropdownlist",
@@ -3946,7 +4220,11 @@
       "example": "<dropdownlist id=\"preset.picker\" x=\"10\" y=\"10\" w=\"140\" h=\"20\" listheight=\"120\" />",
       "tips": [
         "Call addItem(\"Name\") in System.onScriptLoaded()."
-      ]
+      ],
+      "compat": {
+        "badge": "Winamp 5.x",
+        "note": "Extended Wasabi dropdown control primarily used in Bento / 5.x skins."
+      }
     },
     {
       "tag": "edit",
@@ -3970,7 +4248,11 @@
       "example": "<edit id=\"search.box\" x=\"10\" y=\"10\" w=\"160\" h=\"20\" />",
       "tips": [
         "Use onEnter() in MAKI to run a search or command."
-      ]
+      ],
+      "compat": {
+        "badge": "Winamp 5.x",
+        "note": "Extended Wasabi text input control primarily used in Bento / 5.x skins."
+      }
     },
     {
       "tag": "tabsheet",
@@ -3989,7 +4271,11 @@
       "example": "<tabsheet id=\"drawer.tabs\" x=\"8\" y=\"24\" w=\"240\" h=\"120\">\n  <group id=\"tab.1\" name=\"EQ\" />\n  <group id=\"tab.2\" name=\"Vis\" />\n</tabsheet>",
       "tips": [
         "Each child group's name=\"...\" becomes its tab label."
-      ]
+      ],
+      "compat": {
+        "badge": "Winamp 5.x",
+        "note": "Tabbed container primarily used in Bento / 5.x skins."
+      }
     },
     {
       "tag": "browser",
@@ -4013,7 +4299,11 @@
       "example": "<browser id=\"mini.browser\" x=\"8\" y=\"24\" w=\"-16\" h=\"-32\" relatw=\"1\" relath=\"1\" />",
       "tips": [
         "Used by Bento's built-in Mini Browser tab."
-      ]
+      ],
+      "compat": {
+        "badge": "Limited",
+        "note": "Desktop Winamp embedded IE/Trident web browser surface. Rendered as a placeholder surface in walkit."
+      }
     }
   ],
   "classic_cursors": [

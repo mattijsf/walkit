@@ -433,6 +433,32 @@ pub fn analyze_xml_cursor(src: &str, cursor_byte: usize) -> XmlCursorCtx {
 
     let tag = tail[1..name_end].to_string();
 
+    // Resilient check: even if an earlier attribute on the same line has an unclosed quote
+    // (e.g. `<bitmap id="foo file="im|`), recognize `attr="prefix` directly before the cursor.
+    if let Some(q_pos) = tail[name_end..].rfind(['"', '\'']) {
+        let abs_q = name_end + q_pos;
+        let quote_char = bytes[abs_q];
+        let after_q = &tail[abs_q + 1..];
+        if !after_q.contains(quote_char as char) && !after_q.contains('>') {
+            let before_q = tail[..abs_q].trim_end();
+            if let Some(before_eq) = before_q.strip_suffix('=') {
+                let attr_part = before_eq.trim_end();
+                let attr_start = attr_part
+                    .rfind(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | ':')))
+                    .map_or(0, |p| p + 1);
+                let attr = attr_part[attr_start..].to_string();
+                if !attr.is_empty() {
+                    return XmlCursorCtx::AttrValue {
+                        tag,
+                        attr,
+                        prefix: after_q.to_string(),
+                        replace_start: lt + abs_q + 1,
+                    };
+                }
+            }
+        }
+    }
+
     // Inside an attribute value quote: `attr="prefix`
     if in_quote.is_some() {
         let before_q = tail[..last_quote_start].trim_end();
