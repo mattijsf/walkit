@@ -1123,7 +1123,7 @@ pub fn disassemble_maki(bytes: &[u8], name: &str) -> String {
         Err(e) => return format!("Parse error: {e}"),
     };
     let mut out = format!(
-        "{name} — FG v{} | {} bytes | {} classes | {} methods | {} vars | {} bindings | {} ops\n",
+        "{name} | FG v{} | {} bytes | {} classes | {} methods | {} vars | {} bindings | {} ops\n",
         prog.version,
         bytes.len(),
         prog.classes.len(),

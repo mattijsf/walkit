@@ -23,6 +23,7 @@ const WALKIT_CLASSIC_WSZ: &[u8] = include_bytes!("../../examples/skins/walkit-cl
 pub struct ValidationIssue {
     pub severity: &'static str, // "error" | "warn" | "ok"
     pub file: String,
+    pub line: Option<usize>,
     pub message: String,
 }
 
@@ -420,6 +421,7 @@ impl SkinProject {
                         issues.push(ValidationIssue {
                             severity: "warn",
                             file: "main.bmp".into(),
+                            line: None,
                             message: format!(
                                 "Classic main.bmp is {}×{} (Winamp standard is 275×116).",
                                 img.width(),
@@ -446,6 +448,7 @@ impl SkinProject {
                     issues.push(ValidationIssue {
                         severity: "warn",
                         file: sheet.into(),
+                        line: None,
                         message: format!("Optional classic sheet '{sheet}' is missing (Winamp falls back to base skin)."),
                     });
                 }
@@ -461,6 +464,7 @@ impl SkinProject {
                         issues.push(ValidationIssue {
                             severity: "warn",
                             file: path.clone(),
+                            line: None,
                             message: format!("viscolor.txt defines {color_lines} RGB entries (Winamp expects 24 rows)."),
                         });
                     }
@@ -474,6 +478,7 @@ impl SkinProject {
             issues.push(ValidationIssue {
                 severity: "error",
                 file: "skin.xml".into(),
+                line: None,
                 message: "Missing skin.xml (for Modern .wal) or main.bmp (for Classic .wsz) at archive root.".into(),
             });
         }
@@ -486,6 +491,7 @@ impl SkinProject {
                 issues.push(ValidationIssue {
                     severity: "warn",
                     file: path.clone(),
+                    line: None,
                     message: format!("Case collision with '{prev}' (breaks on Windows/Winamp 5)."),
                 });
             }
@@ -497,6 +503,7 @@ impl SkinProject {
                 issues.push(ValidationIssue {
                     severity: "error",
                     file: base.clone(),
+                    line: None,
                     message: format!("Missing 1× fallback '{base}' for @2x asset (required for Winamp 5 & 1× screens)."),
                 });
             } else if has_1x && has_2x {
@@ -511,6 +518,7 @@ impl SkinProject {
                                 issues.push(ValidationIssue {
                                     severity: "warn",
                                     file: hi,
+                                    line: None,
                                     message: format!(
                                         "@2x size is {w2}×{h2} but 1× is {w1}×{h1} (expected {}×{}).",
                                         w1 * 2, h1 * 2
@@ -523,8 +531,9 @@ impl SkinProject {
                                     issues.push(ValidationIssue {
                                         severity: "warn",
                                         file: base.clone(),
+                                        line: None,
                                         message: format!(
-                                            "1× fallback deviates noticeably from @2x ({:.0}% of pixels differ, avg delta {:.1}) — verify alignment or re-sync 1× in Paint.",
+                                            "1× fallback deviates noticeably from @2x ({:.0}% of pixels differ, avg delta {:.1}) - verify alignment or re-sync 1× in Paint.",
                                             diff_ratio * 100.0,
                                             mean_diff
                                         ),
@@ -537,6 +546,11 @@ impl SkinProject {
             }
         }
 
+        // Modern XML & MAKI cross-reference validation (missing files, unknown bitmap/color/font IDs, unclosed quotes, findObject refs)
+        if !classic {
+            self.validate_modern_references(&mut issues);
+        }
+
         if issues.is_empty() {
             issues.push(ValidationIssue {
                 severity: "ok",
@@ -545,15 +559,423 @@ impl SkinProject {
                 } else {
                     "skin.xml".into()
                 },
+                line: None,
                 message: if classic {
-                    "Valid Winamp Classic (.wsz) skin — all core sheets present.".into()
+                    "Valid Winamp Classic (.wsz) skin - all core sheets present.".into()
                 } else {
-                    "No structural or @2x density issues detected.".into()
+                    "No broken references, XML errors, or @2x density issues detected.".into()
                 },
             });
         }
         issues
     }
+
+    fn validate_modern_references(&self, issues: &mut Vec<ValidationIssue>) {
+        use std::collections::HashSet;
+        let ctx = crate::context::ProjectContext::build(self, None, None);
+
+        let file_set: HashSet<String> = self
+            .files
+            .keys()
+            .map(|k| k.replace('\\', "/").to_ascii_lowercase())
+            .collect();
+        let file_basenames: HashSet<String> = file_set
+            .iter()
+            .filter_map(|p| p.rsplit('/').next().map(str::to_string))
+            .collect();
+
+        let mut bitmap_ids: HashSet<String> = ctx
+            .bitmaps
+            .iter()
+            .map(|b| b.id.to_ascii_lowercase())
+            .collect();
+        let color_ids: HashSet<String> = ctx
+            .colors
+            .iter()
+            .map(|c| c.id.to_ascii_lowercase())
+            .collect();
+        let font_ids: HashSet<String> = ctx
+            .fonts
+            .iter()
+            .map(|f| f.id.to_ascii_lowercase())
+            .collect();
+        let object_ids: HashSet<String> = ctx
+            .objects
+            .iter()
+            .map(|o| o.id.to_ascii_lowercase())
+            .collect();
+
+        // Collect <elementalias id="..."> as valid bitmap/element IDs too
+        for (path, bytes) in &self.files {
+            if !path.to_ascii_lowercase().ends_with(".xml") {
+                continue;
+            }
+            let Ok(text) = std::str::from_utf8(bytes) else {
+                continue;
+            };
+            for (_, tag, attrs) in scan_xml_tags(text) {
+                if tag.eq_ignore_ascii_case("elementalias")
+                    || tag.eq_ignore_ascii_case("bitmapfont")
+                {
+                    if let Some((_, id)) = attrs.iter().find(|(k, _)| k.eq_ignore_ascii_case("id"))
+                    {
+                        bitmap_ids.insert(id.to_ascii_lowercase());
+                    }
+                }
+            }
+        }
+
+        let is_builtin_id = |id_lc: &str| {
+            id_lc.is_empty()
+                || id_lc.starts_with("wasabi.")
+                || id_lc.starts_with("studio.")
+                || id_lc.starts_with("pledit.")
+                || id_lc.starts_with("player.")
+                || id_lc.starts_with("$")
+                || id_lc == "none"
+        };
+
+        let is_system_font = |f_lc: &str| {
+            matches!(
+                f_lc,
+                "arial"
+                    | "tahoma"
+                    | "verdana"
+                    | "segoe ui"
+                    | "ms sans serif"
+                    | "courier new"
+                    | "times new roman"
+                    | "liberation sans"
+                    | "dejavu sans"
+                    | "helvetica"
+                    | "sans-serif"
+            )
+        };
+
+        let has_project_file = |raw: &str, base_dir: &str, is_script: bool| -> bool {
+            let norm = raw
+                .trim()
+                .replace('\\', "/")
+                .trim_start_matches("./")
+                .to_ascii_lowercase();
+            let norm = norm.strip_prefix("@defaultskinpath@").unwrap_or(&norm);
+            if norm.is_empty()
+                || norm.starts_with("wasabi/")
+                || norm.starts_with("lib/")
+                || norm.starts_with("fonts/liberationsans")
+                || norm.starts_with("fonts/dejavusans")
+                || norm.contains('$')
+            {
+                return true;
+            }
+            let check = |cand: &str| -> bool {
+                if file_set.contains(cand) {
+                    return true;
+                }
+                if is_script {
+                    if let Some(stem) = cand.strip_suffix(".maki") {
+                        if file_set.contains(&format!("{stem}.m")) {
+                            return true;
+                        }
+                    }
+                }
+                false
+            };
+            if check(norm) {
+                return true;
+            }
+            if !base_dir.is_empty() {
+                let rel = format!("{base_dir}/{norm}");
+                if check(&rel) {
+                    return true;
+                }
+            }
+            if !norm.contains('/') && file_basenames.contains(norm) {
+                return true;
+            }
+            false
+        };
+
+        for (path, bytes) in &self.files {
+            let plc = path.to_ascii_lowercase();
+            let Ok(text) = std::str::from_utf8(bytes) else {
+                continue;
+            };
+
+            if plc.ends_with(".xml") {
+                let base_dir = plc.rsplit_once('/').map(|(d, _)| d).unwrap_or("");
+                // 1. Check unbalanced quotes per line (ignoring XML comments)
+                let mut in_comment = false;
+                for (idx, line) in text.lines().enumerate() {
+                    let trimmed = line.trim();
+                    if trimmed.starts_with("<!--") {
+                        if !trimmed.contains("-->") {
+                            in_comment = true;
+                        }
+                        continue;
+                    }
+                    if in_comment {
+                        if trimmed.contains("-->") {
+                            in_comment = false;
+                        }
+                        continue;
+                    }
+                    let stripped = if let Some(ci) = line.find("<!--") {
+                        &line[..ci]
+                    } else {
+                        line
+                    };
+                    let quotes = stripped.bytes().filter(|&b| b == b'"').count();
+                    if quotes % 2 == 1 {
+                        issues.push(ValidationIssue {
+                            severity: "error",
+                            file: path.clone(),
+                            line: Some(idx + 1),
+                            message: format!(
+                                "Unclosed quote (\") on line {} - attributes after this may be skipped.",
+                                idx + 1
+                            ),
+                        });
+                    }
+                }
+
+                // 2. Validate every XML tag's file, bitmap, color, and font references
+                for (line_no, tag, attrs) in scan_xml_tags(text) {
+                    let tlc = tag.to_ascii_lowercase();
+                    for (k, v) in &attrs {
+                        let klc = k.to_ascii_lowercase();
+                        let val = v.trim();
+                        if val.is_empty() {
+                            continue;
+                        }
+                        let vlc = val.to_ascii_lowercase();
+
+                        if klc == "file"
+                            && matches!(
+                                tlc.as_str(),
+                                "bitmap"
+                                    | "bitmapfont"
+                                    | "truetypefont"
+                                    | "include"
+                                    | "script"
+                                    | "cursor"
+                            )
+                        {
+                            let is_script = tlc == "script";
+                            if !has_project_file(val, base_dir, is_script) {
+                                issues.push(ValidationIssue {
+                                    severity: "error",
+                                    file: path.clone(),
+                                    line: Some(line_no),
+                                    message: format!(
+                                        "Missing file '{val}' referenced by <{tag} file=\"{val}\">."
+                                    ),
+                                });
+                            }
+                        } else if matches!(
+                            klc.as_str(),
+                            "image"
+                                | "hoverimage"
+                                | "downimage"
+                                | "activeimage"
+                                | "disabledimage"
+                                | "thumb"
+                                | "hoverthumb"
+                                | "downthumb"
+                                | "background"
+                                | "topleft"
+                                | "top"
+                                | "topright"
+                                | "left"
+                                | "middle"
+                                | "right"
+                                | "bottomleft"
+                                | "bottom"
+                                | "bottomright"
+                                | "playbitmap"
+                                | "pausebitmap"
+                                | "stopbitmap"
+                                | "notfoundimage"
+                                | "bitmap"
+                        ) && !matches!(tlc.as_str(), "bitmap" | "bitmapfont")
+                        {
+                            if !is_builtin_id(&vlc) && !bitmap_ids.contains(&vlc) {
+                                // Some skins point `background`/`image` directly at a file path
+                                if !has_project_file(val, base_dir, false) {
+                                    issues.push(ValidationIssue {
+                                        severity: "warn",
+                                        file: path.clone(),
+                                        line: Some(line_no),
+                                        message: format!(
+                                            "Unknown bitmap id '{val}' in <{tag} {k}=\"{val}\">."
+                                        ),
+                                    });
+                                }
+                            }
+                        } else if klc == "color"
+                            && tlc != "color"
+                            && !val.contains(',')
+                            && !val.starts_with('#')
+                            && !is_builtin_id(&vlc)
+                            && !color_ids.contains(&vlc)
+                        {
+                            issues.push(ValidationIssue {
+                                severity: "warn",
+                                file: path.clone(),
+                                line: Some(line_no),
+                                message: format!(
+                                    "Unknown color id '{val}' in <{tag} color=\"{val}\">."
+                                ),
+                            });
+                        } else if klc == "font"
+                            && !is_builtin_id(&vlc)
+                            && !is_system_font(&vlc)
+                            && !font_ids.contains(&vlc)
+                            && !bitmap_ids.contains(&vlc)
+                        {
+                            issues.push(ValidationIssue {
+                                severity: "warn",
+                                file: path.clone(),
+                                line: Some(line_no),
+                                message: format!(
+                                    "Unknown font id '{val}' in <{tag} font=\"{val}\">."
+                                ),
+                            });
+                        }
+                    }
+                }
+            } else if plc.ends_with(".m") {
+                // 3. Validate MAKI findObject("id") / getContainer("id") references
+                for (idx, line) in text.lines().enumerate() {
+                    let code = line.split("//").next().unwrap_or(line);
+                    for needle in ["findObject(\"", "getContainer(\""] {
+                        let mut rest = code;
+                        while let Some(pos) = rest.find(needle) {
+                            let after = &rest[pos + needle.len()..];
+                            if let Some(endq) = after.find('"') {
+                                let id = &after[..endq];
+                                let id_lc = id.to_ascii_lowercase();
+                                if !id.is_empty()
+                                    && !is_builtin_id(&id_lc)
+                                    && !object_ids.contains(&id_lc)
+                                {
+                                    issues.push(ValidationIssue {
+                                        severity: "warn",
+                                        file: path.clone(),
+                                        line: Some(idx + 1),
+                                        message: format!(
+                                            "MAKI references unknown XML id '{id}' in {needle}{id}\")."
+                                        ),
+                                    });
+                                }
+                                rest = &after[endq + 1..];
+                            } else {
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Lightweight XML opening-tag scanner returning `(1_based_line, tag_name, attrs)` while skipping comments.
+fn scan_xml_tags(src: &str) -> Vec<(usize, String, Vec<(String, String)>)> {
+    let mut out = Vec::new();
+    let bytes = src.as_bytes();
+    let mut i = 0;
+    let mut line = 1usize;
+
+    while i < bytes.len() {
+        if bytes[i] == b'\n' {
+            line += 1;
+            i += 1;
+            continue;
+        }
+        if src[i..].starts_with("<!--") {
+            let end = src[i..].find("-->").map_or(src.len(), |e| i + e + 3);
+            line += src[i..end].bytes().filter(|&b| b == b'\n').count();
+            i = end;
+            continue;
+        }
+        if bytes[i] == b'<' {
+            let start_line = line;
+            let mut j = i + 1;
+            if j < bytes.len() && matches!(bytes[j], b'/' | b'?' | b'!') {
+                i += 1;
+                continue;
+            }
+            let name_start = j;
+            while j < bytes.len()
+                && (bytes[j].is_ascii_alphanumeric() || matches!(bytes[j], b'_' | b'-' | b':'))
+            {
+                j += 1;
+            }
+            if j == name_start {
+                i += 1;
+                continue;
+            }
+            let tag = src[name_start..j].to_string();
+            let mut attrs = Vec::new();
+
+            while j < bytes.len() && bytes[j] != b'>' {
+                if bytes[j] == b'\n' {
+                    line += 1;
+                    j += 1;
+                    continue;
+                }
+                if bytes[j].is_ascii_whitespace() || bytes[j] == b'/' {
+                    j += 1;
+                    continue;
+                }
+                let k_start = j;
+                while j < bytes.len()
+                    && (bytes[j].is_ascii_alphanumeric() || matches!(bytes[j], b'_' | b'-' | b':'))
+                {
+                    j += 1;
+                }
+                let k_end = j;
+                while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                    if bytes[j] == b'\n' {
+                        line += 1;
+                    }
+                    j += 1;
+                }
+                if j < bytes.len() && bytes[j] == b'=' {
+                    j += 1;
+                    while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                        if bytes[j] == b'\n' {
+                            line += 1;
+                        }
+                        j += 1;
+                    }
+                    if j < bytes.len() && (bytes[j] == b'"' || bytes[j] == b'\'') {
+                        let q = bytes[j];
+                        j += 1;
+                        let v_start = j;
+                        while j < bytes.len() && bytes[j] != q && bytes[j] != b'\n' {
+                            j += 1;
+                        }
+                        let val = src[v_start..j].to_string();
+                        if j < bytes.len() && bytes[j] == q {
+                            j += 1;
+                        }
+                        if k_end > k_start {
+                            attrs.push((src[k_start..k_end].to_string(), val));
+                        }
+                    }
+                } else if k_end == k_start {
+                    j += 1;
+                }
+            }
+            out.push((start_line, tag, attrs));
+            i = if j < bytes.len() { j + 1 } else { j };
+            continue;
+        }
+        i += 1;
+    }
+    out
 }
 
 /// Compares a `1×` RGBA image against a `2×` RGBA image (exact 2:1 dimensions) by 2×2 box-averaging
@@ -1828,24 +2250,29 @@ pub const TEMPLATES: &[TemplateEntry] = &[
     },
     TemplateEntry {
         id: "blank_modern",
-        label: "Blank Modern (.wal — All Files)",
+        label: "Blank Modern (.wal - All Files)",
     },
     TemplateEntry {
         id: "blank_classic",
-        label: "Blank Classic (.wsz — All Files)",
+        label: "Blank Classic (.wsz - All Files)",
     },
 ];
 
 pub fn load_template(id: &str) -> SkinProject {
-    match id {
-        "walkit_modern" => SkinProject::import_wal("walkit-modern.wal", WALKIT_MODERN_WAL)
-            .unwrap_or_else(|_| make_starter_2x()),
-        "walkit_classic" => SkinProject::import_wal("walkit-classic.wsz", WALKIT_CLASSIC_WSZ)
-            .unwrap_or_else(|_| make_starter_2x()),
-        "drawer_maki" => make_drawer_template(),
-        "minimal" => make_minimal_template(),
-        "blank_modern" => make_blank_modern_template(),
-        "blank_classic" => make_blank_classic_template(),
+    let norm = id.trim().to_ascii_lowercase().replace('-', "_");
+    match norm.as_str() {
+        "walkit_modern" | "modern" => {
+            SkinProject::import_wal("walkit-modern.wal", WALKIT_MODERN_WAL)
+                .unwrap_or_else(|_| make_starter_2x())
+        }
+        "walkit_classic" | "classic" => {
+            SkinProject::import_wal("walkit-classic.wsz", WALKIT_CLASSIC_WSZ)
+                .unwrap_or_else(|_| make_starter_2x())
+        }
+        "drawer_maki" | "drawer" => make_drawer_template(),
+        "minimal" | "hello" => make_minimal_template(),
+        "blank_modern" | "empty_modern" => make_blank_modern_template(),
+        "blank_classic" | "empty_classic" => make_blank_classic_template(),
         _ => make_starter_2x(),
     }
 }

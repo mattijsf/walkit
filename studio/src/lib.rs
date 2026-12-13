@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! `walkit-studio`: interactive desktop and WebAssembly workbench for inspecting, authoring,
-//! painting (`1×` and `@2x`), debugging, and exporting Winamp Modern (`.wal`) and Classic (`.wsz`) skins.
+//! `walkit-studio`: pure-Rust and WebAssembly core engine for inspecting, painting (`1x` and `@2x`),
+//! scripting, debugging, and exporting Winamp Classic (`.wsz`) and Modern (`.wal`) skins.
 
 #![allow(
     clippy::cast_possible_truncation,
@@ -16,315 +16,453 @@
     clippy::too_many_lines
 )]
 
-mod app;
-mod context;
-mod cursor_view;
-mod docs_db;
-mod editor;
-mod maki_compiler;
-mod painter;
-mod project;
-mod renderer;
+pub mod completions;
+pub mod context;
+pub mod cursor_decode;
+pub mod docs_db;
+pub mod engine;
+pub mod maki_compiler;
+pub mod project;
+pub mod renderer;
 
-use egui::{Color32, CornerRadius, Visuals};
-
-pub use crate::app::StudioApp;
+pub use crate::engine::StudioCore;
 
 #[cfg(target_arch = "wasm32")]
-std::thread_local! {
-    static SHARED_PROJECT_CTX: std::cell::RefCell<crate::context::ProjectContext> =
-        std::cell::RefCell::new(crate::context::ProjectContext::default());
-}
+mod wasm_bridge {
+    use wasm_bindgen::prelude::*;
 
-#[cfg(target_arch = "wasm32")]
-pub(crate) fn update_shared_project_ctx(ctx: &crate::context::ProjectContext) {
-    SHARED_PROJECT_CTX.with(|cell| {
-        *cell.borrow_mut() = ctx.clone();
-    });
-}
+    use crate::engine::{GammaGroupDto, StudioCore};
 
-/// Applies the dark pro-tool studio theme to an `egui::Context`.
-pub fn configure_theme(ctx: &egui::Context) {
-    let mut visuals = Visuals::dark();
-    visuals.window_fill = Color32::from_rgb(23, 26, 33);
-    visuals.panel_fill = Color32::from_rgb(21, 24, 30);
-    visuals.extreme_bg_color = Color32::from_rgb(15, 17, 22);
-    visuals.faint_bg_color = Color32::from_rgb(26, 30, 38);
-    visuals.selection.bg_fill = Color32::from_rgb(36, 102, 88);
-    visuals.selection.stroke = egui::Stroke::new(1.0_f32, Color32::from_rgb(92, 224, 184));
-
-    visuals.widgets.noninteractive.bg_stroke =
-        egui::Stroke::new(1.0_f32, Color32::from_rgb(42, 48, 58));
-    visuals.widgets.inactive.bg_fill = Color32::from_rgb(32, 37, 46);
-    visuals.widgets.inactive.weak_bg_fill = Color32::from_rgb(29, 34, 42);
-    visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0_f32, Color32::from_rgb(48, 55, 68));
-    visuals.widgets.inactive.corner_radius = CornerRadius::same(4);
-
-    visuals.widgets.hovered.bg_fill = Color32::from_rgb(40, 48, 60);
-    visuals.widgets.hovered.weak_bg_fill = Color32::from_rgb(36, 44, 56);
-    visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.0_f32, Color32::from_rgb(76, 172, 150));
-    visuals.widgets.hovered.corner_radius = CornerRadius::same(4);
-
-    visuals.widgets.active.bg_fill = Color32::from_rgb(32, 74, 68);
-    visuals.widgets.active.bg_stroke = egui::Stroke::new(1.0_f32, Color32::from_rgb(96, 232, 190));
-    visuals.widgets.active.corner_radius = CornerRadius::same(4);
-
-    ctx.set_theme(egui::Theme::Dark);
-    ctx.options_mut(|o| o.theme_preference = egui::ThemePreference::Dark);
-    ctx.set_visuals_of(egui::Theme::Dark, visuals.clone());
-    ctx.set_visuals_of(egui::Theme::Light, visuals);
-    ctx.style_mut(|style| {
-        style.spacing.button_padding = egui::vec2(7.0, 3.0);
-        style.spacing.item_spacing = egui::vec2(7.0, 5.0);
-    });
-}
-
-#[cfg(target_arch = "wasm32")]
-use wasm_bindgen::prelude::*;
-
-/// Context-aware XML & MAKI autocomplete endpoint called directly by CodeMirror 6 in the browser.
-/// Returns JSON `{ "from": <utf16>, "to": <utf16>, "items": [...] }`.
-#[cfg(target_arch = "wasm32")]
-#[wasm_bindgen]
-pub fn studio_cm_complete(path: &str, text: &str, cursor_utf16: usize, explicit: bool) -> String {
-    use crate::context::MakiFileContext;
-    use crate::editor::{
-        byte_idx_to_utf16, compute_maki_completions, compute_xml_completions, utf16_to_byte_idx,
-        CodeLang,
-    };
-
-    #[derive(serde::Serialize)]
-    struct CmItem {
-        label: String,
-        apply: String,
-        kind: String,
-        desc: String,
-        #[serde(rename = "cursorBack")]
-        cursor_back: usize,
-    }
-    #[derive(serde::Serialize)]
-    struct CmResp {
-        from: usize,
-        to: usize,
-        items: Vec<CmItem>,
+    fn to_json<T: serde::Serialize>(val: &T) -> String {
+        serde_json::to_string(val).unwrap_or_else(|_| "null".into())
     }
 
-    let lang = CodeLang::from_path(path);
-    if lang == CodeLang::Plain {
-        return "{\"from\":0,\"to\":0,\"items\":[]}".into();
+    fn err_js(msg: String) -> JsValue {
+        JsValue::from_str(&msg)
     }
 
-    let cursor_byte = utf16_to_byte_idx(text, cursor_utf16);
-    let (items, replace_byte) = SHARED_PROJECT_CTX.with(|cell| {
-        let pctx = cell.borrow();
-        match lang {
-            CodeLang::Xml => compute_xml_completions(text, cursor_byte, explicit, &pctx),
-            CodeLang::Maki => {
-                let mctx = MakiFileContext::parse(text, &pctx);
-                compute_maki_completions(text, cursor_byte, explicit, &pctx, &mctx)
-            }
-            CodeLang::Plain => (Vec::new(), cursor_byte),
-        }
-    });
-
-    let from_u16 = byte_idx_to_utf16(text, replace_byte);
-    let resp = CmResp {
-        from: from_u16,
-        to: cursor_utf16,
-        items: items
-            .into_iter()
-            .map(|it| CmItem {
-                label: it.label,
-                apply: it.insert,
-                kind: it.kind,
-                desc: it.desc,
-                cursor_back: it.cursor_back,
-            })
-            .collect(),
-    };
-    serde_json::to_string(&resp).unwrap_or_else(|_| "{\"from\":0,\"to\":0,\"items\":[]}".into())
-}
-
-/// Hover documentation & cross-reference inspector called directly by CodeMirror 6 `hoverTooltip`.
-#[cfg(target_arch = "wasm32")]
-#[wasm_bindgen]
-pub fn studio_cm_hover(path: &str, text: &str, cursor_utf16: usize) -> String {
-    use crate::context::{inspect_symbol_at_cursor, CursorInspectorInfo, MakiFileContext};
-    use crate::editor::{utf16_to_byte_idx, CodeLang};
-
-    #[derive(serde::Serialize)]
-    struct CmHover {
-        title: String,
-        badge: String,
-        summary: String,
-        extra: String,
-        #[serde(rename = "docKind")]
-        doc_kind: String,
-        #[serde(rename = "docTarget")]
-        doc_target: String,
-        #[serde(rename = "jumpFile")]
-        jump_file: String,
-        #[serde(rename = "jumpLine")]
-        jump_line: usize,
+    /// Stateful WebAssembly bridge to [`StudioCore`] consumed by the React `walkit-studio` frontend.
+    #[wasm_bindgen]
+    pub struct StudioEngine {
+        core: StudioCore,
     }
 
-    let lang = CodeLang::from_path(path);
-    if lang == CodeLang::Plain {
-        return "null".into();
-    }
-    let cursor_byte = utf16_to_byte_idx(text, cursor_utf16);
-    let info = SHARED_PROJECT_CTX.with(|cell| {
-        let pctx = cell.borrow();
-        let mctx = if lang == CodeLang::Maki {
-            MakiFileContext::parse(text, &pctx)
-        } else {
-            MakiFileContext::default()
-        };
-        inspect_symbol_at_cursor(
-            lang == CodeLang::Xml,
-            lang == CodeLang::Maki,
-            text,
-            cursor_byte,
-            &pctx,
-            &mctx,
-        )
-    });
-
-    let Some(info) = info else {
-        return "null".into();
-    };
-
-    let hover = match info {
-        CursorInspectorInfo::XmlElement {
-            tag,
-            title,
-            maki_class,
-            summary,
-            attr_hint,
-        } => {
-            let extra = attr_hint
-                .map(|(an, at, ad)| format!("{an} ({at}): {ad}"))
-                .unwrap_or_default();
-            CmHover {
-                title: format!("<{tag}> — {title}"),
-                badge: maki_class,
-                summary,
-                extra,
-                doc_kind: "xml".into(),
-                doc_target: tag,
-                jump_file: String::new(),
-                jump_line: 0,
+    #[wasm_bindgen]
+    impl StudioEngine {
+        #[wasm_bindgen(constructor)]
+        pub fn new() -> Self {
+            Self {
+                core: StudioCore::new(),
             }
         }
-        CursorInspectorInfo::MakiClass {
-            name,
-            parent,
-            summary,
-        } => CmHover {
-            title: name.clone(),
-            badge: parent.map_or_else(|| "MAKI Class".into(), |p| format!("extends {p}")),
-            summary,
-            extra: String::new(),
-            doc_kind: "maki".into(),
-            doc_target: name,
-            jump_file: String::new(),
-            jump_line: 0,
-        },
-        CursorInspectorInfo::MakiMember {
-            class_name,
-            sig,
-            ret,
-            is_event,
-            desc,
-        } => CmHover {
-            title: format!("{class_name}.{sig}"),
-            badge: if is_event {
-                "event".into()
-            } else {
-                format!("-> {ret}")
-            },
-            summary: desc,
-            extra: String::new(),
-            doc_kind: "maki".into(),
-            doc_target: class_name,
-            jump_file: String::new(),
-            jump_line: 0,
-        },
-        CursorInspectorInfo::XmlObjectRef {
-            id,
-            tag,
-            maki_class,
-            source_file,
-            line,
-        } => CmHover {
-            title: format!("\"{id}\" -> <{tag}>"),
-            badge: maki_class,
-            summary: format!("XML element defined in {source_file}:{line}"),
-            extra: String::new(),
-            doc_kind: String::new(),
-            doc_target: String::new(),
-            jump_file: source_file,
-            jump_line: line,
-        },
-    };
-    serde_json::to_string(&hover).unwrap_or_else(|_| "null".into())
+
+        pub fn templates_json() -> String {
+            to_json(&StudioCore::templates())
+        }
+
+        pub fn docs_json() -> String {
+            StudioCore::docs_json()
+        }
+
+        pub fn genex_slot_json(x: i32, y: i32) -> String {
+            match StudioCore::genex_slot_at(x, y) {
+                Some((index, name)) => {
+                    to_json(&serde_json::json!({ "index": index, "name": name }))
+                }
+                None => "null".into(),
+            }
+        }
+
+        pub fn summary_json(&self) -> String {
+            to_json(&self.core.summary())
+        }
+
+        pub fn load_template(&mut self, id: &str) -> String {
+            to_json(&self.core.load_template(id))
+        }
+
+        pub fn load_archive(&mut self, name: &str, bytes: &[u8]) -> Result<String, JsValue> {
+            self.core
+                .load_archive(name, bytes)
+                .map(|s| to_json(&s))
+                .map_err(err_js)
+        }
+
+        pub fn set_project_name(&mut self, name: &str) {
+            self.core.set_project_name(name);
+        }
+
+        pub fn export_archive(&self) -> Result<Vec<u8>, JsValue> {
+            self.core.export_archive().map_err(err_js)
+        }
+
+        pub fn export_session_zip(&self) -> Result<Vec<u8>, JsValue> {
+            self.core.export_session_zip().map_err(err_js)
+        }
+
+        pub fn rebuild(&mut self) -> String {
+            to_json(&self.core.rebuild())
+        }
+
+        // File System
+        pub fn read_text(&self, path: &str) -> Option<String> {
+            self.core.read_text(path)
+        }
+
+        pub fn write_text(&mut self, path: &str, text: &str, rebuild: bool) -> String {
+            to_json(&self.core.write_text(path, text, rebuild))
+        }
+
+        pub fn create_file(&mut self, path: &str) -> Result<String, JsValue> {
+            self.core
+                .create_file(path)
+                .map(|s| to_json(&s))
+                .map_err(err_js)
+        }
+
+        pub fn write_bytes(&mut self, path: &str, bytes: &[u8], rebuild: bool) -> String {
+            to_json(&self.core.write_bytes(path, bytes, rebuild))
+        }
+
+        pub fn rename_file(&mut self, old_path: &str, new_path: &str) -> Result<String, JsValue> {
+            self.core
+                .rename_file(old_path, new_path)
+                .map(|s| to_json(&s))
+                .map_err(err_js)
+        }
+
+        pub fn delete_file(&mut self, path: &str, include_hi_dpi: bool) -> String {
+            to_json(&self.core.delete_file(path, include_hi_dpi))
+        }
+
+        pub fn remove_hi_dpi(&mut self, base_1x: &str) -> String {
+            to_json(&self.core.remove_hi_dpi(base_1x))
+        }
+
+        pub fn search_text_json(&self, needle: &str) -> String {
+            to_json(&self.core.search_text(needle))
+        }
+
+        pub fn find_xml_id_json(&self, xml_id: &str) -> String {
+            match self.core.find_xml_id(xml_id) {
+                Some((path, line)) => to_json(&serde_json::json!({ "path": path, "line": line })),
+                None => "null".into(),
+            }
+        }
+
+        // Images / Pixel Studio
+        pub fn decode_image_info_json(&self, path: &str) -> Result<String, JsValue> {
+            self.core
+                .decode_image_rgba(path)
+                .map(|(info, _)| to_json(&info))
+                .map_err(err_js)
+        }
+
+        /// Returns `[width_u32_le, height_u32_le, ...rgba_pixels]`.
+        pub fn decode_image_pixels(&self, path: &str) -> Result<Vec<u8>, JsValue> {
+            let (info, rgba) = self.core.decode_image_rgba(path).map_err(err_js)?;
+            let mut out = Vec::with_capacity(8 + rgba.len());
+            out.extend_from_slice(&info.width.to_le_bytes());
+            out.extend_from_slice(&info.height.to_le_bytes());
+            out.extend_from_slice(&rgba);
+            Ok(out)
+        }
+
+        pub fn commit_image_rgba(
+            &mut self,
+            path: &str,
+            width: u32,
+            height: u32,
+            rgba: &[u8],
+            live_preview_only: bool,
+        ) -> Result<(), JsValue> {
+            self.core
+                .commit_image_rgba(path, width, height, rgba, live_preview_only)
+                .map_err(err_js)
+        }
+
+        pub fn generate_2x_from_1x(&mut self, base_1x: &str) -> Result<String, JsValue> {
+            self.core
+                .generate_2x_from_1x(base_1x)
+                .map(|s| to_json(&s))
+                .map_err(err_js)
+        }
+
+        pub fn sync_1x_from_2x(&mut self, base_1x: &str) -> Result<String, JsValue> {
+            self.core
+                .sync_1x_from_2x(base_1x)
+                .map(|s| to_json(&s))
+                .map_err(err_js)
+        }
+
+        pub fn generate_region_from_rgba(
+            &mut self,
+            path: &str,
+            width: u32,
+            height: u32,
+            rgba: &[u8],
+            key_r: u8,
+            key_g: u8,
+            key_b: u8,
+            tolerance: u8,
+            apply_to_project: bool,
+        ) -> Result<String, JsValue> {
+            self.core
+                .generate_region_from_rgba(
+                    path,
+                    width,
+                    height,
+                    rgba,
+                    key_r,
+                    key_g,
+                    key_b,
+                    tolerance,
+                    apply_to_project,
+                )
+                .map(|r| to_json(&r))
+                .map_err(err_js)
+        }
+
+        pub fn generate_9slice_json(
+            &mut self,
+            bitmap_file: &str,
+            id_prefix: &str,
+            w_1x: i32,
+            h_1x: i32,
+            border: i32,
+        ) -> Result<String, JsValue> {
+            self.core
+                .generate_9slice(bitmap_file, id_prefix, w_1x, h_1x, border)
+                .map(|r| to_json(&r))
+                .map_err(err_js)
+        }
+
+        pub fn upsert_bitmap_xml(
+            &mut self,
+            id: &str,
+            file: &str,
+            x: i32,
+            y: i32,
+            w: i32,
+            h: i32,
+        ) -> Result<String, JsValue> {
+            self.core
+                .upsert_bitmap_xml(id, file, x, y, w, h)
+                .map(|s| to_json(&s))
+                .map_err(err_js)
+        }
+
+        // Cursors
+        pub fn decode_cursor_info_json(&self, path: &str) -> Result<String, JsValue> {
+            self.core
+                .decode_cursor_info(path)
+                .map(|info| to_json(&info))
+                .map_err(err_js)
+        }
+
+        pub fn decode_cursor_frame_rgba(&self, path: &str, frame_index: usize) -> Option<Vec<u8>> {
+            self.core.decode_cursor_frame_rgba(path, frame_index)
+        }
+
+        pub fn assign_cursor_slot(
+            &mut self,
+            source_path: &str,
+            target_slot: &str,
+        ) -> Result<String, JsValue> {
+            self.core
+                .assign_cursor_slot(source_path, target_slot)
+                .map(|s| to_json(&s))
+                .map_err(err_js)
+        }
+
+        // Live Runtime, Windows & Rendering
+        pub fn tick(&mut self, dt_ms: f64) -> bool {
+            self.core.tick(dt_ms)
+        }
+
+        pub fn windows_json(&self) -> String {
+            to_json(&self.core.windows())
+        }
+
+        /// Returns `[width_u32_le, height_u32_le, ...rgba_pixels]` for zero-overhead canvas blit.
+        pub fn render_window_frame(&mut self, window_id: usize, scale: i32) -> Option<Vec<u8>> {
+            let (w, h, rgba) = self.core.render_window_rgba(window_id, scale)?;
+            let mut out = Vec::with_capacity(8 + rgba.len());
+            out.extend_from_slice(&w.to_le_bytes());
+            out.extend_from_slice(&h.to_le_bytes());
+            out.extend_from_slice(&rgba);
+            Some(out)
+        }
+
+        /// Renders only the first `max_cmds` draw commands for frame-by-frame Paint Replay debugging.
+        pub fn render_window_frame_up_to(
+            &mut self,
+            window_id: usize,
+            scale: i32,
+            max_cmds: usize,
+        ) -> Option<Vec<u8>> {
+            let (w, h, rgba) =
+                self.core
+                    .render_window_rgba_up_to(window_id, scale, Some(max_cmds))?;
+            let mut out = Vec::with_capacity(8 + rgba.len());
+            out.extend_from_slice(&w.to_le_bytes());
+            out.extend_from_slice(&h.to_le_bytes());
+            out.extend_from_slice(&rgba);
+            Some(out)
+        }
+
+        pub fn pointer_down(&mut self, window_id: usize, x: i32, y: i32) -> bool {
+            self.core.pointer_down(window_id, x, y)
+        }
+
+        pub fn pointer_move(&mut self, window_id: usize, x: i32, y: i32) -> bool {
+            self.core.pointer_move(window_id, x, y)
+        }
+
+        pub fn pointer_up(&mut self, window_id: usize, x: i32, y: i32) -> bool {
+            self.core.pointer_up(window_id, x, y)
+        }
+
+        pub fn pointer_hover(&mut self, window_id: usize, x: i32, y: i32) -> bool {
+            self.core.pointer_hover(window_id, x, y)
+        }
+
+        pub fn double_tap(&mut self, window_id: usize, x: i32, y: i32) -> bool {
+            self.core.double_tap(window_id, x, y)
+        }
+
+        pub fn open_window(&mut self, container_id: &str) -> String {
+            to_json(&self.core.open_window(container_id))
+        }
+
+        pub fn close_window(&mut self, container_id: &str) -> String {
+            to_json(&self.core.close_window(container_id))
+        }
+
+        pub fn set_window_layout(&mut self, window_id: usize, layout_id: &str) -> String {
+            to_json(&self.core.set_window_layout(window_id, layout_id))
+        }
+
+        pub fn select_color_theme(&mut self, theme_name: &str) -> String {
+            to_json(&self.core.select_color_theme(theme_name))
+        }
+
+        pub fn set_app_active(&mut self, active: bool) {
+            self.core.set_app_active(active);
+        }
+
+        // Player Simulator
+        pub fn player_state_json(&self) -> String {
+            to_json(&self.core.player_state())
+        }
+
+        pub fn update_player_state(
+            &mut self,
+            status: Option<String>,
+            volume: Option<i32>,
+            pan: Option<i32>,
+            shuffle: Option<bool>,
+            repeat: Option<bool>,
+            eq_enabled: Option<bool>,
+            track_index: Option<usize>,
+            position_ms: Option<f64>,
+            track_title: Option<String>,
+        ) -> String {
+            to_json(&self.core.update_player_state(
+                status.as_deref(),
+                volume,
+                pan,
+                shuffle,
+                repeat,
+                eq_enabled,
+                track_index,
+                position_ms,
+                track_title.as_deref(),
+            ))
+        }
+
+        // Hierarchy & Inspection
+        pub fn window_tree_json(&self, window_id: usize) -> String {
+            to_json(&self.core.window_tree(window_id))
+        }
+
+        pub fn hit_test_json(&mut self, window_id: usize, x: i32, y: i32) -> String {
+            to_json(&self.core.hit_test(window_id, x, y))
+        }
+
+        pub fn inspect_object_json(&self, window_id: usize, obj_id: usize) -> String {
+            to_json(&self.core.inspect_object(window_id, obj_id))
+        }
+
+        pub fn inspect_set_param(&mut self, obj_id: usize, key: &str, value: &str) -> bool {
+            self.core.inspect_set_param(obj_id, key, value)
+        }
+
+        // Color Themes (<gammaset>)
+        pub fn list_gamma_sets_json(&self) -> String {
+            to_json(&self.core.list_gamma_sets())
+        }
+
+        pub fn upsert_gamma_set(
+            &mut self,
+            theme_id: &str,
+            groups_json: &str,
+        ) -> Result<String, JsValue> {
+            let groups: Vec<GammaGroupDto> = serde_json::from_str(groups_json)
+                .map_err(|e| err_js(format!("Invalid gamma groups JSON: {e}")))?;
+            self.core
+                .upsert_gamma_set(theme_id, &groups)
+                .map(|s| to_json(&s))
+                .map_err(err_js)
+        }
+
+        // CodeMirror IntelliSense
+        pub fn complete_code(
+            &mut self,
+            path: &str,
+            text: &str,
+            cursor_utf16: usize,
+            explicit: bool,
+        ) -> String {
+            self.core.complete_code(path, text, cursor_utf16, explicit)
+        }
+
+        pub fn hover_code(&mut self, path: &str, text: &str, cursor_utf16: usize) -> String {
+            self.core.hover_code(path, text, cursor_utf16)
+        }
+
+        pub fn resolve_code_ref(&mut self, path: &str, text: &str, cursor_utf16: usize) -> String {
+            self.core.resolve_code_ref(path, text, cursor_utf16)
+        }
+
+        // Debug & Draw List
+        pub fn scripts_json(&self) -> String {
+            to_json(&self.core.scripts())
+        }
+
+        pub fn disassemble_script(&self, path: &str) -> String {
+            self.core.disassemble_script(path)
+        }
+
+        pub fn draw_list_json(&mut self, window_id: usize) -> String {
+            to_json(&self.core.draw_list(window_id))
+        }
+
+        pub fn console_logs_json(&self) -> String {
+            to_json(&self.core.console_logs())
+        }
+
+        pub fn clear_console_logs(&self) {
+            self.core.clear_console_logs();
+        }
+    }
+
+    impl Default for StudioEngine {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
 }
 
-/// Mounts `walkit-studio` onto the HTML `<canvas>` element with id `canvas_id`.
 #[cfg(target_arch = "wasm32")]
-#[wasm_bindgen]
-pub async fn start_walkit_studio(canvas_id: String) -> Result<(), JsValue> {
-    start_walkit_studio_with_options(canvas_id, None, None, None, None, None, None).await
-}
-
-/// Mounts `walkit-studio` onto `<canvas>` with optional deep-link or restored-session parameters
-/// (`template`, `mode`, `file`, pre-fetched/restored `skin_name` + `skin_bytes`, or `file_content` override).
-#[cfg(target_arch = "wasm32")]
-#[wasm_bindgen]
-pub async fn start_walkit_studio_with_options(
-    canvas_id: String,
-    template: Option<String>,
-    mode: Option<String>,
-    file: Option<String>,
-    skin_name: Option<String>,
-    skin_bytes: Option<Vec<u8>>,
-    file_content: Option<String>,
-) -> Result<(), JsValue> {
-    use wasm_bindgen::JsCast as _;
-
-    std::panic::set_hook(Box::new(|info| {
-        web_sys::console::error_1(&JsValue::from_str(&format!("walkit-studio panic: {info}")));
-    }));
-
-    let document = web_sys::window()
-        .ok_or_else(|| JsValue::from_str("no browser window"))?
-        .document()
-        .ok_or_else(|| JsValue::from_str("no document"))?;
-
-    let canvas = document
-        .get_element_by_id(&canvas_id)
-        .ok_or_else(|| JsValue::from_str(&format!("canvas #{canvas_id} not found")))?
-        .dyn_into::<web_sys::HtmlCanvasElement>()
-        .map_err(|_| JsValue::from_str(&format!("element #{canvas_id} is not a canvas")))?;
-
-    let web_options = eframe::WebOptions::default();
-    eframe::WebRunner::new()
-        .start(
-            canvas,
-            web_options,
-            Box::new(move |cc| {
-                configure_theme(&cc.egui_ctx);
-                let mut app = StudioApp::new(cc);
-                app.apply_launch_options(
-                    template.as_deref(),
-                    mode.as_deref(),
-                    file.as_deref(),
-                    skin_name.as_deref(),
-                    skin_bytes.as_deref(),
-                    file_content.as_deref(),
-                );
-                Ok(Box::new(app))
-            }),
-        )
-        .await
-}
+pub use wasm_bridge::StudioEngine;

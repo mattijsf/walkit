@@ -1,8 +1,8 @@
 ---
 import skinDocs from "../../../spec/skin-docs.json";
 
-const sheets = skinDocs.classic_sheets.map((s) => {
-  const [dw, dh] = s.dimensions.split("×").map((n) => parseInt(n, 10) || 100);
+const sheets = skinDocs.classic_sheets.map((s: any) => {
+  const [dw, dh] = s.dimensions.split(/[×x]/i).map((n: string) => parseInt(n, 10) || 100);
   const stem = s.file.replace(/\.bmp$/i, "").toLowerCase();
   return {
     file: s.file,
@@ -14,6 +14,7 @@ const sheets = skinDocs.classic_sheets.map((s) => {
     dimensions: s.dimensions,
     window: s.window,
     required: !!s.required,
+    compat: s.compat || null,
     summary: s.summary,
     tips: s.tips || [],
     zones: s.zones,
@@ -81,6 +82,11 @@ const totalZones = sheets.reduce((n, s) => n + s.zones.length, 0);
               <span class={`cz-pill ${s.required ? "is-req" : ""}`}>
                 {s.required ? "Required" : "Optional"}
               </span>
+              {s.compat && (
+                <span class="cz-pill is-compat" title={s.compat.note}>
+                  {s.compat.badge}
+                </span>
+              )}
             </div>
             <a
               class="cz-studio-btn"
@@ -93,6 +99,11 @@ const totalZones = sheets.reduce((n, s) => n + s.zones.length, 0);
           </header>
 
           <p class="cz-summary">{s.summary}</p>
+          {s.compat && (
+            <p class="cz-compat-note">
+              <strong>Compatibility ({s.compat.badge}):</strong> {s.compat.note}
+            </p>
+          )}
           {s.tips.length > 0 && (
             <ul class="cz-tips">
               {s.tips.map((t) => (
@@ -456,4 +467,19 @@ const totalZones = sheets.reduce((n, s) => n + s.zones.length, 0);
     white-space: nowrap;
   }
   :global([data-theme="light"]) .cz-where { color: #0f766e; }
+  .cz-pill.is-compat {
+    background: rgba(251, 191, 36, 0.14);
+    color: #fcd34d;
+    border-color: rgba(251, 191, 36, 0.35);
+  }
+  .cz-compat-note {
+    margin: 0.4rem 0 0.65rem;
+    padding: 0.45rem 0.7rem;
+    border-radius: 6px;
+    background: rgba(251, 191, 36, 0.1);
+    border: 1px solid rgba(251, 191, 36, 0.3);
+    color: #fde68a;
+    font-size: 0.84rem;
+    line-height: 1.45;
+  }
 </style>
