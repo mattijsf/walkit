@@ -6,8 +6,10 @@ description: Browser-based React and Rust/WebAssembly workbench for inspecting, 
 **`walkit-studio`** is a React + TypeScript skin workbench powered directly by the Rust `walkit` engine compiled to WebAssembly. It handles both **Modern (`.wal`)** and **Classic (`.wsz`)** skins, renders at 60 fps in the browser, and auto-saves your workspace to IndexedDB across reloads and crashes.
 
 <div style="margin: 1.25rem 0;">
-  <a class="studio-cta" href="/walkit/studio/" target="_blank" rel="noopener">Launch walkit-studio ↗</a>
+  <a class="studio-cta" href="https://mattijsf.github.io/walkit-studio/" target="_blank" rel="noopener">Launch walkit-studio ↗</a>
 </div>
+
+Source code lives in its own repository: [mattijsf/walkit-studio](https://github.com/mattijsf/walkit-studio).
 
 ## Four focused workflows
 
@@ -45,16 +47,18 @@ Open `walkit-studio` directly to a template, remote CORS-accessible `.wal`/`.wsz
 - `?file=cbuttons.bmp`: opens that sprite in **Paint** or text file in **Code**
 - `?reset=1`: clears the saved browser session on launch
 
-Example: <a href="/walkit/studio/?template=walkit_classic&mode=paint&file=cbuttons.bmp" target="_blank" rel="noopener">`/walkit/studio/?template=walkit_classic&mode=paint&file=cbuttons.bmp` ↗</a>
+Example: <a href="https://mattijsf.github.io/walkit-studio/?template=walkit_classic&mode=paint&file=cbuttons.bmp" target="_blank" rel="noopener">`https://mattijsf.github.io/walkit-studio/?template=walkit_classic&mode=paint&file=cbuttons.bmp` ↗</a>
 
 ## Run locally for development
 
-```bash
-# 1. Build the walkit-studio Rust/WASM core
-wasm-pack build studio --target web --release --out-dir ../docs/public/studio-pkg --no-opt
+Clone [mattijsf/walkit-studio](https://github.com/mattijsf/walkit-studio):
 
-# 2. Build the React frontend into docs/public/studio/ or start Vite dev server
-cd studio/web
+```bash
+# 1. Build the walkit-studio Rust/WASM core into ./pkg
+wasm-pack build . --target web --release --out-dir pkg --no-opt
+
+# 2. Install frontend dependencies and start the Vite dev server
+cd web
 npm install
-npm run build:docs
+npm run dev
 ```

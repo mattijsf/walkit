@@ -48,7 +48,7 @@ const showRgn = mode === "all" || mode === "rgn";
           <span>viscolor.txt (24 lines)</span>
           <div class="cc-head-btns">
             <button type="button" class="cc-btn" data-cc-copy="vis">Copy</button>
-            <a class="cc-btn cc-btn-studio" data-cc-studio="vis" href="/walkit/studio/?template=walkit-classic&mode=code&file=viscolor.txt" target="_blank" rel="noopener">Edit in walkit-studio ↗</a>
+            <a class="cc-btn cc-btn-studio" data-cc-studio="vis" href="https://mattijsf.github.io/walkit-studio/?template=walkit-classic&mode=code&file=viscolor.txt" target="_blank" rel="noopener">Edit in walkit-studio ↗</a>
           </div>
         </div>
         <div class="cc-code-view" data-vis-out></div>
@@ -80,7 +80,7 @@ const showRgn = mode === "all" || mode === "rgn";
           <span>pledit.txt</span>
           <div class="cc-head-btns">
             <button type="button" class="cc-btn" data-cc-copy="pl">Copy</button>
-            <a class="cc-btn cc-btn-studio" data-cc-studio="pl" href="/walkit/studio/?template=walkit-classic&mode=code&file=pledit.txt" target="_blank" rel="noopener">Edit in walkit-studio ↗</a>
+            <a class="cc-btn cc-btn-studio" data-cc-studio="pl" href="https://mattijsf.github.io/walkit-studio/?template=walkit-classic&mode=code&file=pledit.txt" target="_blank" rel="noopener">Edit in walkit-studio ↗</a>
           </div>
         </div>
         <div class="cc-code-view" data-pl-out></div>
@@ -113,7 +113,7 @@ const showRgn = mode === "all" || mode === "rgn";
           <span>region.txt ([Normal])</span>
           <div class="cc-head-btns">
             <button type="button" class="cc-btn" data-cc-copy="rgn">Copy</button>
-            <a class="cc-btn cc-btn-studio" data-cc-studio="rgn" href="/walkit/studio/?template=walkit-classic&mode=code&file=region.txt" target="_blank" rel="noopener">Edit in walkit-studio ↗</a>
+            <a class="cc-btn cc-btn-studio" data-cc-studio="rgn" href="https://mattijsf.github.io/walkit-studio/?template=walkit-classic&mode=code&file=region.txt" target="_blank" rel="noopener">Edit in walkit-studio ↗</a>
           </div>
         </div>
         <textarea class="cc-code" data-rgn-out readonly rows="10"></textarea>
@@ -443,7 +443,7 @@ const showRgn = mode === "all" || mode === "rgn";
               fileContent: text,
             }),
           );
-          link.href = `/walkit/studio/?handoff=${encodeURIComponent(key)}&template=walkit-classic&mode=code&file=${encodeURIComponent(file)}`;
+          link.href = `https://mattijsf.github.io/walkit-studio/?handoff=${encodeURIComponent(key)}&template=walkit-classic&mode=code&file=${encodeURIComponent(file)}`;
         } catch {
           // ignore storage quota errors
         }

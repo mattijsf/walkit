@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/walkit", "crates/walkit-android", "crates/walkit-trace", "crates/walkit-web", "studio"]
+members = ["crates/walkit", "crates/walkit-android", "crates/walkit-trace", "crates/walkit-web"]
 default-members = ["crates/walkit", "crates/walkit-android", "crates/walkit-trace", "crates/walkit-web"]
 
 [workspace.package]
