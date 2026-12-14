@@ -10,14 +10,21 @@ hero:
     - text: Get started
       link: /walkit/introduction/
       icon: right-arrow
-    - text: Live demo
-      link: /walkit/demo/
-      icon: rocket
+    - text: Open Studio
+      link: https://mattijsf.github.io/walkit-studio/
+      icon: external
       variant: secondary
-    - text: Skinning Workshop
+      attrs:
+        target: _blank
+        rel: noopener noreferrer
+    - text: Skinning Guide
       link: /walkit/skinning/
       icon: pencil
       variant: secondary
+    - text: Live demo
+      link: /walkit/demo/
+      icon: rocket
+      variant: minimal
     - text: View on GitHub
       link: https://github.com/mattijsf/walkit
       icon: external
@@ -39,8 +46,9 @@ import { Card, CardGrid } from "@astrojs/starlight/components";
     A Rust crate, a wasm module with a JS package for web pages, and an Android library with a
     Kotlin API. On macOS a SwiftUI app calls the crate through a small C interface.
   </Card>
-  <Card title="Examples and live demo" icon="rocket">
-    Try Winamp Modern, Winamp classic, or drop your own `.wal` / `.wsz` in the
-    [live demo](/walkit/demo/), or browse the web, Android and macOS [examples](/walkit/examples/).
+  <Card title="walkit-studio & live demo" icon="rocket">
+    Inspect, paint, decompile MAKI scripts, and edit `.wal` / `.wsz` skins in
+    <a href="https://mattijsf.github.io/walkit-studio/" target="_blank" rel="noopener noreferrer">walkit-studio</a>,
+    follow the [skinning guide](/walkit/skinning/), or try the [live demo](/walkit/demo/).
   </Card>
 </CardGrid>
