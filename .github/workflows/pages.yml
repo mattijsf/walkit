@@ -1,7 +1,7 @@
 name: Pages
 
-# Publishes the guide (Starlight, docs/), walkit-studio (/studio/), the engine's API reference
-# (rustdoc, under /api/), and the interactive web demo (examples/web, under /demo/) to GitHub Pages.
+# Publishes the guide (Starlight, docs/), the engine's API reference (rustdoc, under /api/),
+# and the interactive web demo (examples/web, under /demo/) to GitHub Pages.
 on:
   push:
     branches: [main]
@@ -9,7 +9,6 @@ on:
       - "assets/**"
       - "docs/**"
       - "spec/**"
-      - "studio/**"
       - "crates/walkit/**"
       - "crates/walkit-web/**"
       - "web/**"
@@ -63,14 +62,6 @@ jobs:
             cargo doc -p walkit --no-deps --all-features
           fi
           cp -r target/doc docs/dist/api
-      - name: Build walkit-studio WebAssembly core & React workbench
-        run: |
-          wasm-pack build studio --target web --release --out-dir ../docs/dist/studio-pkg --no-opt
-          rm -f docs/dist/studio-pkg/.gitignore
-          cd studio/web
-          npm ci
-          npx tsc --noEmit
-          npx vite build --base=/walkit/studio/ --outDir ../../docs/dist/studio
       - name: Build the web demo and interactive guide engine
         run: |
           mkdir -p docs/dist/demo docs/dist/skins
