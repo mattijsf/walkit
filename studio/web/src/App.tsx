@@ -132,6 +132,8 @@ export const App: React.FC = () => {
   const [toast, setToast] = useState<string | null>(null);
   const [saveLabel, setSaveLabel] = useState("Saved");
   const [frameVersion, setFrameVersion] = useState(0);
+  const [projectRev, setProjectRev] = useState(0);
+  const [preferProjectUndo, setPreferProjectUndo] = useState(true);
 
   const archiveInputRef = useRef<HTMLInputElement>(null);
   const saveTimerRef = useRef<number | null>(null);
@@ -337,13 +339,87 @@ export const App: React.FC = () => {
     return () => cancelAnimationFrame(rafId);
   }, [client]);
 
-  // Global keyboard shortcuts (Cmd+K, Alt+1..4, I/V on stage)
+  const applyProjectUndoRedo = useCallback(
+    (dir: "undo" | "redo"): boolean => {
+      if (!client || !summary) return false;
+      if (dir === "undo" && !summary.can_undo_project) return false;
+      if (dir === "redo" && !summary.can_redo_project) return false;
+      try {
+        const prevPaths = new Set(summary.files.map((f) => f.path));
+        const res = dir === "undo" ? client.undoProject() : client.redoProject();
+        const next = res.summary;
+        syncProjectState(client, next, false);
+        setProjectRev((r) => r + 1);
+        setPreferProjectUndo(true);
+
+        const nextPaths = new Set(next.files.map((f) => f.path));
+        const addedFiles = next.files.filter((f) => !prevPaths.has(f.path));
+
+        setOpenCodeTabs((prev) => prev.filter((p) => nextPaths.has(p)));
+
+        const restoredImg = addedFiles.find((f) => f.kind === "image");
+        const restoredCursor = addedFiles.find((f) => f.kind === "cursor");
+        const restoredText = addedFiles.find(
+          (f) => f.kind === "xml" || f.kind === "maki" || f.kind === "config" || f.kind === "text"
+        );
+
+        if (restoredImg) {
+          setActiveCursorFile(null);
+          setActivePaintFile(restoredImg.path);
+        } else if (activePaintFile && !nextPaths.has(activePaintFile)) {
+          setActivePaintFile(pickDefaultImageFile(next));
+        }
+
+        if (restoredCursor) {
+          setActiveCursorFile(restoredCursor.path);
+        } else if (activeCursorFile && !nextPaths.has(activeCursorFile)) {
+          setActiveCursorFile(null);
+        }
+
+        if (restoredText) {
+          setActiveCodeFile(restoredText.path);
+          setOpenCodeTabs((prev) =>
+            prev.includes(restoredText.path) ? prev : [...prev, restoredText.path]
+          );
+        } else if (activeCodeFile && !nextPaths.has(activeCodeFile)) {
+          setActiveCodeFile(pickDefaultTextFile(next));
+        }
+
+        notify(`${dir === "undo" ? "Undid" : "Redid"}: ${res.label}`);
+        return true;
+      } catch (e) {
+        notify(String(e));
+        return false;
+      }
+    },
+    [client, summary, activePaintFile, activeCursorFile, activeCodeFile, syncProjectState, notify]
+  );
+
+  // Global keyboard shortcuts (Cmd+K, Cmd+Z/Shift+Z, Alt+1..4, I/V on stage)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setPaletteOpen((v) => !v);
         return;
+      }
+      const targetEl = e.target as HTMLElement | null;
+      const inEditable =
+        targetEl instanceof HTMLInputElement ||
+        targetEl instanceof HTMLTextAreaElement ||
+        !!targetEl?.isContentEditable ||
+        !!targetEl?.closest?.(".cm-editor");
+      if (!inEditable && (e.metaKey || e.ctrlKey)) {
+        const k = e.key.toLowerCase();
+        // PixelStudio handles its own coordinated Cmd+Z/Shift+Z when painting an image
+        const pixelOwnsUndo = mode === "paint" && !activeCursorFile;
+        if (!pixelOwnsUndo && (k === "z" || k === "y")) {
+          const isRedo = k === "y" || e.shiftKey;
+          if (applyProjectUndoRedo(isRedo ? "redo" : "undo")) {
+            e.preventDefault();
+            return;
+          }
+        }
       }
       if (e.altKey && !e.metaKey && !e.ctrlKey) {
         if (e.key === "1") {
@@ -365,11 +441,7 @@ export const App: React.FC = () => {
         !e.metaKey &&
         !e.ctrlKey &&
         !e.altKey &&
-        !(
-          e.target instanceof HTMLInputElement ||
-          e.target instanceof HTMLTextAreaElement ||
-          (e.target as HTMLElement)?.isContentEditable
-        )
+        !inEditable
       ) {
         if (e.key.toLowerCase() === "v") setPickMode(true);
         else if (e.key.toLowerCase() === "i") setPickMode(false);
@@ -377,7 +449,7 @@ export const App: React.FC = () => {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mode]);
+  }, [mode, activeCursorFile, applyProjectUndoRedo]);
 
   // Open any file in the right studio mode automatically
   const openFile = useCallback(
@@ -441,6 +513,7 @@ export const App: React.FC = () => {
       }
       lastSummary = client.rebuild();
       syncProjectState(client, lastSummary, false);
+      setPreferProjectUndo(true);
       if (lastPath) openFile(lastPath);
       notify(`Imported ${arr.length} file${arr.length > 1 ? "s" : ""}`);
     },
@@ -673,6 +746,7 @@ export const App: React.FC = () => {
                   try {
                     const next = client.createFile(path);
                     syncProjectState(client, next, false);
+                    setPreferProjectUndo(true);
                     openFile(path);
                     notify(`Created ${path}`);
                   } catch (e) {
@@ -683,6 +757,8 @@ export const App: React.FC = () => {
                   try {
                     const next = client.renameFile(oldPath, newPath);
                     syncProjectState(client, next, false);
+                    setPreferProjectUndo(true);
+                    setProjectRev((r) => r + 1);
                     if (activeCodeFile === oldPath) setActiveCodeFile(newPath);
                     setOpenCodeTabs((prev) =>
                       prev.map((p) => (p === oldPath ? newPath : p))
@@ -696,6 +772,7 @@ export const App: React.FC = () => {
                 onDeleteFile={(path, includeHiDpi) => {
                   const next = client.deleteFile(path, includeHiDpi);
                   syncProjectState(client, next, false);
+                  setPreferProjectUndo(true);
                   setOpenCodeTabs((prev) => prev.filter((p) => p !== path));
                   if (activeCodeFile === path) setActiveCodeFile(pickDefaultTextFile(next));
                   if (activePaintFile === path) setActivePaintFile(pickDefaultImageFile(next));
@@ -703,6 +780,12 @@ export const App: React.FC = () => {
                   notify(`Deleted ${path}`);
                 }}
                 onUploadFiles={(fl) => void handleFilesDropOrUpload(fl)}
+                onUndoProject={() => {
+                  applyProjectUndoRedo("undo");
+                }}
+                onRedoProject={() => {
+                  applyProjectUndoRedo("redo");
+                }}
                 onSearchText={(needle) => client.searchText(needle)}
                 windows={summary.windows}
                 windowTrees={windowTrees}
@@ -763,6 +846,9 @@ export const App: React.FC = () => {
                 setActiveCursorFile(null);
                 setActivePaintFile(file);
                 setActivePaintZoneId(zoneId ?? null);
+                setInspection(null);
+                setHoveredObj(null);
+                setPickMode(false);
                 setMode("paint");
               }}
               onJumpToCode={(file, line) => openFile(file, line)}
@@ -788,6 +874,8 @@ export const App: React.FC = () => {
                 client={client}
                 summary={summary}
                 activePath={activePaintFile}
+                projectRev={projectRev}
+                preferProjectUndo={preferProjectUndo}
                 initialZoneId={activePaintZoneId}
                 initialLockZone={activePaintLockZone}
                 onActiveZoneChange={(zid) => setActivePaintZoneId(zid)}
@@ -797,8 +885,18 @@ export const App: React.FC = () => {
                   setActivePaintZoneId(null);
                   setActivePaintLockZone(false);
                 }}
-                onSummaryChange={(next) => syncProjectState(client, next, false)}
-                onLivePixelMutated={() => setFrameVersion((v) => v + 1)}
+                onSummaryChange={(next) => {
+                  syncProjectState(client, next, false);
+                  if (next.undo_project_label !== summary.undo_project_label) {
+                    setPreferProjectUndo(true);
+                  }
+                }}
+                onLivePixelMutated={() => {
+                  setPreferProjectUndo(false);
+                  setFrameVersion((v) => v + 1);
+                }}
+                onProjectUndo={() => applyProjectUndoRedo("undo")}
+                onProjectRedo={() => applyProjectUndoRedo("redo")}
                 onOpenDocsTarget={(kind, target, zoneId) =>
                   setDocsModal({ open: true, tab: kind, query: target, zoneId: zoneId || "" })
                 }
@@ -812,6 +910,7 @@ export const App: React.FC = () => {
               summary={summary}
               openTabs={openCodeTabs}
               activePath={activeCodeFile}
+              projectRev={projectRev}
               jumpLine={codeJumpLine}
               onSelectTab={(p) => {
                 setActiveCodeFile(p);
@@ -846,6 +945,9 @@ export const App: React.FC = () => {
                 setActivePaintFile(file);
                 setActivePaintZoneId(zoneId ?? null);
                 setActivePaintLockZone(false);
+                setInspection(null);
+                setHoveredObj(null);
+                setPickMode(false);
                 setMode("paint");
               }}
               onInspectObject={(windowId, objId) => {
@@ -876,6 +978,9 @@ export const App: React.FC = () => {
                     setActiveCursorFile(null);
                     setActivePaintFile(file);
                     setActivePaintZoneId(zoneId ?? null);
+                    setInspection(null);
+                    setHoveredObj(null);
+                    setPickMode(false);
                     setMode("paint");
                   }}
                   onJumpToCode={(file, line) => openFile(file, line)}
@@ -926,7 +1031,6 @@ export const App: React.FC = () => {
                     highlightDrawRect={highlightDrawRect}
                     replayLimit={replayLimit}
                     onSelectObject={(insp) => {
-                      setInspection(insp);
                       if (insp && mode === "paint") {
                         const targetFile =
                           insp.classic_sheet || insp.bitmaps[0]?.file;
@@ -936,8 +1040,14 @@ export const App: React.FC = () => {
                           setActiveCursorFile(null);
                           setActivePaintFile(targetFile);
                           setActivePaintZoneId(zoneId ?? null);
+                          setInspection(null);
+                          setHoveredObj(null);
+                          setPickMode(false);
+                          return;
                         }
-                      } else if (insp && mode === "code" && insp.xml_file) {
+                      }
+                      setInspection(insp);
+                      if (insp && mode === "code" && insp.xml_file) {
                         openFile(insp.xml_file, insp.xml_line ?? undefined);
                       }
                     }}
@@ -952,6 +1062,9 @@ export const App: React.FC = () => {
                       setActiveCursorFile(null);
                       setActivePaintFile(file);
                       setActivePaintZoneId(zoneId ?? null);
+                      setInspection(null);
+                      setHoveredObj(null);
+                      setPickMode(false);
                       setMode("paint");
                     }}
                     onJumpToCode={(file, line) => openFile(file, line)}

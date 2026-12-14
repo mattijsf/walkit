@@ -15,9 +15,11 @@ import {
   MousePointer2,
   Pencil,
   Plus,
+  Redo2,
   Search,
   Sparkles,
   Trash2,
+  Undo2,
   Upload,
   X,
 } from "lucide-react";
@@ -42,6 +44,8 @@ interface FileExplorerProps {
   onRenameFile: (oldPath: string, newPath: string) => void;
   onDeleteFile: (path: string, includeHiDpi: boolean) => void;
   onUploadFiles: (files: FileList) => void;
+  onUndoProject: () => void;
+  onRedoProject: () => void;
   onSearchText: (needle: string) => SearchHit[];
   // Layers tab props
   windows: WindowInfo[];
@@ -85,6 +89,8 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
   onRenameFile,
   onDeleteFile,
   onUploadFiles,
+  onUndoProject,
+  onRedoProject,
   onSearchText,
   windows,
   windowTrees,
@@ -321,6 +327,32 @@ export const FileExplorer: React.FC<FileExplorerProps> = ({
 
         {tab === "files" && (
           <div className="flex items-center gap-0.5">
+            <button
+              type="button"
+              disabled={!summary.can_undo_project}
+              onClick={onUndoProject}
+              title={
+                summary.undo_project_label
+                  ? `Undo: ${summary.undo_project_label} (Cmd+Z)`
+                  : "Undo file change (Cmd+Z)"
+              }
+              className="p-1 rounded hover:bg-[#1c2332] text-slate-400 hover:text-slate-100 disabled:opacity-25 disabled:pointer-events-none transition-colors"
+            >
+              <Undo2 className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              disabled={!summary.can_redo_project}
+              onClick={onRedoProject}
+              title={
+                summary.redo_project_label
+                  ? `Redo: ${summary.redo_project_label} (Cmd+Shift+Z)`
+                  : "Redo file change (Cmd+Shift+Z)"
+              }
+              className="p-1 rounded hover:bg-[#1c2332] text-slate-400 hover:text-slate-100 disabled:opacity-25 disabled:pointer-events-none transition-colors"
+            >
+              <Redo2 className="w-3.5 h-3.5" />
+            </button>
             <button
               type="button"
               onClick={() => setAddingFile((v) => !v)}

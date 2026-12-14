@@ -105,6 +105,16 @@ pub struct ProjectSummaryDto {
     pub color_themes: Vec<String>,
     pub active_color_theme: Option<String>,
     pub unknown_objects: Vec<String>,
+    pub can_undo_project: bool,
+    pub can_redo_project: bool,
+    pub undo_project_label: Option<String>,
+    pub redo_project_label: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ProjectUndoResultDto {
+    pub label: String,
+    pub summary: ProjectSummaryDto,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -318,6 +328,12 @@ pub struct Slice9GenDto {
 // ---------------------------------------------------------------------------
 // StudioCore
 
+struct ProjectHistoryEntry {
+    label: String,
+    files: std::collections::BTreeMap<String, Vec<u8>>,
+    active_color_theme: Option<String>,
+}
+
 pub struct StudioCore {
     pub project: SkinProject,
     pub project_ctx: ProjectContext,
@@ -337,6 +353,8 @@ pub struct StudioCore {
     scripts_cache: Vec<InspectScript>,
     tree_cache: HashMap<WindowId, InspectNode>,
     live_dirty: bool,
+    project_undo: Vec<ProjectHistoryEntry>,
+    project_redo: Vec<ProjectHistoryEntry>,
 }
 
 impl Default for StudioCore {
@@ -367,6 +385,8 @@ impl StudioCore {
             scripts_cache: Vec::new(),
             tree_cache: HashMap::new(),
             live_dirty: true,
+            project_undo: Vec::new(),
+            project_redo: Vec::new(),
         };
         core.rebuild();
         core
@@ -400,8 +420,70 @@ impl StudioCore {
         }
     }
 
+    fn snapshot_project_state(&self, label: impl Into<String>) -> ProjectHistoryEntry {
+        ProjectHistoryEntry {
+            label: label.into(),
+            files: self.project.files.clone(),
+            active_color_theme: self
+                .runtime
+                .as_ref()
+                .and_then(|rt| rt.color_theme().map(str::to_string)),
+        }
+    }
+
+    fn push_project_undo_entry(&mut self, entry: ProjectHistoryEntry) {
+        self.project_undo.push(entry);
+        if self.project_undo.len() > 40 {
+            self.project_undo.remove(0);
+        }
+        self.project_redo.clear();
+    }
+
+    fn push_project_undo(&mut self, label: impl Into<String>) {
+        let entry = self.snapshot_project_state(label);
+        self.push_project_undo_entry(entry);
+    }
+
+    fn clear_project_history(&mut self) {
+        self.project_undo.clear();
+        self.project_redo.clear();
+    }
+
+    pub fn undo_project(&mut self) -> Result<ProjectUndoResultDto, String> {
+        let Some(entry) = self.project_undo.pop() else {
+            return Err("Nothing to undo.".into());
+        };
+        let label = entry.label.clone();
+        let current = self.snapshot_project_state(label.clone());
+        self.project_redo.push(current);
+        self.project.files = entry.files;
+        self.project_ctx_dirty = true;
+        let mut summary = self.rebuild();
+        if let Some(theme) = entry.active_color_theme.as_deref() {
+            summary = self.select_color_theme(theme);
+        }
+        Ok(ProjectUndoResultDto { label, summary })
+    }
+
+    pub fn redo_project(&mut self) -> Result<ProjectUndoResultDto, String> {
+        let Some(entry) = self.project_redo.pop() else {
+            return Err("Nothing to redo.".into());
+        };
+        let label = entry.label.clone();
+        let current = self.snapshot_project_state(label.clone());
+        self.project_undo.push(current);
+        self.project.files = entry.files;
+        self.project_ctx_dirty = true;
+        let mut summary = self.rebuild();
+        if let Some(theme) = entry.active_color_theme.as_deref() {
+            summary = self.select_color_theme(theme);
+        }
+        Ok(ProjectUndoResultDto { label, summary })
+    }
+
     pub fn load_template(&mut self, id: &str) -> ProjectSummaryDto {
         self.project = load_template(id);
+        self.clear_project_history();
         self.project_ctx_dirty = true;
         self.rebuild()
     }
@@ -409,6 +491,7 @@ impl StudioCore {
     pub fn load_archive(&mut self, name: &str, bytes: &[u8]) -> Result<ProjectSummaryDto, String> {
         let proj = SkinProject::import_wal(name, bytes)?;
         self.project = proj;
+        self.clear_project_history();
         self.project_ctx_dirty = true;
         Ok(self.rebuild())
     }
@@ -697,6 +780,10 @@ impl StudioCore {
             color_themes,
             active_color_theme,
             unknown_objects,
+            can_undo_project: !self.project_undo.is_empty(),
+            can_redo_project: !self.project_redo.is_empty(),
+            undo_project_label: self.project_undo.last().map(|e| e.label.clone()),
+            redo_project_label: self.project_redo.last().map(|e| e.label.clone()),
         }
     }
 
@@ -732,6 +819,7 @@ impl StudioCore {
         if self.project.files.contains_key(clean) {
             return Err(format!("File '{clean}' already exists."));
         }
+        self.push_project_undo(format!("Create {clean}"));
         let starter = starter_content_for_path(clean);
         self.project.files.insert(clean.to_string(), starter);
         self.project_ctx_dirty = true;
@@ -740,6 +828,7 @@ impl StudioCore {
 
     pub fn write_bytes(&mut self, path: &str, bytes: &[u8], rebuild: bool) -> ProjectSummaryDto {
         let clean = path.trim().trim_start_matches('/').to_string();
+        self.push_project_undo(format!("Import {clean}"));
         self.project.files.insert(clean, bytes.to_vec());
         self.project_ctx_dirty = true;
         if rebuild {
@@ -754,19 +843,27 @@ impl StudioCore {
         old_path: &str,
         new_path: &str,
     ) -> Result<ProjectSummaryDto, String> {
+        let snap = self.snapshot_project_state(format!("Rename {old_path} -> {new_path}"));
         self.project.rename_file(old_path, new_path)?;
+        self.push_project_undo_entry(snap);
         self.project_ctx_dirty = true;
         Ok(self.rebuild())
     }
 
     pub fn delete_file(&mut self, path: &str, include_hi_dpi: bool) -> ProjectSummaryDto {
-        self.project.delete_file(path, include_hi_dpi);
+        let snap = self.snapshot_project_state(format!("Delete {path}"));
+        if self.project.delete_file(path, include_hi_dpi) {
+            self.push_project_undo_entry(snap);
+        }
         self.project_ctx_dirty = true;
         self.rebuild()
     }
 
     pub fn remove_hi_dpi(&mut self, base_1x: &str) -> ProjectSummaryDto {
-        self.project.remove_hi_dpi(base_1x);
+        let snap = self.snapshot_project_state(format!("Remove @2x for {base_1x}"));
+        if self.project.remove_hi_dpi(base_1x).is_some() {
+            self.push_project_undo_entry(snap);
+        }
         self.project_ctx_dirty = true;
         self.rebuild()
     }
@@ -948,6 +1045,7 @@ impl StudioCore {
         let (info, rgba1) = self.decode_image_rgba(base_1x)?;
         let (w2, h2, rgba2) = upscale_1x_to_2x(info.width, info.height, &rgba1);
         let encoded = encode_image_for_path(&hi_path, w2, h2, &rgba2)?;
+        self.push_project_undo(format!("Create @2x for {base_1x}"));
         self.project.files.insert(hi_path, encoded);
         self.project_ctx_dirty = true;
         Ok(self.rebuild())
@@ -959,6 +1057,7 @@ impl StudioCore {
         let (info, rgba2) = self.decode_image_rgba(&hi_path)?;
         let (w1, h1, rgba1) = downsample_2x_to_1x(info.width, info.height, &rgba2);
         let encoded = encode_image_for_path(base_1x, w1, h1, &rgba1)?;
+        self.push_project_undo(format!("Sync 1x from @2x for {base_1x}"));
         self.project.files.insert(base_1x.to_string(), encoded);
         self.project_ctx_dirty = true;
         Ok(self.rebuild())
@@ -995,6 +1094,7 @@ impl StudioCore {
             tolerance,
         );
         if apply_to_project {
+            self.push_project_undo(format!("Update region.txt ({section})"));
             let opt = if body.trim().is_empty() {
                 None
             } else {
@@ -1019,9 +1119,11 @@ impl StudioCore {
         h_1x: i32,
         border: i32,
     ) -> Result<Slice9GenDto, String> {
+        let snap = self.snapshot_project_state(format!("Generate 9-slice '{id_prefix}'"));
         let xml = self
             .project
             .generate_9slice_xml(bitmap_file, id_prefix, w_1x, h_1x, border)?;
+        self.push_project_undo_entry(snap);
         self.rebuild();
         Ok(Slice9GenDto { xml })
     }
@@ -1035,7 +1137,9 @@ impl StudioCore {
         w: i32,
         h: i32,
     ) -> Result<ProjectSummaryDto, String> {
+        let snap = self.snapshot_project_state(format!("Declare bitmap '{id}'"));
         self.project.upsert_bitmap_xml(id, file, x, y, w, h)?;
+        self.push_project_undo_entry(snap);
         Ok(self.rebuild())
     }
 
@@ -1066,6 +1170,7 @@ impl StudioCore {
             .find_file_bytes_ci(source_path)
             .map(|(_, b)| b.to_vec())
             .ok_or_else(|| format!("Cursor file '{source_path}' not found."))?;
+        self.push_project_undo(format!("Assign cursor {target_slot}"));
         self.project.files.insert(target_slot.to_string(), bytes);
         Ok(self.rebuild())
     }
@@ -1572,7 +1677,9 @@ impl StudioCore {
             .iter()
             .map(|g| (g.id.clone(), g.red, g.green, g.blue, g.gray))
             .collect::<Vec<_>>();
+        let snap = self.snapshot_project_state(format!("Save theme '{theme_id}'"));
         self.project.upsert_gamma_set(theme_id, &tuples)?;
+        self.push_project_undo_entry(snap);
         let summary = self.rebuild();
         // Activate the saved theme immediately so the user sees it live!
         Ok(self
@@ -2657,5 +2764,50 @@ mod tests {
                 .map(|i| &i.message)
                 .collect::<Vec<_>>()
         );
+    }
+
+    #[test]
+    fn project_undo_redo_restores_deleted_and_renamed_sprites() {
+        let mut core = StudioCore::new();
+        let initial = core.load_template("starter_2x");
+        assert!(!initial.can_undo_project);
+        assert!(!initial.can_redo_project);
+
+        let target = "images/play.png";
+        assert!(initial.files.iter().any(|f| f.path == target));
+
+        // 1. Delete sprite + @2x, then undo and verify both are back
+        let after_del = core.delete_file(target, true);
+        assert!(!after_del.files.iter().any(|f| f.path == target));
+        assert!(after_del.can_undo_project);
+        let undone_del = core.undo_project().expect("undo delete");
+        assert!(undone_del.label.contains("Delete"));
+        assert!(undone_del.summary.files.iter().any(|f| f.path == target));
+        assert!(
+            undone_del
+                .summary
+                .files
+                .iter()
+                .find(|f| f.path == target)
+                .expect("restored play.png")
+                .has_hi_dpi
+        );
+        assert!(undone_del.summary.can_redo_project);
+
+        // Redo delete, then undo again
+        let redone_del = core.redo_project().expect("redo delete");
+        assert!(!redone_del.summary.files.iter().any(|f| f.path == target));
+        let undone_again = core.undo_project().expect("undo delete again");
+        assert!(undone_again.summary.files.iter().any(|f| f.path == target));
+
+        // 2. Rename sprite, then undo and verify original name + @2x are restored
+        let renamed = "images/play-custom.png";
+        let after_ren = core.rename_file(target, renamed).expect("rename");
+        assert!(after_ren.files.iter().any(|f| f.path == renamed));
+        assert!(!after_ren.files.iter().any(|f| f.path == target));
+        let undone_ren = core.undo_project().expect("undo rename");
+        assert!(undone_ren.label.contains("Rename"));
+        assert!(undone_ren.summary.files.iter().any(|f| f.path == target));
+        assert!(!undone_ren.summary.files.iter().any(|f| f.path == renamed));
     }
 }

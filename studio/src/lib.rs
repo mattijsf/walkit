@@ -139,6 +139,20 @@ mod wasm_bridge {
             to_json(&self.core.remove_hi_dpi(base_1x))
         }
 
+        pub fn undo_project(&mut self) -> Result<String, JsValue> {
+            self.core
+                .undo_project()
+                .map(|r| to_json(&r))
+                .map_err(err_js)
+        }
+
+        pub fn redo_project(&mut self) -> Result<String, JsValue> {
+            self.core
+                .redo_project()
+                .map(|r| to_json(&r))
+                .map_err(err_js)
+        }
+
         pub fn search_text_json(&self, needle: &str) -> String {
             to_json(&self.core.search_text(needle))
         }

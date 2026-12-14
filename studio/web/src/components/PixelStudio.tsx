@@ -51,12 +51,16 @@ interface PixelStudioProps {
   client: StudioClient;
   summary: ProjectSummary;
   activePath: string;
+  projectRev?: number;
+  preferProjectUndo?: boolean;
   initialZoneId?: string | null;
   initialLockZone?: boolean;
   onActiveZoneChange?: (zoneId: string | null) => void;
   onSelectImagePath: (path: string) => void;
   onSummaryChange: (summary: ProjectSummary) => void;
   onLivePixelMutated: () => void;
+  onProjectUndo?: () => boolean;
+  onProjectRedo?: () => boolean;
   onOpenDocsTarget: (kind: "xml" | "classic" | "maki", target: string, zoneId?: string) => void;
   onNotify: (msg: string) => void;
 }
@@ -152,12 +156,16 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
   client,
   summary,
   activePath,
+  projectRev = 0,
+  preferProjectUndo = false,
   initialZoneId,
   initialLockZone,
   onActiveZoneChange,
   onSelectImagePath,
   onSummaryChange,
   onLivePixelMutated,
+  onProjectUndo,
+  onProjectRedo,
   onOpenDocsTarget,
   onNotify,
 }) => {
@@ -328,7 +336,7 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
       setInfo(null);
       setLoadError(String(e));
     }
-  }, [client, activePath, reloadNonce, redrawCanvas]);
+  }, [client, activePath, reloadNonce, projectRev, redrawCanvas]);
 
   // Sync zone selection & optional Lock Zone whenever the sidebar/inspector picks a zone
   useEffect(() => {
@@ -387,7 +395,13 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
   );
 
   const handleUndo = useCallback(() => {
-    if (!pixelsRef.current || undoStackRef.current.length === 0) return;
+    if (preferProjectUndo && summary.can_undo_project && onProjectUndo?.()) {
+      return;
+    }
+    if (!pixelsRef.current || undoStackRef.current.length === 0) {
+      if (summary.can_undo_project) onProjectUndo?.();
+      return;
+    }
     const prev = undoStackRef.current.pop()!;
     redoStackRef.current.push(new Uint8ClampedArray(pixelsRef.current));
     pixelsRef.current = prev;
@@ -395,10 +409,16 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
     setRedoCount(redoStackRef.current.length);
     redrawCanvas();
     commitPixels(false);
-  }, [redrawCanvas, commitPixels]);
+  }, [preferProjectUndo, summary.can_undo_project, onProjectUndo, redrawCanvas, commitPixels]);
 
   const handleRedo = useCallback(() => {
-    if (!pixelsRef.current || redoStackRef.current.length === 0) return;
+    if (preferProjectUndo && summary.can_redo_project && onProjectRedo?.()) {
+      return;
+    }
+    if (!pixelsRef.current || redoStackRef.current.length === 0) {
+      if (summary.can_redo_project) onProjectRedo?.();
+      return;
+    }
     const next = redoStackRef.current.pop()!;
     undoStackRef.current.push(new Uint8ClampedArray(pixelsRef.current));
     pixelsRef.current = next;
@@ -406,7 +426,7 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
     setRedoCount(redoStackRef.current.length);
     redrawCanvas();
     commitPixels(false);
-  }, [redrawCanvas, commitPixels]);
+  }, [preferProjectUndo, summary.can_redo_project, onProjectRedo, redrawCanvas, commitPixels]);
 
   // Keyboard shortcuts for tools & Undo/Redo
   useEffect(() => {
@@ -422,6 +442,11 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
         e.preventDefault();
         if (e.shiftKey) handleRedo();
         else handleUndo();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        handleRedo();
         return;
       }
       if (e.code === "Space" && !e.repeat) {
@@ -836,18 +861,34 @@ export const PixelStudio: React.FC<PixelStudioProps> = ({
         <div className="flex items-center gap-0.5">
           <button
             type="button"
-            disabled={undoCount === 0}
+            disabled={undoCount === 0 && !summary.can_undo_project}
             onClick={handleUndo}
-            title="Undo (Cmd+Z)"
+            title={
+              preferProjectUndo && summary.undo_project_label
+                ? `Undo: ${summary.undo_project_label} (Cmd+Z)`
+                : undoCount > 0
+                  ? "Undo stroke (Cmd+Z)"
+                  : summary.undo_project_label
+                    ? `Undo: ${summary.undo_project_label} (Cmd+Z)`
+                    : "Undo (Cmd+Z)"
+            }
             className="p-1 rounded hover:bg-[#1d2535] text-slate-300 disabled:opacity-30"
           >
             <Undo2 className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
-            disabled={redoCount === 0}
+            disabled={redoCount === 0 && !summary.can_redo_project}
             onClick={handleRedo}
-            title="Redo (Cmd+Shift+Z)"
+            title={
+              preferProjectUndo && summary.redo_project_label
+                ? `Redo: ${summary.redo_project_label} (Cmd+Shift+Z)`
+                : redoCount > 0
+                  ? "Redo stroke (Cmd+Shift+Z)"
+                  : summary.redo_project_label
+                    ? `Redo: ${summary.redo_project_label} (Cmd+Shift+Z)`
+                    : "Redo (Cmd+Shift+Z)"
+            }
             className="p-1 rounded hover:bg-[#1d2535] text-slate-300 disabled:opacity-30"
           >
             <Redo2 className="w-3.5 h-3.5" />

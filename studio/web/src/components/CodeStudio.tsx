@@ -51,6 +51,7 @@ interface CodeStudioProps {
   summary: ProjectSummary;
   openTabs: string[];
   activePath: string;
+  projectRev?: number;
   jumpLine: number | null;
   onSelectTab: (path: string) => void;
   onCloseTab: (path: string) => void;
@@ -245,15 +246,10 @@ const studioTheme = EditorView.theme(
       border: "1px solid rgba(203, 213, 225, 0.65)",
       borderRadius: "2px",
       cursor: "pointer",
-      background: "transparent",
       appearance: "none",
       WebkitAppearance: "none",
-      overflow: "hidden",
       display: "block",
     },
-    ".walkit-cm-color-input::-webkit-color-swatch-wrapper": { padding: "0" },
-    ".walkit-cm-color-input::-webkit-color-swatch": { border: "none", borderRadius: "1px" },
-    ".walkit-cm-color-input::-moz-color-swatch": { border: "none", borderRadius: "1px" },
     ".walkit-cfg-sec": { color: "#5eead4", fontWeight: "600" },
     ".walkit-cfg-key": { color: "#93c5fd" },
     ".walkit-cfg-hex": { color: "#fcd34d" },
@@ -376,7 +372,7 @@ class ColorGutterMarker extends GutterMarker {
     readonly hex: string,
     readonly lineNumber: number,
     readonly format: "hex" | "rgb",
-    readonly onLiveChange: () => void
+    readonly onPickColor: (lineNumber: number, hex: string, anchor: HTMLElement) => void
   ) {
     super();
   }
@@ -390,31 +386,20 @@ class ColorGutterMarker extends GutterMarker {
     );
   }
 
-  toDOM(view: EditorView): HTMLElement {
-    const input = document.createElement("input");
-    input.type = "color";
-    input.className = "walkit-cm-color-input";
-    input.value = this.hex.toLowerCase();
-    input.title = `Line ${this.lineNumber}: ${this.hex} (click to edit color live)`;
+  toDOM(): HTMLElement {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "walkit-cm-color-input";
+    btn.style.backgroundColor = this.hex.toLowerCase();
+    btn.title = `Line ${this.lineNumber}: ${this.hex} (click to edit color live)`;
+    btn.setAttribute("aria-label", `Line ${this.lineNumber} color ${this.hex}`);
 
-    input.addEventListener("input", () => {
-      if (this.lineNumber > view.state.doc.lines) return;
-      const line = view.state.doc.line(this.lineNumber);
-      const match = findLineColor(line.text);
-      if (!match) return;
-      const nextHex = input.value.toUpperCase();
-      const [r, g, b] = hexToRgb(nextHex);
-      const replacement = match.format === "hex" ? nextHex : `${r},${g},${b}`;
-      view.dispatch({
-        changes: {
-          from: line.from + match.relFrom,
-          to: line.from + match.relTo,
-          insert: replacement,
-        },
-      });
-      this.onLiveChange();
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.onPickColor(this.lineNumber, this.hex, btn);
     });
-    return input;
+    return btn;
   }
 }
 
@@ -490,6 +475,7 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
   summary,
   openTabs,
   activePath,
+  projectRev = 0,
   jumpLine,
   onSelectTab,
   onCloseTab,
@@ -506,6 +492,8 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
   const suppressRef = useRef(false);
   const hasDirtyRef = useRef(false);
   const colorTimerRef = useRef<number | null>(null);
+  const colorPickerRef = useRef<HTMLInputElement>(null);
+  const colorPickerTargetRef = useRef<{ lineNumber: number; path: string | null } | null>(null);
 
   // Keep latest callbacks in refs so EditorView mounts once and never resets on 60fps ticks
   const callbacksRef = useRef({
@@ -551,6 +539,52 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
       applyAndRebuild(false);
     }, 100);
   }, [applyAndRebuild]);
+
+  const openColorPicker = useCallback(
+    (lineNumber: number, hex: string, anchor: HTMLElement) => {
+      const picker = colorPickerRef.current;
+      if (!picker) return;
+      const rect = anchor.getBoundingClientRect();
+      colorPickerTargetRef.current = { lineNumber, path: activePathRef.current };
+      picker.style.left = `${rect.left}px`;
+      picker.style.top = `${rect.top}px`;
+      picker.value = hex.toLowerCase();
+      if (typeof picker.showPicker === "function") {
+        try {
+          picker.showPicker();
+          return;
+        } catch {
+          // Fall back to click() if showPicker is disallowed
+        }
+      }
+      picker.click();
+    },
+    []
+  );
+
+  const handleColorPickerInput = useCallback(
+    (e: React.FormEvent<HTMLInputElement>) => {
+      const view = viewRef.current;
+      const target = colorPickerTargetRef.current;
+      if (!view || !target || target.path !== activePathRef.current) return;
+      if (target.lineNumber > view.state.doc.lines) return;
+      const line = view.state.doc.line(target.lineNumber);
+      const match = findLineColor(line.text);
+      if (!match) return;
+      const nextHex = e.currentTarget.value.toUpperCase();
+      const [r, g, b] = hexToRgb(nextHex);
+      const replacement = match.format === "hex" ? nextHex : `${r},${g},${b}`;
+      view.dispatch({
+        changes: {
+          from: line.from + match.relFrom,
+          to: line.from + match.relTo,
+          insert: replacement,
+        },
+      });
+      scheduleLiveColorRebuild();
+    },
+    [scheduleLiveColorRebuild]
+  );
 
   const langForPath = (path: string) => {
     const lc = path.toLowerCase();
@@ -708,7 +742,7 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
         const line = view.state.doc.lineAt(block.from);
         const m = findLineColor(line.text);
         if (!m) return null;
-        return new ColorGutterMarker(m.hex, line.number, m.format, scheduleLiveColorRebuild);
+        return new ColorGutterMarker(m.hex, line.number, m.format, openColorPicker);
       },
       lineMarkerChange(update) {
         return update.docChanged;
@@ -882,7 +916,7 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
       view.destroy();
       viewRef.current = null;
     };
-  }, [client, applyAndRebuild, scheduleLiveColorRebuild, readContentForPath]);
+  }, [client, applyAndRebuild, openColorPicker, readContentForPath]);
 
   // Load text whenever activePath changes
   useEffect(() => {
@@ -911,7 +945,7 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
     } finally {
       suppressRef.current = false;
     }
-  }, [client, activePath, jumpLine, readContentForPath]);
+  }, [client, activePath, projectRev, jumpLine, readContentForPath]);
 
   const isViscolor = activePath.toLowerCase().endsWith("viscolor.txt");
   const isCompiledMaki = activePath.toLowerCase().endsWith(".maki");
@@ -1113,6 +1147,15 @@ export const CodeStudio: React.FC<CodeStudioProps> = ({
         <div
           ref={hostRef}
           className={`w-full h-full ${activePath ? "block" : "hidden"}`}
+        />
+        <input
+          ref={colorPickerRef}
+          type="color"
+          tabIndex={-1}
+          aria-hidden="true"
+          onInput={handleColorPickerInput}
+          className="fixed opacity-0 pointer-events-none w-3 h-3 p-0 border-0"
+          style={{ left: -9999, top: -9999 }}
         />
       </div>
 

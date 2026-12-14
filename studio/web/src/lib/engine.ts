@@ -36,6 +36,8 @@ export interface RawWasmEngine {
   rename_file(oldPath: string, newPath: string): string;
   delete_file(path: string, includeHiDpi: boolean): string;
   remove_hi_dpi(base1x: string): string;
+  undo_project(): string;
+  redo_project(): string;
   search_text_json(needle: string): string;
   find_xml_id_json(xmlId: string): string;
 
@@ -242,6 +244,14 @@ export class StudioClient {
 
   removeHiDpi(base1x: string): ProjectSummary {
     return JSON.parse(this.raw.remove_hi_dpi(base1x)) as ProjectSummary;
+  }
+
+  undoProject(): { label: string; summary: ProjectSummary } {
+    return JSON.parse(this.raw.undo_project()) as { label: string; summary: ProjectSummary };
+  }
+
+  redoProject(): { label: string; summary: ProjectSummary } {
+    return JSON.parse(this.raw.redo_project()) as { label: string; summary: ProjectSummary };
   }
 
   searchText(needle: string): SearchHit[] {

@@ -160,8 +160,12 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
     origY: number;
   } | null>(null);
   const activePointerWinRef = useRef<number | null>(null);
+  const onSelectObjectRef = useRef(onSelectObject);
+  onSelectObjectRef.current = onSelectObject;
+  const selectedObjRef = useRef(selectedObj);
+  selectedObjRef.current = selectedObj;
 
-  // Sync keyboard modifiers (Space to pan, Alt for quick pick-inspect)
+  // Sync keyboard modifiers (Space to pan, Alt for quick pick-inspect, Escape to clear selection)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (
@@ -173,6 +177,9 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
       }
       if (e.code === "Space" && !e.repeat) setSpacePanning(true);
       if (e.key === "Alt") setAltInspect(true);
+      if (e.key === "Escape" && selectedObjRef.current) {
+        onSelectObjectRef.current(null);
+      }
     };
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.code === "Space") setSpacePanning(false);
@@ -696,10 +703,25 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
                         }}
                         className="pointer-events-none absolute border-2 border-amber-400 bg-amber-400/10 z-20"
                       >
-                        <div className="absolute -bottom-5 left-0 whitespace-nowrap bg-amber-400 text-[#0c0f15] font-semibold text-[10px] font-mono-code px-1.5 py-0.5 rounded shadow">
-                          {selectedNode.id || selectedNode.tag} ({selectedNode.rect.left},
-                          {selectedNode.rect.top} · {selectedNode.rect.width}×
-                          {selectedNode.rect.height})
+                        <div className="pointer-events-auto absolute -bottom-5 left-0 inline-flex items-center gap-1 whitespace-nowrap bg-amber-400 text-[#0c0f15] font-semibold text-[10px] font-mono-code pl-1.5 pr-0.5 py-0.5 rounded shadow">
+                          <span>
+                            {selectedNode.id || selectedNode.tag} ({selectedNode.rect.left},
+                            {selectedNode.rect.top} · {selectedNode.rect.width}×
+                            {selectedNode.rect.height})
+                          </span>
+                          <button
+                            type="button"
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onSelectObject(null);
+                            }}
+                            title="Clear selection (Esc)"
+                            aria-label="Clear selection"
+                            className="p-0.5 rounded hover:bg-black/15 transition-colors cursor-pointer"
+                          >
+                            <X className="w-2.5 h-2.5" />
+                          </button>
                         </div>
                       </div>
                     )}

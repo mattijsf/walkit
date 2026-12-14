@@ -67,6 +67,15 @@ export interface ProjectSummary {
   color_themes: string[];
   active_color_theme: string | null;
   unknown_objects: string[];
+  can_undo_project: boolean;
+  can_redo_project: boolean;
+  undo_project_label: string | null;
+  redo_project_label: string | null;
+}
+
+export interface ProjectUndoResult {
+  label: string;
+  summary: ProjectSummary;
 }
 
 export interface Rect {
