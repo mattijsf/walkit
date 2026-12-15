@@ -218,12 +218,12 @@ def icon_triangle_left(img, x, y, color, h=9):
 
 
 def icon(img, kind, cx, cy, color):
-    """Transport icon `kind` centered on (`cx`, `cy`)."""
+    """Icon `kind` centered on (`cx`, `cy`)."""
     if kind == "play":
         icon_triangle_right(img, cx - 2, cy - 4, color)
     elif kind == "pause":
         img.fill(cx - 3, cy - 4, 2, 9, color)
-        img.fill(cx + 1, cy - 4, 2, 9, color)
+        img.fill(cx + 2, cy - 4, 2, 9, color)
     elif kind == "stop":
         img.fill(cx - 3, cy - 3, 7, 7, color)
     elif kind == "prev":
@@ -231,13 +231,13 @@ def icon(img, kind, cx, cy, color):
         icon_triangle_left(img, cx - 3, cy - 3, color, 7)
         icon_triangle_left(img, cx + 1, cy - 3, color, 7)
     elif kind == "next":
-        icon_triangle_right(img, cx - 4, cy - 3, color, 7)
-        icon_triangle_right(img, cx, cy - 3, color, 7)
-        img.fill(cx + 4, cy - 3, 2, 7, color)
+        icon_triangle_right(img, cx - 5, cy - 3, color, 7)
+        icon_triangle_right(img, cx - 1, cy - 3, color, 7)
+        img.fill(cx + 3, cy - 3, 2, 7, color)
     elif kind == "eject":
         for r in range(4):
-            img.hline(cx - r - 1, cy - 4 + r, 2 * r + 3, color)
-        img.fill(cx - 4, cy + 1, 9, 2, color)
+            img.hline(cx - r - 1, cy - 3 + r, 2 * r + 2, color)
+        img.fill(cx - 4, cy + 2, 8, 2, color)
     elif kind == "close":
         for i in range(5):
             img.put(cx - 2 + i, cy - 2 + i, color)
@@ -260,6 +260,17 @@ def icon(img, kind, cx, cy, color):
             img.hline(cx - 2 + r, cy - 1 + r, 5 - 2 * r, color)
 
 
+# (width, height) and (cx - x0, cy - y0) offset of each transport icon drawn by `icon()`
+ICON_BOUNDS = {
+    "play": (5, 9, 2, 4),
+    "pause": (7, 9, 3, 4),
+    "stop": (7, 7, 3, 3),
+    "prev": (10, 7, 5, 3),
+    "next": (10, 7, 5, 3),
+    "eject": (8, 7, 4, 3),
+}
+
+
 def button(img, x, y, w, h, kind=None, label=None, down=False, lit=False):
     """A flat button with a one-pixel bevel; pressed, it sinks and its mark turns accent."""
     if down:
@@ -267,9 +278,14 @@ def button(img, x, y, w, h, kind=None, label=None, down=False, lit=False):
     else:
         img.raised(x, y, w, h, BTN, BTN_HI, BTN_LO)
     color = ACCENT if (down or lit) else INK
-    cx = x + w // 2
-    cy = y + h // 2
     if kind:
+        if kind in ICON_BOUNDS:
+            iw, ih, ox, oy = ICON_BOUNDS[kind]
+            cx = x + (w - iw) // 2 + ox
+            cy = y + (h - ih) // 2 + oy
+        else:
+            cx = x + w // 2
+            cy = y + h // 2
         icon(img, kind, cx, cy, color)
     if label:
         draw_text_centered(img, x, y + (h - 5) // 2, w, label, color)
@@ -473,7 +489,7 @@ def titlebar_bmp():
         for kind, bx, bw in (("prev", 168, 8), ("play", 176, 10), ("pause", 186, 9),
                              ("stop", 195, 9), ("next", 204, 11), ("eject", 215, 10)):
             mini_icon(img, kind, x0 + bx + bw // 2, y + 7, INK if active else INK_DIM)
-        img.sunken(x0 + 124, y + 3, 35, 8)
+        img.sunken(x0 + 124, y + 3, 35, 9)
         img.put(x0 + 145, y + 5, ACCENT)
         img.put(x0 + 145, y + 7, ACCENT)
         small_button(img, x0 + 244, y + 3, "min", face=face)
@@ -520,9 +536,9 @@ def mini_icon(img, kind, cx, cy, color):
         img.fill(cx - 2, cy - 2, 5, 5, color)
     elif kind == "prev":
         img.vline(cx - 2, cy - 2, 5, color)
-        icon_triangle_left(img, cx - 1, cy - 2, color, 5)
+        icon_triangle_left(img, cx, cy - 2, color, 5)
     elif kind == "next":
-        icon_triangle_right(img, cx - 1, cy - 2, color, 5)
+        icon_triangle_right(img, cx - 2, cy - 2, color, 5)
         img.vline(cx + 2, cy - 2, 5, color)
     elif kind == "eject":
         for r in range(3):
@@ -545,7 +561,7 @@ def cbuttons_bmp():
 def playpaus_bmp():
     img = Canvas(42, 9, PANEL)
     icon_triangle_right(img, 2, 1, ACCENT, 7)
-    img.fill(10, 1, 2, 7, ACCENT)
+    img.fill(11, 1, 2, 7, ACCENT)
     img.fill(14, 1, 2, 7, ACCENT)
     img.fill(20, 2, 5, 5, INK_DIM)
     return img
@@ -555,8 +571,8 @@ def monoster_bmp():
     img = Canvas(56, 24, PANEL)
     for y, on in ((0, True), (12, False)):
         color = ACCENT if on else INK_FAINT
-        draw_text_centered(img, 0, y + 4, 29, "STEREO", color)
-        draw_text_centered(img, 29, y + 4, 27, "MONO", color)
+        draw_text_centered(img, 0, y + 2, 29, "STEREO", color)
+        draw_text_centered(img, 29, y + 2, 27, "MONO", color)
     return img
 
 
@@ -610,9 +626,8 @@ def shufrep_bmp():
     for i, (down, lit) in enumerate(((False, False), (True, False), (False, True), (True, True))):
         y = i * 15
         button(img, 0, y, 28, 15, down=down)
-        repeat_icon(img, 9, y + 4, ACCENT if (down or lit) else INK)
-        if lit:
-            img.fill(3, y + 6, 2, 3, ACCENT)
+        img.fill(6, y + 6, 2, 3, ACCENT if lit else BTN_LO)
+        repeat_icon(img, 11, y + 5, ACCENT if (down or lit) else INK)
         button(img, 28, y, 47, 15, label="SHUFFLE", down=down, lit=lit)
     # equalizer and playlist toggles: off, on; pressed off, pressed on
     for x, label in ((0, "EQ"), (23, "PL")):
@@ -640,11 +655,11 @@ def main_bmp():
     img.hline(0, 14, 275, EDGE)
     # the time and vis display, the clutter bar beside it
     img.sunken(20, 22, 85, 40)
-    img.fill(72, 30, 2, 2, ACCENT)
+    img.fill(72, 29, 2, 2, ACCENT)
     img.fill(72, 34, 2, 2, ACCENT)
     # the song display: title, rates, channels
     img.sunken(108, 22, 161, 33)
-    img.hline(111, 37, 154, GROOVE)
+    img.hline(111, 37, 155, GROOVE)
     draw_text(img, 128, 43, "KBPS", INK_DIM)
     draw_text(img, 168, 43, "KHZ", INK_DIM)
     # volume and balance land on the background; the position bar's track shows stopped
@@ -668,13 +683,13 @@ def eqmain_bmp():
     img.edges(0, 0, 275, 116, BG_HI, EDGE)
     img.edges(1, 1, 273, 114, BG, BG_LO)
     img.hline(0, 14, 275, EDGE)
-    img.sunken(16, 36, 247, 67)
+    img.sunken(14, 36, 247, 67)
     img.vline(74, 40, 59, GROOVE)
-    for label, y in (("+12", 37), ("0", 67), ("-12", 95)):
+    for label, y in (("+12", 39), ("0", 66), ("-12", 95)):
         draw_text(img, 66 - text_width(label), y, label, INK_DIM)
-    draw_text_centered(img, 21, 106, 14, "PRE", INK_DIM)
+    draw_text_centered(img, 21, 106, 13, "PRE", INK_DIM)
     for i, label in enumerate(("60", "170", "310", "600", "1K", "3K", "6K", "12K", "14K", "16K")):
-        draw_text_centered(img, 78 + 18 * i, 106, 14, label, INK_DIM)
+        draw_text_centered(img, 78 + 18 * i, 106, 13, label, INK_DIM)
     # the close button at rest and pressed
     small_button(img, 0, 116, "close")
     small_button(img, 0, 125, "close", True)
@@ -715,8 +730,9 @@ def led_button(img, x, y, w, label, down, lit):
         img.raised(x, y, w, 12, BTN_DOWN, BTN_LO, BTN_HI)
     else:
         img.raised(x, y, w, 12, BTN, BTN_HI, BTN_LO)
-    img.fill(x + 3, y + 4, 3, 4, ACCENT if lit else BTN_LO)
-    draw_text(img, x + 8, y + 4, label, ACCENT if lit else INK)
+    x0 = x + (w - (5 + text_width(label))) // 2
+    img.fill(x0, y + 4, 3, 3, ACCENT if lit else BTN_LO)
+    draw_text(img, x0 + 5, y + 3, label, ACCENT if lit else INK)
 
 
 def eq_slider_frame(img, x, y, k):
@@ -724,7 +740,7 @@ def eq_slider_frame(img, x, y, k):
     fill from the middle to where the thumb sits for it."""
     img.fill(x, y, 14, 63, PANEL)
     img.fill(x + 5, y + 2, 3, 59, GROOVE)
-    img.hline(x + 2, y + 30, 10, INK_FAINT)
+    img.hline(x + 2, y + 30, 9, INK_FAINT)
     # the thumb's middle for the values that pick this frame
     centers = [(v - 63) * 52 // 64 + 51 + 5 if v < 63 else 56 for v in range(64)
                if 27 - v * 28 // 64 == k]
@@ -972,7 +988,7 @@ def genex_bmp():
                 img.raised(x, y, 14, 14, BTN, BTN_HI, BTN_LO)
             color = ACCENT if down else INK
             if kind in ("up", "down"):
-                icon(img, kind, x + 7, y + 7, color)
+                icon(img, kind, x + 7, y + 6, color)
             elif kind == "left":
                 icon_triangle_left(img, x + 5, y + 4, color, 5)
             else:
@@ -1057,7 +1073,7 @@ def video_bmp():
         draw_text(img, tx, y + 5, "VIDEO", ACCENT if active else INK_DIM)
         grip_lines(img, tx + tw + GRIP_PAD, 125, y + 6, line)
         grip_lines(img, 127, 151, y + 6, line)
-        grip_lines(img, 153, 153 + 11, y + 6, line)
+        grip_lines(img, 153, 153 + 14 - GRIP_PAD - 1, y + 6, line)
         # Close button at w-11, y+3 -> inside right 25px piece at 153+14
         small_button(img, 153 + 14, y + 3, "close", face=face)
 
