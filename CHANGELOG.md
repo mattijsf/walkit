@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.3.0](https://github.com/mattijsf/walkit/compare/v1.2.0...v1.3.0) (2026-12-15)
+
+
+### Features
+
+* support track ratings in Player, MAKI runtime, and Android JNI ([07f6076](https://github.com/mattijsf/walkit/commit/07f60760a974c1d0f798c3f3f8aba75b9b85e8e6))
+
+
+### Bug Fixes
+
+* **skins:** balance transport icons and classic skin element alignment ([#60](https://github.com/mattijsf/walkit/issues/60)) ([77817cb](https://github.com/mattijsf/walkit/commit/77817cbd41e18fa4273a467bbeccdd6b534f0d70))
+
 ## [1.2.0](https://github.com/mattijsf/walkit/compare/v1.1.0...v1.2.0) (2026-12-13)
 
 
