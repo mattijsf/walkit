@@ -5,8 +5,6 @@
 
 ### Features
 
-* **studio:** overhaul walkit-studio workbench with React, CodeMirror 6, and reference validator ([#57](https://github.com/mattijsf/walkit/issues/57)) ([2bfc102](https://github.com/mattijsf/walkit/commit/2bfc1024949e392bf70a9c82473546f2adfde278))
-* **studio:** support optional name URL parameter for remote skins ([#55](https://github.com/mattijsf/walkit/issues/55)) ([6ab87ec](https://github.com/mattijsf/walkit/commit/6ab87ec727bce31113bf300ba65e217330386593))
 * support track ratings in Player, MAKI runtime, and Android JNI ([07f6076](https://github.com/mattijsf/walkit/commit/07f60760a974c1d0f798c3f3f8aba75b9b85e8e6))
 
 
