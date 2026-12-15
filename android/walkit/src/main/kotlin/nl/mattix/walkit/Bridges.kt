@@ -138,8 +138,8 @@ internal class PlayerBridge(
     /**
      * Every number of the player at once, as the native side reads them once per call: the
      * status, position, length, bitrate, sample rate, channels, volume, shuffle, repeat,
-     * crossfade, equalizer on, preamp, pan and track index, whether the playlist is numbered and
-     * its number's low and high halves, then the band count and the bands.
+     * crossfade, equalizer on, preamp, pan, track index and rating, whether the playlist is
+     * numbered and its number's low and high halves, then the band count and the bands.
      */
     fun snapshot(): IntArray {
         val bands = player.eqBands
@@ -160,6 +160,7 @@ internal class PlayerBridge(
                 player.eqPreamp,
                 player.pan,
                 player.trackIndex,
+                player.rating,
                 if (playlist == null) 0 else 1,
                 (playlist ?: 0L).toInt(),
                 ((playlist ?: 0L) ushr Int.SIZE_BITS).toInt(),
@@ -273,6 +274,10 @@ internal class PlayerBridge(
     fun trackLengths(): IntArray = read.map { it.lengthMs }.toIntArray()
 
     fun trackIndex(): Int = player.trackIndex
+
+    fun rating(): Int = player.rating
+
+    fun setRating(rating: Int): Unit = player.setRating(rating)
 
     fun playTrack(index: Int): Unit = player.playTrack(index)
 

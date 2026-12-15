@@ -94,6 +94,12 @@ pub trait Player {
     fn album_art(&self) -> Option<AlbumArt> {
         None
     }
+    /// The current track's star rating on Winamp's `0..=5` scale (`0` = unrated).
+    fn rating(&self) -> i32 {
+        0
+    }
+    /// Sets the current track's star rating (`0..=5`; `0` clears).
+    fn set_rating(&mut self, _rating: i32) {}
     /// The volume, 0..255.
     fn volume(&self) -> i32;
     /// Sets the volume.
@@ -200,6 +206,8 @@ pub struct FakePlayer {
     pub tags: BTreeMap<String, String>,
     /// Cover art shown by `<AlbumArt>` layers, if any.
     pub album_art: Option<AlbumArt>,
+    /// The current track's star rating (`0..=5`; `0` = unrated).
+    pub rating: i32,
     /// The bitrate.
     pub bitrate_kbps: i32,
     /// The sample rate.
@@ -235,6 +243,7 @@ impl FakePlayer {
             decoder_name: String::new(),
             tags: BTreeMap::new(),
             album_art: None,
+            rating: 0,
             bitrate_kbps: 192,
             sample_rate_khz: 44,
             channels: 2,
@@ -319,6 +328,14 @@ impl Player for FakePlayer {
     }
     fn album_art(&self) -> Option<AlbumArt> {
         self.album_art.clone()
+    }
+
+    fn rating(&self) -> i32 {
+        self.rating
+    }
+
+    fn set_rating(&mut self, rating: i32) {
+        self.rating = rating.clamp(0, 5);
     }
 
     fn volume(&self) -> i32 {

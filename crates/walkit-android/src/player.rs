@@ -38,10 +38,11 @@ const EQ_ENABLED: usize = 10;
 const EQ_PREAMP: usize = 11;
 const PAN: usize = 12;
 const TRACK_INDEX: usize = 13;
-const PLAYLIST_NUMBERED: usize = 14;
-const PLAYLIST_LOW: usize = 15;
-const PLAYLIST_HIGH: usize = 16;
-const EQ_BANDS: usize = 17;
+const RATING: usize = 14;
+const PLAYLIST_NUMBERED: usize = 15;
+const PLAYLIST_LOW: usize = 16;
+const PLAYLIST_HIGH: usize = 17;
+const EQ_BANDS: usize = 18;
 
 #[derive(Default)]
 enum CachedArt {
@@ -428,5 +429,13 @@ impl Player for JniPlayer {
                 (0, 0)
             }
         })
+    }
+
+    fn rating(&self) -> i32 {
+        self.number(RATING)
+    }
+
+    fn set_rating(&mut self, rating: i32) {
+        self.set_int(jni_str!("setRating"), rating);
     }
 }

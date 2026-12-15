@@ -724,3 +724,318 @@ fn album_art_renders_pixels_and_falls_back_to_notfound() {
         } if *rect == Rect::new(10, 35, 100, 50)
     )));
 }
+
+fn attach_rating_listener(rt: &mut SkinRuntime, sys: Handle) -> usize {
+    let program = Program {
+        id: "rating.maki".into(),
+        version: 1024,
+        classes: vec!["d6f50f6493fa49b793f1ba66efae3e98".into()],
+        methods: vec![
+            MethodRef {
+                class_index: 0,
+                name: "oncurrenttrackrated".into(),
+            },
+            MethodRef {
+                class_index: 0,
+                name: "getcurrenttrackrating".into(),
+            },
+        ],
+        variables: vec![
+            var(Kind::Object, Value::Obj(sys)),
+            var(Kind::Int, Value::Int(-1)),
+            var(Kind::Int, Value::Int(-1)),
+            var(Kind::Int, Value::Int(0)),
+            var(Kind::Int, Value::Int(1)),
+        ],
+        bindings: vec![Binding {
+            variable: 0,
+            method: 0,
+            code_index: 0,
+        }],
+        code: vec![
+            // onCurrentTrackRated(int rating):
+            // cells[1] = rating; cells[2] = System.getCurrentTrackRating(); cells[3] += 1;
+            ins(op::POP_TO, 1),
+            ins(op::PUSH, 0),
+            ins(op::CALL, 1),
+            ins(op::POP_TO, 2),
+            ins(op::PUSH, 3),
+            ins(op::PUSH, 4),
+            ins(op::ADD, 0),
+            ins(op::POP_TO, 3),
+            ins(op::RETURN, 0),
+        ],
+    };
+    let idx = rt.scripts.len();
+    rt.scripts
+        .push(Script::new(Rc::new(program), sys, |_| None));
+    idx
+}
+
+#[test]
+fn system_track_rating_get_set_clamp_and_on_rated_events() {
+    let mut rt = runtime(
+        r#"<container id="main" name="Main" default_visible="1"><layout id="normal" w="200" h="100"/></container>"#,
+    );
+    rt.load();
+    rt.ensure_layout();
+    let sys = attach_system(&mut rt);
+    let s = attach_rating_listener(&mut rt, sys);
+    rt.draw_main();
+
+    assert_eq!(call(&mut rt, sys, "getcurrenttrackrating", &[]).as_int(), 0);
+    assert!(!rt.tick());
+    assert_eq!(rt.scripts[s].cells[3].value.as_int(), 0);
+
+    // Script-initiated rating updates Player, last_rating, and fires onCurrentTrackRated synchronously.
+    call(&mut rt, sys, "setcurrenttrackrating", &[Value::Int(4)]);
+    assert_eq!(rt.player().rating(), 4);
+    assert_eq!(call(&mut rt, sys, "getcurrenttrackrating", &[]).as_int(), 4);
+    assert_eq!(rt.scripts[s].cells[1].value.as_int(), 4);
+    assert_eq!(rt.scripts[s].cells[2].value.as_int(), 4);
+    assert_eq!(rt.scripts[s].cells[3].value.as_int(), 1);
+
+    // Subsequent tick must not re-fire onCurrentTrackRated.
+    assert!(!rt.tick());
+    assert_eq!(rt.scripts[s].cells[3].value.as_int(), 1);
+
+    // Out-of-range script values clamp to 0..=5.
+    call(&mut rt, sys, "setcurrenttrackrating", &[Value::Int(9)]);
+    assert_eq!(rt.player().rating(), 5);
+    assert_eq!(rt.scripts[s].cells[1].value.as_int(), 5);
+    assert_eq!(rt.scripts[s].cells[3].value.as_int(), 2);
+
+    call(&mut rt, sys, "setcurrenttrackrating", &[Value::Int(-3)]);
+    assert_eq!(rt.player().rating(), 0);
+    assert_eq!(rt.scripts[s].cells[1].value.as_int(), 0);
+    assert_eq!(rt.scripts[s].cells[3].value.as_int(), 3);
+
+    // External Player change is visible immediately via getCurrentTrackRating and fires on tick.
+    rt.player().set_rating(2);
+    assert_eq!(call(&mut rt, sys, "getcurrenttrackrating", &[]).as_int(), 2);
+    assert_eq!(rt.scripts[s].cells[3].value.as_int(), 3);
+    assert!(rt.tick());
+    assert_eq!(rt.scripts[s].cells[1].value.as_int(), 2);
+    assert_eq!(rt.scripts[s].cells[2].value.as_int(), 2);
+    assert_eq!(rt.scripts[s].cells[3].value.as_int(), 4);
+
+    rt.draw_main();
+    assert!(!rt.tick());
+    assert_eq!(rt.scripts[s].cells[3].value.as_int(), 4);
+
+    // External clear (0) fires onCurrentTrackRated(0) on tick.
+    rt.player().set_rating(0);
+    assert!(rt.tick());
+    assert_eq!(rt.scripts[s].cells[1].value.as_int(), 0);
+    assert_eq!(rt.scripts[s].cells[2].value.as_int(), 0);
+    assert_eq!(rt.scripts[s].cells[3].value.as_int(), 5);
+}
+
+#[test]
+fn system_track_rating_snaps_back_when_host_ignores_set_rating() {
+    use std::cell::{Cell, RefCell};
+
+    struct ReadOnlyRatingPlayer {
+        inner: FakePlayer,
+        rating: Rc<Cell<i32>>,
+        attempted: Rc<RefCell<Vec<i32>>>,
+    }
+    impl crate::player::Player for ReadOnlyRatingPlayer {
+        fn status(&self) -> crate::player::Status {
+            self.inner.status()
+        }
+        fn position_ms(&self) -> i32 {
+            self.inner.position_ms()
+        }
+        fn length_ms(&self) -> i32 {
+            self.inner.length_ms()
+        }
+        fn title(&self) -> String {
+            self.inner.title()
+        }
+        fn bitrate_kbps(&self) -> i32 {
+            self.inner.bitrate_kbps()
+        }
+        fn sample_rate_khz(&self) -> i32 {
+            self.inner.sample_rate_khz()
+        }
+        fn channels(&self) -> i32 {
+            self.inner.channels()
+        }
+        fn volume(&self) -> i32 {
+            self.inner.volume()
+        }
+        fn set_volume(&mut self, v: i32) {
+            self.inner.set_volume(v);
+        }
+        fn shuffle(&self) -> bool {
+            self.inner.shuffle()
+        }
+        fn set_shuffle(&mut self, on: bool) {
+            self.inner.set_shuffle(on);
+        }
+        fn repeat(&self) -> bool {
+            self.inner.repeat()
+        }
+        fn set_repeat(&mut self, on: bool) {
+            self.inner.set_repeat(on);
+        }
+        fn crossfade(&self) -> bool {
+            self.inner.crossfade()
+        }
+        fn set_crossfade(&mut self, on: bool) {
+            self.inner.set_crossfade(on);
+        }
+        fn eq_enabled(&self) -> bool {
+            self.inner.eq_enabled()
+        }
+        fn set_eq_enabled(&mut self, on: bool) {
+            self.inner.set_eq_enabled(on);
+        }
+        fn eq_bands(&self) -> Vec<i32> {
+            self.inner.eq_bands()
+        }
+        fn eq_preamp(&self) -> i32 {
+            self.inner.eq_preamp()
+        }
+        fn set_eq_preamp(&mut self, v: i32) {
+            self.inner.set_eq_preamp(v);
+        }
+        fn pan(&self) -> i32 {
+            self.inner.pan()
+        }
+        fn set_pan(&mut self, v: i32) {
+            self.inner.set_pan(v);
+        }
+        fn play(&mut self) {
+            self.inner.play();
+        }
+        fn pause(&mut self) {
+            self.inner.pause();
+        }
+        fn stop(&mut self) {
+            self.inner.stop();
+        }
+        fn next(&mut self) {
+            self.inner.next();
+        }
+        fn previous(&mut self) {
+            self.inner.previous();
+        }
+        fn eject(&mut self) {
+            self.inner.eject();
+        }
+        fn seek_to(&mut self, ms: i32) {
+            self.inner.seek_to(ms);
+        }
+        fn set_eq_band(&mut self, band: i32, value: i32) {
+            self.inner.set_eq_band(band, value);
+        }
+        fn spectrum(&self) -> Vec<f32> {
+            self.inner.spectrum()
+        }
+        fn vu(&self) -> (i32, i32) {
+            self.inner.vu()
+        }
+        fn rating(&self) -> i32 {
+            self.rating.get()
+        }
+        fn set_rating(&mut self, rating: i32) {
+            self.attempted.borrow_mut().push(rating);
+        }
+    }
+
+    let mut files = MemoryFiles::new();
+    files.insert(
+        "skin.xml",
+        &br#"<WinampAbstractionLayer version="0.8"><include file="player.xml"/></WinampAbstractionLayer>"#[..],
+    );
+    files.insert(
+        "player.xml",
+        &br#"<container id="main" name="Main" default_visible="1"><layout id="normal" w="100" h="100"/></container>"#[..],
+    );
+    let rating = Rc::new(Cell::new(0));
+    let attempted = Rc::new(RefCell::new(Vec::new()));
+    let clock: Clock = Rc::new(|| 0);
+    let mut rt = SkinRuntime::new(
+        Box::new(files),
+        Box::new(PixelHost { pixels: Vec::new() }),
+        Box::new(ReadOnlyRatingPlayer {
+            inner: FakePlayer::new(clock.clone()),
+            rating: rating.clone(),
+            attempted: attempted.clone(),
+        }),
+        SkinSetup::default(),
+        clock,
+    );
+    rt.load();
+    let sys = attach_system(&mut rt);
+    let s = attach_rating_listener(&mut rt, sys);
+    rt.draw_main();
+    rt.record_events(true);
+
+    // Host ignores set_rating(4): actual stays 0, yet onCurrentTrackRated(0) still fires so UI snaps back.
+    call(&mut rt, sys, "setcurrenttrackrating", &[Value::Int(4)]);
+    assert_eq!(*attempted.borrow(), vec![4]);
+    assert_eq!(call(&mut rt, sys, "getcurrenttrackrating", &[]).as_int(), 0);
+    assert_eq!(rt.scripts[s].cells[1].value.as_int(), 0);
+    assert_eq!(rt.scripts[s].cells[2].value.as_int(), 0);
+    assert_eq!(rt.scripts[s].cells[3].value.as_int(), 1);
+    let events = rt.take_recorded_events();
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].event, "oncurrenttrackrated");
+    assert_eq!(events[0].args, vec![Value::Int(0)]);
+
+    assert!(!rt.tick());
+    assert!(rt.take_recorded_events().is_empty());
+
+    // Out-of-range external host rating clamps to 0..=5 on read and on tick dispatch.
+    rating.set(7);
+    assert_eq!(call(&mut rt, sys, "getcurrenttrackrating", &[]).as_int(), 5);
+    assert!(rt.tick());
+    assert_eq!(rt.scripts[s].cells[1].value.as_int(), 5);
+    assert_eq!(rt.scripts[s].cells[3].value.as_int(), 2);
+    rt.take_recorded_events();
+
+    // Host ignores change from 5 -> 2: snaps back to 5.
+    call(&mut rt, sys, "setcurrenttrackrating", &[Value::Int(2)]);
+    assert_eq!(*attempted.borrow(), vec![4, 2]);
+    assert_eq!(rt.scripts[s].cells[1].value.as_int(), 5);
+    assert_eq!(rt.scripts[s].cells[3].value.as_int(), 3);
+}
+
+#[test]
+fn system_track_rating_initial_nonzero_does_not_fire_on_first_tick() {
+    let mut files = MemoryFiles::new();
+    files.insert(
+        "skin.xml",
+        &br#"<WinampAbstractionLayer version="0.8"><include file="player.xml"/></WinampAbstractionLayer>"#[..],
+    );
+    files.insert(
+        "player.xml",
+        &br#"<container id="main" name="Main" default_visible="1"><layout id="normal" w="100" h="100"/></container>"#[..],
+    );
+    let clock: Clock = Rc::new(|| 0);
+    let mut player = FakePlayer::new(clock.clone());
+    player.rating = 4;
+    let mut rt = SkinRuntime::new(
+        Box::new(files),
+        Box::new(PixelHost { pixels: Vec::new() }),
+        Box::new(player),
+        SkinSetup::default(),
+        clock,
+    );
+    rt.load();
+    let sys = attach_system(&mut rt);
+    let s = attach_rating_listener(&mut rt, sys);
+    rt.draw_main();
+
+    assert_eq!(call(&mut rt, sys, "getcurrenttrackrating", &[]).as_int(), 4);
+    assert!(!rt.tick());
+    assert_eq!(rt.scripts[s].cells[3].value.as_int(), 0);
+
+    rt.player().set_rating(1);
+    assert!(rt.tick());
+    assert_eq!(rt.scripts[s].cells[1].value.as_int(), 1);
+    assert_eq!(rt.scripts[s].cells[3].value.as_int(), 1);
+}

@@ -489,6 +489,12 @@ impl SkinRuntime {
             self.dispatch_system("onvolumechanged", &[Value::Int(volume)]);
             self.dirty = true;
         }
+        let rating = self.player.rating().clamp(0, 5);
+        if rating != self.last_rating {
+            self.last_rating = rating;
+            self.dispatch_system("oncurrenttrackrated", &[Value::Int(rating)]);
+            self.dirty = true;
+        }
         // the buttons and config values that show shuffle, repeat and crossfade
         let switches = switches_of(&*self.player);
         if switches != self.last_switches {

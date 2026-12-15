@@ -451,7 +451,6 @@ impl SkinRuntime {
             "lockui"
             | "unlockui"
             | "ddesend"
-            | "setcurrenttrackrating"
             | "navigateurl"
             | "enqueuefile"
             | "playfile"
@@ -524,13 +523,8 @@ impl SkinRuntime {
             "istransparencyavailable" | "isdesktopalphaavailable" | "isproversion" => {
                 Value::Bool(false)
             }
-            "isvideo"
-            | "isvideofullscreen"
-            | "isminimized"
-            | "getcurrenttrackrating"
-            | "isloadingskin"
-            | "getplaylistcount"
-            | "getfilesize" => int(0),
+            "isvideo" | "isvideofullscreen" | "isminimized" | "isloadingskin"
+            | "getplaylistcount" | "getfilesize" => int(0),
             "iskeydown" => int(i32::from(self.held_keys.contains(&arg(args, 0).as_int()))),
             "getwac" => Value::Null,
             "hasvideosupport" => int(1),
@@ -538,6 +532,14 @@ impl SkinRuntime {
             "getextfamily" => Value::str("Audio"),
             "getdecodername" => str(self.player.decoder_name()),
             "getalbumart" => int(i32::from(self.player.album_art().is_some())),
+            "getcurrenttrackrating" => int(self.player.rating().clamp(0, 5)),
+            "setcurrenttrackrating" => {
+                self.player.set_rating(arg(args, 0).as_int().clamp(0, 5));
+                let actual = self.player.rating().clamp(0, 5);
+                self.last_rating = actual;
+                self.dispatch_system("oncurrenttrackrated", &[int(actual)]);
+                Value::Null
+            }
             "getskinpath" | "getskinpathinfo" => Value::str(""),
             _ => return None,
         })

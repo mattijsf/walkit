@@ -35,6 +35,13 @@ public interface Player {
 
     /** The current track's cover art, if any, for `<AlbumArt>` layers. */
     public val albumArt: AlbumArt? get() = null
+
+    /** The current track's star rating on Winamp's 0..5 scale (0 = unrated). */
+    public val rating: Int get() = 0
+
+    /** Sets the current track's star rating (0..5; 0 clears). */
+    public fun setRating(rating: Int): Unit = Unit
+
     public var volume: Int
     public var shuffle: Boolean
     public var repeat: Boolean
@@ -134,6 +141,13 @@ public class FakePlayer : Player {
     override var title: String = "Andamp - Modern skin demo"
     override var decoderName: String = ""
     override var albumArt: AlbumArt? = null
+    private var trackRating: Int = 0
+    override val rating: Int get() = trackRating
+
+    override fun setRating(rating: Int) {
+        trackRating = rating.coerceIn(0, 5)
+    }
+
     override var bitrateKbps: Int = 192
     override var sampleRateKhz: Int = 44
     override var channels: Int = 2
