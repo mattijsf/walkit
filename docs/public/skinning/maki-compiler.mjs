@@ -230,6 +230,7 @@ export function compileMaki(source) {
     if (!(lc in CLASSES)) throw new Error(`Unknown MAKI class '${name}'`);
     if (classIndexMap.has(lc)) return classIndexMap.get(lc);
     const idx = classList.length;
+    if (idx > 0xff) throw new Error("MAKI supports at most 256 imported classes");
     classList.push({ name: lc, guid: CLASSES[lc].guid });
     classIndexMap.set(lc, idx);
     return idx;
@@ -456,6 +457,12 @@ export function compileMaki(source) {
     }
   }
 
+  // Winamp RETF consumes a value even for bare returns and fallthrough.
+  const emitVoidReturn = () => {
+    emitOpIdx(OP.PUSH, constInt(0));
+    emitOp(OP.RETURN);
+  };
+
   // Compile each unit
   for (const unit of topUnits) {
     const locals = new Map();
@@ -478,13 +485,12 @@ export function compileMaki(source) {
       for (const jOff of fn.callFixups) patchJump(jOff, startOffset);
     }
 
-    // Pop parameters into local vars, then emit COMPLETE
+    // COMPLETE stops native event propagation. Parameter pops need no terminator.
     for (const p of unit.params) {
       const pIdx = addVar({ typeName: p.type });
       locals.set(p.name, { index: pIdx, type: p.type });
       emitOpIdx(OP.POP_TO, pIdx);
     }
-    emitOp(OP.COMPLETE);
 
     pos = unit.bodyPos;
 
@@ -574,11 +580,13 @@ export function compileMaki(source) {
       }
       if (t.type === "id" && t.val.toLowerCase() === "return") {
         next();
-        if (!match("op", ";")) {
+        if (match("op", ";")) {
+          emitVoidReturn();
+        } else {
           compileExpr();
           expect("op", ";");
+          emitOp(OP.RETURN);
         }
-        emitOp(OP.RETURN);
         return;
       }
       if (t.type === "id" && t.val.toLowerCase() === "delete") {
@@ -893,7 +901,7 @@ export function compileMaki(source) {
     };
 
     compileBlock();
-    emitOp(OP.RETURN);
+    emitVoidReturn();
   }
 
   // Serialize .maki binary
@@ -942,7 +950,7 @@ export function compileMaki(source) {
   // Methods
   pushI32(methodList.length);
   for (const m of methodList) {
-    pushU16(m.classIndex);
+    pushU16(0x100 | m.classIndex); // FG v23 class table reference
     pushU16(0);
     pushStr(m.name);
   }

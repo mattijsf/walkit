@@ -122,7 +122,7 @@ pub mod op {
     pub const CALL_GLOBAL: u8 = 0x19;
     /// Return.
     pub const RETURN: u8 = 0x21;
-    /// The end of a handler's prologue.
+    /// Stop native event propagation. Older Studio scripts also emit this at entry.
     pub const COMPLETE: u8 = 0x28;
     /// Assign.
     pub const MOV: u8 = 0x30;
