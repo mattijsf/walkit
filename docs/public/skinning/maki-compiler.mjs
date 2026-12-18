@@ -904,29 +904,22 @@ export function compileMaki(source) {
     emitVoidReturn();
   }
 
-  // Serialize .maki binary
-  const parts = [];
-  const pushU8 = (v) => parts.push(new Uint8Array([v & 0xff]));
-  const pushU16 = (v) => {
-    const b = new Uint8Array(2);
-    new DataView(b.buffer).setUint16(0, v, true);
-    parts.push(b);
-  };
-  const pushI32 = (v) => {
-    const b = new Uint8Array(4);
-    new DataView(b.buffer).setInt32(0, v, true);
-    parts.push(b);
-  };
-  const pushU32 = (v) => {
-    const b = new Uint8Array(4);
-    new DataView(b.buffer).setUint32(0, v >>> 0, true);
-    parts.push(b);
-  };
+  // Write into one buffer. FG v23 has an eight-byte header and six
+  // four-byte section counts. Each string has a u16 byte count.
+  const length = 8 + 6 * 4 + classList.length * 16 + varList.length * 14
+    + bindings.length * 12 + code.length
+    + methodList.reduce((n, m) => n + 6 + m.name.length, 0)
+    + constants.reduce((n, c) => n + 6 + c.value.length, 0);
+  const out = new Uint8Array(length);
+  const view = new DataView(out.buffer);
+  let off = 0;
+  const pushU8 = (v) => { out[off++] = v; };
+  const pushU16 = (v) => { view.setUint16(off, v, true); off += 2; };
+  const pushI32 = (v) => { view.setInt32(off, v, true); off += 4; };
+  const pushU32 = (v) => { view.setUint32(off, v, true); off += 4; };
   const pushStr = (s) => {
     pushU16(s.length);
-    const b = new Uint8Array(s.length);
-    for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 0xff;
-    parts.push(b);
+    for (let i = 0; i < s.length; i++) pushU8(s.charCodeAt(i));
   };
 
   // Header: "FG", u16(1027), i32(23)
@@ -942,9 +935,7 @@ export function compileMaki(source) {
     pushU32(parseInt(g.slice(0, 8), 16));
     pushU16(parseInt(g.slice(8, 12), 16));
     pushU16(parseInt(g.slice(12, 16), 16));
-    const tail = new Uint8Array(8);
-    for (let i = 0; i < 8; i++) tail[i] = parseInt(g.slice(16 + i * 2, 18 + i * 2), 16);
-    parts.push(tail);
+    for (let i = 0; i < 8; i++) pushU8(parseInt(g.slice(16 + i * 2, 18 + i * 2), 16));
   }
 
   // Methods
@@ -986,16 +977,7 @@ export function compileMaki(source) {
 
   // Code
   pushI32(code.length);
-  parts.push(new Uint8Array(code));
-
-  let total = 0;
-  for (const p of parts) total += p.length;
-  const out = new Uint8Array(total);
-  let off = 0;
-  for (const p of parts) {
-    out.set(p, off);
-    off += p.length;
-  }
+  out.set(code, off);
   return out;
 }
 
