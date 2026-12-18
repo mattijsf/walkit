@@ -273,16 +273,13 @@ impl SkinRuntime {
             "gettoken" => {
                 let s = arg(args, 0).as_string();
                 let sep = arg(args, 1).as_string();
-                let tokens: Vec<&str> = if sep.is_empty() {
-                    vec![&s]
-                } else {
-                    s.split(&*sep).collect()
+                let index = arg(args, 2).as_int();
+                let token = match usize::try_from(index) {
+                    Ok(0) if sep.is_empty() => Some(s.as_ref()),
+                    Ok(i) if !sep.is_empty() => s.split(&*sep).nth(i),
+                    _ => None,
                 };
-                str(usize::try_from(arg(args, 2).as_int())
-                    .ok()
-                    .and_then(|i| tokens.get(i))
-                    .map(|t| t.to_string())
-                    .unwrap_or_default())
+                Value::str(token.unwrap_or_default())
             }
             "getextension" => str(arg(args, 0)
                 .as_string()

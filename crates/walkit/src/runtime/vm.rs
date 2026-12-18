@@ -50,7 +50,8 @@ fn coerce_return(v: Value, ret: u8) -> Value {
 fn equal(a: &Value, b: &Value) -> bool {
     match (a, b) {
         (Value::Str(x), Value::Str(y)) => {
-            x.eq_ignore_ascii_case(y) || x.to_lowercase() == y.to_lowercase()
+            x.eq_ignore_ascii_case(y)
+                || (!(x.is_ascii() && y.is_ascii()) && x.to_lowercase() == y.to_lowercase())
         }
         _ if matches!(a, Value::Obj(_) | Value::Null)
             || matches!(b, Value::Obj(_) | Value::Null) =>
@@ -243,7 +244,7 @@ impl SkinRuntime {
                     continue;
                 }
                 op::CALL | op::CALL2 => {
-                    self.call(s, &o, &mut stack)?;
+                    self.call(s, &program, &o, &mut stack)?;
                 }
                 op::CALL_GLOBAL => {
                     if call_stack.len() >= MAX_CALL_DEPTH {
@@ -257,14 +258,12 @@ impl SkinRuntime {
                     Some(back) => ip = back,
                     None => {
                         return Ok(match stack.last() {
-                            Some(slot) => {
-                                let slot = slot.clone();
-                                self.slot_value(s, &slot)
-                            }
+                            Some(slot) => self.slot_value(s, slot),
                             None => Value::Null,
                         })
                     }
                 },
+                // Legacy Studio compilers inserted COMPLETE in every handler prologue.
                 op::COMPLETE => {}
                 op::MEMBER => {
                     let name = pop_value!().as_string();
@@ -424,10 +423,10 @@ impl SkinRuntime {
     fn call(
         &mut self,
         s: usize,
+        program: &crate::maki::program::Program,
         o: &crate::maki::program::Op,
         stack: &mut Vec<Slot>,
     ) -> Result<(), String> {
-        let program = self.scripts[s].program.clone();
         let Some(method) = program.methods.get(o.arg as usize) else {
             return Err(format!("method {} at {}", o.arg, o.offset));
         };
@@ -446,13 +445,22 @@ impl SkinRuntime {
                 }
             }
         };
-        // the compiler pushes the last argument first, so the first argument is on top
-        let mut args = Vec::with_capacity(argc);
-        for _ in 0..argc {
+        // Most std.mi methods take at most four arguments. Keep them local
+        // to this call so nested event dispatch can never overwrite them.
+        let mut inline = [const { Value::Null }; 4];
+        let mut overflow;
+        let args = if argc <= inline.len() {
+            &mut inline[..argc]
+        } else {
+            overflow = vec![Value::Null; argc];
+            overflow.as_mut_slice()
+        };
+        // The compiler pushes the last argument first.
+        for arg in args.iter_mut() {
             let slot = stack.pop().ok_or_else(|| {
                 format!("stack underflow at {} (opcode 0x{:x})", o.offset, o.opcode)
             })?;
-            args.push(self.slot_value(s, &slot));
+            *arg = self.slot_value(s, &slot);
         }
         let receiver_slot = stack
             .pop()
@@ -476,7 +484,7 @@ impl SkinRuntime {
             ));
             return push_value(stack, default_for(ret));
         };
-        let mut result = self.maki_call(receiver, &method.name, &args);
+        let mut result = self.maki_call(receiver, &method.name, args);
         if let Some(e) = self.script_error.take() {
             return Err(e);
         }
@@ -486,7 +494,7 @@ impl SkinRuntime {
         }
         if result.is_none() && method.name.starts_with("on") {
             // calling an event fires it, so other handlers (this script's included) run
-            result = Some(self.dispatch_for_result(receiver, &method.name, &args));
+            result = Some(self.dispatch_for_result(receiver, &method.name, args));
         }
         let Some(result) = result else {
             let joined = args
