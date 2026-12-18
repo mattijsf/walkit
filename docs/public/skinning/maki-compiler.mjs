@@ -230,6 +230,7 @@ export function compileMaki(source) {
     if (!(lc in CLASSES)) throw new Error(`Unknown MAKI class '${name}'`);
     if (classIndexMap.has(lc)) return classIndexMap.get(lc);
     const idx = classList.length;
+    if (idx > 0xff) throw new Error("MAKI supports at most 256 imported classes");
     classList.push({ name: lc, guid: CLASSES[lc].guid });
     classIndexMap.set(lc, idx);
     return idx;
@@ -456,6 +457,12 @@ export function compileMaki(source) {
     }
   }
 
+  // Winamp RETF consumes a value even for bare returns and fallthrough.
+  const emitVoidReturn = () => {
+    emitOpIdx(OP.PUSH, constInt(0));
+    emitOp(OP.RETURN);
+  };
+
   // Compile each unit
   for (const unit of topUnits) {
     const locals = new Map();
@@ -478,13 +485,12 @@ export function compileMaki(source) {
       for (const jOff of fn.callFixups) patchJump(jOff, startOffset);
     }
 
-    // Pop parameters into local vars, then emit COMPLETE
+    // COMPLETE stops native event propagation. Parameter pops need no terminator.
     for (const p of unit.params) {
       const pIdx = addVar({ typeName: p.type });
       locals.set(p.name, { index: pIdx, type: p.type });
       emitOpIdx(OP.POP_TO, pIdx);
     }
-    emitOp(OP.COMPLETE);
 
     pos = unit.bodyPos;
 
@@ -574,11 +580,13 @@ export function compileMaki(source) {
       }
       if (t.type === "id" && t.val.toLowerCase() === "return") {
         next();
-        if (!match("op", ";")) {
+        if (match("op", ";")) {
+          emitVoidReturn();
+        } else {
           compileExpr();
           expect("op", ";");
+          emitOp(OP.RETURN);
         }
-        emitOp(OP.RETURN);
         return;
       }
       if (t.type === "id" && t.val.toLowerCase() === "delete") {
@@ -893,32 +901,25 @@ export function compileMaki(source) {
     };
 
     compileBlock();
-    emitOp(OP.RETURN);
+    emitVoidReturn();
   }
 
-  // Serialize .maki binary
-  const parts = [];
-  const pushU8 = (v) => parts.push(new Uint8Array([v & 0xff]));
-  const pushU16 = (v) => {
-    const b = new Uint8Array(2);
-    new DataView(b.buffer).setUint16(0, v, true);
-    parts.push(b);
-  };
-  const pushI32 = (v) => {
-    const b = new Uint8Array(4);
-    new DataView(b.buffer).setInt32(0, v, true);
-    parts.push(b);
-  };
-  const pushU32 = (v) => {
-    const b = new Uint8Array(4);
-    new DataView(b.buffer).setUint32(0, v >>> 0, true);
-    parts.push(b);
-  };
+  // Write into one buffer. FG v23 has an eight-byte header and six
+  // four-byte section counts. Each string has a u16 byte count.
+  const length = 8 + 6 * 4 + classList.length * 16 + varList.length * 14
+    + bindings.length * 12 + code.length
+    + methodList.reduce((n, m) => n + 6 + m.name.length, 0)
+    + constants.reduce((n, c) => n + 6 + c.value.length, 0);
+  const out = new Uint8Array(length);
+  const view = new DataView(out.buffer);
+  let off = 0;
+  const pushU8 = (v) => { out[off++] = v; };
+  const pushU16 = (v) => { view.setUint16(off, v, true); off += 2; };
+  const pushI32 = (v) => { view.setInt32(off, v, true); off += 4; };
+  const pushU32 = (v) => { view.setUint32(off, v, true); off += 4; };
   const pushStr = (s) => {
     pushU16(s.length);
-    const b = new Uint8Array(s.length);
-    for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 0xff;
-    parts.push(b);
+    for (let i = 0; i < s.length; i++) pushU8(s.charCodeAt(i));
   };
 
   // Header: "FG", u16(1027), i32(23)
@@ -934,15 +935,13 @@ export function compileMaki(source) {
     pushU32(parseInt(g.slice(0, 8), 16));
     pushU16(parseInt(g.slice(8, 12), 16));
     pushU16(parseInt(g.slice(12, 16), 16));
-    const tail = new Uint8Array(8);
-    for (let i = 0; i < 8; i++) tail[i] = parseInt(g.slice(16 + i * 2, 18 + i * 2), 16);
-    parts.push(tail);
+    for (let i = 0; i < 8; i++) pushU8(parseInt(g.slice(16 + i * 2, 18 + i * 2), 16));
   }
 
   // Methods
   pushI32(methodList.length);
   for (const m of methodList) {
-    pushU16(m.classIndex);
+    pushU16(0x100 | m.classIndex); // FG v23 class table reference
     pushU16(0);
     pushStr(m.name);
   }
@@ -978,16 +977,7 @@ export function compileMaki(source) {
 
   // Code
   pushI32(code.length);
-  parts.push(new Uint8Array(code));
-
-  let total = 0;
-  for (const p of parts) total += p.length;
-  const out = new Uint8Array(total);
-  let off = 0;
-  for (const p of parts) {
-    out.set(p, off);
-    off += p.length;
-  }
+  out.set(code, off);
   return out;
 }
 
