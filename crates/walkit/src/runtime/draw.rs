@@ -32,6 +32,7 @@ impl SkinRuntime {
         let (cmds, owners) = self.finish_drawn(layout, drawn, owners, Some(&mut at));
         // an object drawn twice cannot be drawn again in one place
         let mut spans = FastMap::default();
+        spans.reserve(claimed.len());
         for (o, from, to) in claimed {
             let span = (at[from], at[to]);
             spans

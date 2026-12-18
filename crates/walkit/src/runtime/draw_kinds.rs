@@ -25,7 +25,7 @@ impl SkinRuntime {
             }
             return;
         }
-        match self.objects[o].kind.clone() {
+        match &self.objects[o].kind {
             Kind::Unknown { .. }
             | Kind::Group
             | Kind::Layout(_)
@@ -39,9 +39,10 @@ impl SkinRuntime {
             Kind::ColorThemeList(_) => self.draw_theme_list(o, out),
             Kind::PlaylistView(_) => self.draw_playlist(o, out),
             Kind::LayoutStatus(_) => self.draw_status_bar(o, out),
-            Kind::Layer(l) => self.draw_layer(o, &l, out),
+            Kind::Layer(_) => self.draw_layer(o, out),
             Kind::AnimatedLayer(l, a) => {
-                let Some(img) = l.image else { return };
+                let frame = a.frame;
+                let Some(img) = l.image.clone() else { return };
                 let Some(def) = self.bitmap(&img) else { return };
                 let (fw, fh) = self.anim_frame_size(o);
                 if fw <= 0 || fh <= 0 {
@@ -49,8 +50,8 @@ impl SkinRuntime {
                 }
                 // a frame past the end shows the first
                 let length = self.anim_length(o);
-                let f = if a.frame >= 0 && a.frame < length {
-                    a.frame
+                let f = if frame >= 0 && frame < length {
+                    frame
                 } else {
                     0
                 };
@@ -76,16 +77,21 @@ impl SkinRuntime {
             Kind::Slider(_) => self.draw_slider(o, out),
             Kind::Status(s) => {
                 let status = self.player.status();
-                if let Some(bm) = s.image(status).and_then(|i| self.bitmap(i)) {
+                if let Some(bm) = s
+                    .image(status)
+                    .map(str::to_owned)
+                    .and_then(|i| self.bitmap(&i))
+                {
                     out.push(DrawCmd::image(bm, rect, alpha));
                 }
             }
-            Kind::Grid(g) => self.draw_grid(&g, rect, alpha, out),
-            Kind::ProgressGrid(g, p) => {
+            Kind::Grid(g) => self.draw_grid(&g.clone(), rect, alpha, out),
+            Kind::ProgressGrid(..) => {
                 let n = self.progress_filled(o);
-                if let Kind::ProgressGrid(_, pd) = &mut self.objects[o].kind {
-                    pd.drawn_filled = n;
-                }
+                let Kind::ProgressGrid(g, p) = &mut self.objects[o].kind else {
+                    unreachable!()
+                };
+                p.drawn_filled = n;
                 if n < 0 {
                     return;
                 }
@@ -95,7 +101,8 @@ impl SkinRuntime {
                     "bottom" => Rect::new(rect.left, rect.bottom() - n, rect.width, n),
                     _ => Rect::new(rect.left, rect.top, n, rect.height),
                 };
-                self.draw_grid(&g, part, alpha, out);
+                let grid = g.clone();
+                self.draw_grid(&grid, part, alpha, out);
             }
             Kind::AlbumArt { not_found } => {
                 if rect.width <= 0 || rect.height <= 0 {
@@ -126,7 +133,7 @@ impl SkinRuntime {
                     out.push(DrawCmd::Unclip);
                     return;
                 }
-                let Some(id) = not_found else { return };
+                let Some(id) = not_found.clone() else { return };
                 let Some(bm) = self.bitmap(&id) else { return };
                 let Some((w, h)) = self.bitmap_size(&id) else {
                     return;
@@ -145,6 +152,7 @@ impl SkinRuntime {
                 out.push(DrawCmd::Unclip);
             }
             Kind::RectObj(r) => {
+                let r = r.clone();
                 if rect.width <= 0 || rect.height <= 0 {
                     return;
                 }
@@ -178,7 +186,7 @@ impl SkinRuntime {
                     });
                 }
             }
-            Kind::Images(i) => self.draw_images(&i, rect, alpha, out),
+            Kind::Images(i) => self.draw_images(&i.clone(), rect, alpha, out),
             Kind::Menu(_) => {}
         }
     }
@@ -198,7 +206,8 @@ impl SkinRuntime {
         }
         // children paint only inside their group (Bento's title bar cuts its 20 px menu pictures at 18)
         out.push(DrawCmd::Clip(rect));
-        for c in self.objects[g].children().to_vec() {
+        for index in 0..self.objects[g].children().len() {
+            let c = self.objects[g].children()[index];
             let from = out.len();
             self.draw_object(c, out);
             self.claim_drawn(from, out.len(), c);
@@ -206,12 +215,16 @@ impl SkinRuntime {
         out.push(DrawCmd::Unclip);
     }
 
-    fn draw_layer(&mut self, o: ObjId, l: &crate::gui::LayerData, out: &mut Vec<DrawCmd>) {
+    fn draw_layer(&mut self, o: ObjId, out: &mut Vec<DrawCmd>) {
         let rect = self.objects[o].base.rect;
         let alpha = self.objects[o].base.effective_alpha;
         // a region picture draws too: the shape it cuts hides it
         let layout = self.layout_object(o);
         let focused = self.has_focus(layout);
+        let Kind::Layer(l) = &self.objects[o].kind else {
+            unreachable!()
+        };
+        let tile = l.tile;
         let img = l
             .inactive_image
             .as_ref()
@@ -220,8 +233,8 @@ impl SkinRuntime {
             .cloned();
         let Some(img) = img else { return };
         let Some(bm) = self.bitmap(&img) else { return };
-        let size = self.bitmap_size(&img).filter(|s| s.0 > 0 && s.1 > 0);
-        let Some((tw, th)) = size.filter(|_| l.tile) else {
+        let size = if tile { self.bitmap_size(&img) } else { None };
+        let Some((tw, th)) = size.filter(|s| s.0 > 0 && s.1 > 0) else {
             out.push(DrawCmd::image(bm, rect, alpha));
             return;
         };

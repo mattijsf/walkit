@@ -85,28 +85,28 @@ impl SkinRuntime {
 
     /// Whether the thing this button toggles is on: an open window, a player switch.
     pub(crate) fn button_is_active(&mut self, o: ObjId) -> bool {
-        let b = self.button(o).clone();
+        let b = self.button(o);
         match &b.kind {
             ButtonKind::Toggle {
                 cfg_attrib: Some(attrib),
                 cfg_val,
                 ..
             } => {
-                if *cfg_val == 1 {
-                    self.config_flag(attrib)
+                let attrib = attrib.clone();
+                let value = *cfg_val;
+                if value == 1 {
+                    self.config_flag(&attrib)
                 } else {
-                    self.config_value(attrib) == *cfg_val
+                    self.config_value(&attrib) == value
                 }
             }
-            ButtonKind::NStates { values, .. } => {
-                let state = self.button_state(o);
-                values
-                    .as_ref()
-                    .and_then(|v| v.get(state as usize).copied())
-                    .unwrap_or(state)
-                    != 0
+            ButtonKind::NStates { .. } => self.button_cfg_value(o) != 0,
+            _ if b.activated => true,
+            _ => {
+                let action = b.action.clone();
+                let param = b.param.clone();
+                self.action_state(action.as_deref(), param.as_deref())
             }
-            _ => b.activated || self.action_state(b.action.as_deref(), b.param.as_deref()),
         }
     }
 
@@ -177,7 +177,18 @@ impl SkinRuntime {
         }
         let shown = self.button_shown_state(o);
         self.button_mut(o).drawn_state = Some(shown);
-        let active = self.button_is_active(o);
+        // A multi-state button can map its displayed index to a different
+        // configuration value. Reuse the state we just read from the host.
+        let active = match &b.kind {
+            ButtonKind::NStates { values, .. } => {
+                values
+                    .as_ref()
+                    .and_then(|v| v.get(shown as usize).copied())
+                    .unwrap_or(shown)
+                    != 0
+            }
+            _ => shown != 0,
+        };
         let img = if b.pressed {
             self.button_picture(o, b.down_image.as_deref())
         } else if self.hovered(o) && self.objects[o].base.enabled {
@@ -190,13 +201,16 @@ impl SkinRuntime {
         let Some(img) = img else { return };
         let Some(bmp) = self.bitmap(&img) else { return };
         // a centered picture sits in a box the normal picture's size, 1 px right and down while pressed
-        let size = self
-            .button_picture(o, b.image.as_deref())
-            .and_then(|p| self.bitmap_size(&p))
-            .or_else(|| self.bitmap_size(&img));
+        let size = if b.center_image {
+            self.button_picture(o, b.image.as_deref())
+                .and_then(|p| self.bitmap_size(&p))
+                .or_else(|| self.bitmap_size(&img))
+        } else {
+            None
+        };
         let shift = i32::from(b.pressed && self.objects[o].base.enabled);
         let dst = match size {
-            Some((w, h)) if b.center_image => Rect::new(
+            Some((w, h)) => Rect::new(
                 rect.left + (rect.width - w) / 2 + shift,
                 rect.top + (rect.height - h) / 2 + shift,
                 w,
