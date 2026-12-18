@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.3.1](https://github.com/mattijsf/walkit/compare/v1.3.0...v1.3.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **playground:** emit Winamp-compatible MAKI imports and returns ([#62](https://github.com/mattijsf/walkit/issues/62)) ([99ead29](https://github.com/mattijsf/walkit/commit/99ead29a532e64283137c133cc7dc67295d084d2))
+
+
+### Performance Improvements
+
+* **runtime:** reduce allocations in MAKI calls and draw list construction ([#61](https://github.com/mattijsf/walkit/issues/61)) ([2579cd6](https://github.com/mattijsf/walkit/commit/2579cd6fe4f0a54752f4ee4426731261516a2500))
+
 ## [1.3.0](https://github.com/mattijsf/walkit/compare/v1.2.0...v1.3.0) (2026-12-15)
 
 
