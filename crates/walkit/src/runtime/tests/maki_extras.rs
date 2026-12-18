@@ -29,6 +29,32 @@ fn call(rt: &mut SkinRuntime, h: Handle, method: &str, args: &[Value]) -> Value 
 }
 
 #[test]
+fn get_token_preserves_empty_fields_and_handles_missing_tokens() {
+    let mut rt = runtime("");
+    let sys = attach_system(&mut rt);
+    for (separator, index, expected) in [
+        ("::", 0, "α"),
+        ("::", 1, ""),
+        ("::", 2, "β"),
+        ("::", 3, ""),
+        ("::", -1, ""),
+        ("::", i32::MAX, ""),
+        ("", 0, "α::::β"),
+        ("", 1, ""),
+    ] {
+        let args = [
+            Value::str("α::::β"),
+            Value::str(separator),
+            Value::Int(index),
+        ];
+        assert_eq!(
+            call(&mut rt, sys, "gettoken", &args).as_string().as_ref(),
+            expected
+        );
+    }
+}
+
+#[test]
 fn system_show_hide_and_hide_named_window() {
     let mut rt = runtime(concat!(
         r#"<container id="main" name="Main" default_visible="1">"#,
